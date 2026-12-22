@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IONIQ 5 N viewer</title>
+<meta name="claude:search" content="Interactive 3D viewer of the Hyundai IONIQ 5 N front bucket seat at true size, with a 3D printed action camera mount that clamps in the seat's shoulder opening. Spin the seat, move the mount's joints in real clicks, look through a simulated Osmo Action 4 lens, sit inside the car, drive a lap of Knockhill as the camera would film it, and take the mount apart step by step. Dark seat on a light blue studio ground, with a control panel at the side.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600&family=Saira:ital,wdth,wght@0,75..125,400..700;1,75..125,700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main data-mode="seat">
+  <section id="stage" aria-label="3D view">
+    <canvas id="view" tabindex="0" aria-label="3D model. Drag to turn it, pinch or scroll to zoom, or use the arrow keys."></canvas>
+    <div id="labels" aria-hidden="true"></div>
+    <header><h1>IONIQ 5 N seat and camera mount</h1><p id="lead">Full size, taken from photographs.</p></header>
+    <button id="inset" hidden><span id="insetname"></span></button>
+    <div id="map" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><path id="mapline"/><circle id="mapcar" r="4.2"/></svg><p><b id="corner"></b><span id="speed"></span></p><p id="ngb" hidden title="N Grin Boost: up to 10 seconds of extra power, then 10 seconds to recover"><span></span><i></i></p></div>
+    <p id="hint" role="status"></p>
+    <div id="dock"></div>
+    <output id="fps" aria-live="off"></output>
+    <div id="wait"><p><span id="waittext">Loading the seat</span></p><div><i id="bar"></i></div></div>
+  </section>
+  <aside id="panel" aria-label="Controls">
+    <nav id="tabs" aria-label="Views">
+      <a href="#seat">Seat</a><a href="#mount">Mount</a><a href="#lens">Camera</a><a href="#car">Car</a><a href="#build">Build</a>
+    </nav>
+    <div id="body"></div>
+  </aside>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+// Knockhill Racing Circuit, Fife: road, land and sky for the view out of the car. Built by web/src/knockhill (sources and licences there).
+// Metres, x east, y up, z south; the origin is on the start line. Everything is lit in advance, so no lights are needed in the scene.
+import * as T from './vendor/three.min.js';
+const HERE = new URL('./assets/', import.meta.url).href;
+import {SUN, SUNC, SKYC, VERT, AIR, OUT, shaders} from './surface.js';
+import {buildGrass} from './grass.js';
+export {SUN, SUNC, SKYC};
+const SKYV = `varying vec3 vD;void main(){vD=position;vec4 v=vec4(mat3(modelViewMatrix)*position,1.);float F=clamp(projectionMatrix[3][2]/(projectionMatrix[2][2]+1.),50.,60000.);v.xyz*=F*.5/length(v.xyz);gl_Position=projectionMatrix*v;}`;
+const SKYF = `uniform sampler2D tSky,tDetail;uniform float ready,env;
+void main(){vec3 n=normalize(vD);float y=max(n.y,0.),az=atan(n.x,-n.z)/6.28318531,el=asin(clamp(n.y,0.,1.))/1.5707963,v=(-.55+sqrt(.3025+1.8*el))/.9;vec3 hz=horizon(normalize(vec3(n.x,0.,n.z)+1e-5)),o=hz;float sd=max(dot(n,SUND),0.);
+if(ready>.5){vec2 q=vec2(fract(az),v)*vec2(2048.,640.);if(env<.5){vec2 w=texture2D(tDetail,vec2(az*46.,el*11.)).rg-.5,w2=texture2D(tDetail,vec2(az*150.,el*37.)).gr-.5;q+=(w*3.2+w2*1.6);}   // the photograph is coarser than the screen: ragged edges instead of blur
+vec2 p=q-.5,f=fract(p);p-=f;f=f*f*(3.-2.*f);q=(p+f+.5)/vec2(2048.,640.);vec3 c=textureLod(tSky,vec2(q.x,clamp(q.y,.001,.999)),0.).rgb;o=c*c*4.;o=mix(hz,o,smoothstep(0.,.085,y));}
+if(env<.5)o+=vec3(30.,26.,20.)*smoothstep(.99985,.99996,sd)+vec3(1.4,1.15,.8)*pow(sd,900.)+vec3(.22,.18,.12)*pow(sd,40.);
+if(n.y<0.)o=env>.5?mix(hz*.8,vec3(.135,.165,.085),smoothstep(0.,.10,-n.y)):hz;
+gl_FragColor=vec4(o,1.);`;
+const skyMat = env => new T.ShaderMaterial({uniforms: {tSky: {value: null}, tDetail: {value: null}, ready: {value: 0}, env: {value: env ? 1 : 0}}, vertexShader: SKYV, fragmentShader: AIR.replace('vP,vD', 'vD').replace(/vec3 air[^\n]*\n/, '') + SKYF + OUT, side: T.BackSide, depthWrite: false, depthTest: !env});
+let skyTex = null, detailTex = null;
+export function lightEnv() {
+  const s = new T.Scene(), m = skyMat(true), d = new T.Mesh(new T.SphereGeometry(50, 32, 16), m); m.uniforms.tSky.value = skyTex; m.uniforms.tDetail.value = detailTex; m.uniforms.ready.value = skyTex ? 1 : 0; d.frustumCulled = false; s.add(d); return s;
+}
+async function fetchBin(url, tell) {
+  const r = await fetch(url); if (!r.ok) throw Error(url + ' ' + r.status); if (!r.body || !tell) return r.arrayBuffer();
+  const size = +r.headers.get('content-length') || 2.4e6, rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); n += value.length; tell(Math.min(1, n / size)); }
+  const o = new Uint8Array(n); let k = 0; for (const p of parts) { o.set(p, k); k += p.length; } return o.buffer;
+}
+export async function loadCircuit(onProgress, renderer) {
+  const prog = {}, tell = (k, w) => f => { prog[k] = f * w; onProgress && onProgress(Math.min(1, Object.values(prog).reduce((a, b) => a + b, 0))); };
+  const loader = new T.TextureLoader(), tex = (name, o = {}) => loader.loadAsync(HERE + `${name}.jpg`).then(t => { t.flipY = false; t.colorSpace = o.srgb ? T.SRGBColorSpace : T.NoColorSpace; t.wrapS = t.wrapT = o.repeat ? T.RepeatWrapping : T.ClampToEdgeWrapping; t.anisotropy = o.aniso || 1; if (o.flat) { t.generateMipmaps = false; t.minFilter = T.LinearFilter; } tell(name, .035)(1); return t; });
+  // six scans in one tall picture each become the layers of one texture
+  const stack = async (name, srgb) => { const im = await createImageBitmap(await (await fetch(HERE + name + '.jpg')).blob(), {colorSpaceConversion: 'none'}), n = im.width, k = im.height / n, c = new OffscreenCanvas(n, n).getContext('2d', {willReadFrequently: true}), d = new Uint8Array(n * n * 4 * k); for (let i = 0; i < k; i++) { c.drawImage(im, 0, -i * n); d.set(c.getImageData(0, 0, n, n).data, i * n * n * 4); await 0; } im.close(); const t = new T.DataArrayTexture(d, n, n, k); Object.assign(t, {format: T.RGBAFormat, type: T.UnsignedByteType, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: true, anisotropy: 4, colorSpace: srgb ? T.SRGBColorSpace : T.NoColorSpace, needsUpdate: true}); tell(name, .10)(1); return t; };
+  const [buf, near, cls, land, road, detail, atlas, atlasN, sky, light, geo, fine, tsun, tsky, tcol, tnrm] = await Promise.all([fetchBin(HERE + 'circuit.bin', tell('bin', .40)), tex('circuit_near', {aniso: 4}), tex('circuit_class', {aniso: 8}), tex('circuit_land', {aniso: 4}), tex('circuit_road', {aniso: 8}), tex('circuit_detail', {repeat: 1, aniso: 8}), tex('circuit_atlas', {srgb: 1, aniso: 8}), tex('gl_atlasn', {aniso: 8}), tex('gs_sky', {flat: 1}), tex('gl_light'), tex('gl_geo', {aniso: 4}), tex('gl_fine', {aniso: 8}), tex('gl_treesun', {aniso: 2}), tex('gl_treesky', {aniso: 2}), stack('gs_col', true), stack('gs_nrm')]);
+  const dv = new DataView(buf), jl = dv.getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 12, jl))), base = 12 + jl, arr = (A, [o, n]) => new A(buf, base + o, n);
+  const [NX, NZ, NW] = H.near, [LX, LZ, LW] = H.land, u = {lite: 0, go: new T.Vector2(), qlo: new T.Vector3(...H.q.lo), qext: new T.Vector3(...H.q.ext), near: new Float32Array([NX, NZ, 1 / NW, 0]), land: new Float32Array([LX, LZ, 1 / LW, 0]), lg: H.lg, lap: H.length, cut: .5, tNear: near, tClass: cls, tLand: land, tRoad: road, tDetail: detail, tAtlas: atlas, tAtlasN: atlasN, tLight: light, tGeo: geo, tFine: fine, tTsun: tsun, tTsky: tsky, tCol: tcol, tNrm: tnrm}, G = H.fine;
+  { const d = new Uint8Array(G.cells * G.cells * 4); for (const [x, y, c, r] of G.tiles) d.set([c, r, 255, 255], (y * G.cells + x) * 4); u.tIdx = new T.DataTexture(d, G.cells, G.cells); u.tIdx.needsUpdate = true; }
+  const S = shaders(G);
+  u.near = {x: NX, y: NZ, z: 1 / NW, w: 0, isVector4: true}; u.land = {x: LX, y: LZ, z: 1 / LW, w: 0, isVector4: true};
+  const uni = Object.fromEntries(Object.entries(u).map(([k, value]) => [k, {value}])), mats = {};
+  for (const k in S) { const [v, f] = S[k]; mats[k] = new T.ShaderMaterial({uniforms: uni, vertexShader: VERT + v, fragmentShader: AIR + f + OUT, side: T.FrontSide}); mats[k].name = 'circuit ' + k; }
+  // Leaves: four-sample smoothing where the target has it, a plain cut where it has not. The picture's own alpha is left alone.
+  Object.assign(mats.trees, {side: T.DoubleSide, alphaToCoverage: true, blending: 5, blendEquation: 100, blendSrc: 201, blendDst: 200, blendSrcAlpha: 200, blendDstAlpha: 201});
+  Object.assign(mats.fence, {side: T.DoubleSide, transparent: true, depthWrite: false});
+  const smooth = r => { const t = r.getRenderTarget(); uni.cut.value = (t ? t.samples > 0 : r.getContextAttributes()?.antialias) ? .06 : .5; };
+  const group = new T.Group(), sphere = a => new T.Sphere(new T.Vector3(a[0], a[1], a[2]), a[3]); group.name = 'Knockhill';
+  const add = (g, m, o) => { const e = new T.Mesh(g, mats[m]); e.name = m + o.chunk; g.boundingSphere = sphere(o.sphere); e.matrixAutoUpdate = false; e.renderOrder = {props: 0, road: 1, ground: 2, trees: 3, land: 4, fence: 5}[m]; group.add(e); return e; };
+  for (const m of H.meshes) {
+    const g = new T.BufferGeometry(); g.setAttribute('position', m.raw ? new T.BufferAttribute(arr(Float32Array, m.pos), 3) : new T.BufferAttribute(arr(Uint16Array, m.pos), 3, true));
+    if (m.nrm) g.setAttribute('nrm', new T.BufferAttribute(arr(Int8Array, m.nrm), 4, true));
+    for (const k of ['light', 'tint']) if (m[k]) g.setAttribute(k, new T.BufferAttribute(arr(Uint8Array, m[k]), 4, true));
+    for (const k of ['uv', 'map']) if (m[k]) g.setAttribute(k, new T.BufferAttribute(arr(Uint16Array, m[k]), 2, true));
+    for (const k of ['track', 'fence']) if (m[k]) g.setAttribute(k, new T.BufferAttribute(arr(Float32Array, m[k]), m[k + 'N']));
+    g.setIndex(new T.BufferAttribute(arr(m.i32 ? Uint32Array : Uint16Array, m.idx), 1)); add(g, m.mat, m);
+  }
+  for (const t of H.trees) {
+    const g = new T.InstancedBufferGeometry(), d = arr(Float32Array, t.data), A = new Float32Array(t.n * 4), B = new Float32Array(t.n * 4); for (let i = 0; i < t.n; i++) { A.set(d.subarray(i * 8, i * 8 + 4), i * 4); B.set(d.subarray(i * 8 + 4, i * 8 + 8), i * 4); }
+    g.setAttribute('position', new T.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('a', new T.InstancedBufferAttribute(A, 4)); g.setAttribute('b', new T.InstancedBufferAttribute(B, 4)); g.setAttribute('lit', new T.InstancedBufferAttribute(arr(Uint8Array, t.lit), 4, true)); g.instanceCount = t.n; add(g, 'trees', t).onBeforeRender = smooth;
+  }
+  skyTex = sky; detailTex = detail; const sm = skyMat(false), dome = new T.Mesh(new T.SphereGeometry(1, 32, 24), sm); sm.uniforms.tSky.value = sky; sm.uniforms.tDetail.value = detail; sm.uniforms.ready.value = 1; dome.frustumCulled = false; dome.renderOrder = -10; dome.name = 'sky';
+  const grass = buildGrass(renderer, group, uni, G);
+  // The lap: columns x, height, z, camber, racing line (m left of the middle), speed, curvature, half width
+  const tk = H.track, D = arr(Float32Array, tk.data), n = tk.n, L = H.length, wrap = i => ((i % n) + n) % n, at = (i, c) => D[wrap(i) * 8 + c];
+  const lin = (s, c) => { const x = s / L * n, i = Math.floor(x), f = x - i; return at(i, c) * (1 - f) + at(i + 1, c) * f; };
+  // Height of the road under the left and right tyre, and the boost: seconds left (above 0) or until it is ready again (below 0)
+  const Y = tk.tyres && arr(Float32Array, tk.tyres), under = (s, c) => { const x = s / L * n, i = Math.floor(x), f = x - i; return Y[wrap(i) * 3 + c] * (1 - f) + Y[wrap(i + 1) * 3 + c] * f; };
+  const P = (i, lateral) => { const tx = at(i + 1, 0) - at(i - 1, 0), tz = at(i + 1, 2) - at(i - 1, 2), l = Math.hypot(tx, tz), o = at(i, 4) + lateral; return [at(i, 0) + tz / l * o, at(i, 1) + at(i, 3) * o, at(i, 2) - tx / l * o]; };
+  const pose = (s, lateral = 0) => {
+    const x = s / L * n, i = Math.floor(x), f = x - i, [a, b, c, d] = [P(i - 1, lateral), P(i, lateral), P(i + 1, lateral), P(i + 2, lateral)], p = [], q = [];
+    for (let k = 0; k < 3; k++) { const A = -a[k] + 3 * b[k] - 3 * c[k] + d[k], B = 2 * a[k] - 5 * b[k] + 4 * c[k] - d[k], C = c[k] - a[k]; p.push(b[k] + .5 * f * (C + f * (B + f * A))); q.push(.5 * (C + f * (2 * B + 3 * f * A))); }
+    const z = new T.Vector3(...q).normalize(), h = Math.hypot(z.x, z.z), cam = lin(s, 3), left = new T.Vector3(z.z / h, cam, -z.x / h); left.addScaledVector(z, -left.dot(z)).normalize(); const up = new T.Vector3().crossVectors(z, left);
+    return {position: new T.Vector3(...p), quaternion: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(left, up, z))};
+  };
+  // metres driven on the racing line for each metre of the middle line: shorter inside a corner, longer outside
+  const pace = new Float32Array(n); for (let i = 0; i < n; i++) { const a = P(i - 1, 0), b = P(i + 1, 0); pace[i] = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / (2 * L / n); }
+  // how much higher or lower than the plane the car stands on the road is, x m to the left and z m ahead of its middle: a wheel climbs a kerb before the body does
+  let last = null, lastS = NaN; const spot = new T.Vector3();
+  const lift = (s, x, z) => { if (!Y) return 0; if (s !== lastS) { last = pose(s); lastS = s; } spot.set(x, 0, z).applyQuaternion(last.quaternion).add(last.position); return T.MathUtils.clamp(under(s + z / pace[wrap(Math.round(s / L * n))], x > 0 ? 0 : 1) - spot.y, -.06, .08); };
+  // share of the four tyres that are on a kerb
+  const onKerb = s => { let k = 0; for (const z of [1.38, -1.62]) for (const x of [.82, -.82]) if (Math.abs(lin(s + z, 4) + x) > lin(s + z, 7) + .1) k++; return k / 4; };
+  return {group, sky: dome, grass, lift, onKerb, boostAt: s => Y ? Y[wrap(Math.floor(s / L * n)) * 3 + 2] : 0, set lite(v) { uni.lite.value = v ? 1 : 0; },
+    // while driving the shutter is open for 1/250 s: road and grass are smeared by as much as they move in that time
+    motion(s, v) { const h = pose(s).position.clone(), k = pose(s + 1).position.sub(h); uni.go.value.set(k.x, k.z).multiplyScalar(v / 250 / (Math.hypot(k.x, k.z) || 1)); }, length: L, startS: 0, corners: H.names.map(([name, s]) => ({name, s})), pose, speedAt: s => lin(s, 5), paceAt: s => pace[wrap(Math.round(s / L * n))], curvatureAt: s => lin(s, 6), widthAt: s => 2 * lin(s, 7), triangles: H.tri,
+    credit: 'Circuit: © OpenStreetMap contributors (ODbL) and Overture Maps; circuit map by Will Pittenger (CC BY-SA 3.0); heights and track shape: LiDAR for Scotland, Phase 4: Crown copyright Scottish Government and Fugro (2020), Phase 5: Crown copyright Scottish Government, SEPA and Fugro (2021), Open Government Licence v3.0; far land EU-DEM via Mapzen Terrain Tiles; contains modified Copernicus Sentinel data 2023–2026; surface, tree and sky scans: Poly Haven and ambientCG (CC0)'};
+}
