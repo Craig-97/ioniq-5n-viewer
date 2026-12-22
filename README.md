@@ -46,7 +46,7 @@ Python 3.13 with the packages in `requirements.txt` in a virtual environment cal
 Left out because it can be downloaded again or is too big for GitHub:
 - Press photos of the car (`out/photo_sources.md` lists them) and video stills
 - Raw laser survey points and the older survey flight (`web/src/knockhill/SOURCES.md`; `data/survey_cut.py` fetches them)
-- Satellite picture stack: only needed to redo the ground colours in `ground.py` from scratch
+- The six single satellite scenes; `work/knockhill/s2/stack.npz` holds their median, which is all the scripts use
 - CC0 ground, sky and tree scans (`refs/scans/SOURCES.txt`, fetched by `get.sh`)
 - The 3D build tool's own files, Python packages
 
