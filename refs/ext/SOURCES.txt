@@ -1,0 +1,7 @@
+Outside photos fetched for the exterior model
+upload.wikimedia.org / commons.wikimedia.org: refused (HTTP 429, "does not comply with our robot policy"). Nothing taken, not retried with another identity.
+  The Commons category lists 20 photos of the exact colour ("Hyundai IONIQ 5 N NE N Ecotronic Gray Pearl (1..20).jpg") that a person could open in a browser.
+www.carexpert.com.au: three files from https://www.carexpert.com.au/share-images/review/ , saved in carexpert/ :
+  share-2024-hyundai-ioniq-5-n-review-quick-drive.jpg, share-2024-hyundai-ioniq-5-n-review-3.jpg, share-2024-hyundai-ioniq-5-n-review-2.jpg
+  Only looked at, not measured. The article's own photos are on a host that is not on the list; not requested.
+Everything that was measured comes from the press photos already in ../ (press_uk, press2 and the other folders there); web/src/car/ph.py names each file.
