@@ -1,0 +1,87 @@
+[
+ {
+  "file": "app.js",
+  "old": "import {buildLight,",
+  "new": "import {buildDriver} from './parts/driver.js';\nimport {buildLight,"
+ },
+ {
+  "file": "app.js",
+  "old": "other: 'assets/seat_lo.glb'}",
+  "new": "other: 'assets/seat_lo.glb', driver: 'assets/driver.glb'}"
+ },
+ {
+  "file": "app.js",
+  "old": "// The driver's arms follow the hands: two bones each, elbows out and down.\nconst X1 = new T.Vector3(1, 0, 0), WRIST = [[.163, .766, .611], [-.163, .766, .611]], SHOULDER = [[.183, .763, .164], [-.183, .763, .164]];\nfunction bend(a) {\n  drive.steer = a; const c = new T.Vector3(0, .716, .645); spinner.position.y = c.y; spinner.position.z = c.z; spinner.quaternion.setFromAxisAngle(axle, a); spinner.updateMatrix();\n  arms.forEach(({up, low, s}) => {\n    const S = new T.Vector3(...SHOULDER[s]), H = new T.Vector3(...WRIST[s]).sub(c).applyAxisAngle(axle, a).add(c), x0 = hand() * WHEEL_X / 1000; S.x += x0; H.x += x0;\n    const L1 = .297, L2 = .278, d = H.clone().sub(S), l = Math.min(d.length(), (L1 + L2) * .999); d.normalize(); const k = (L1 * L1 - L2 * L2 + l * l) / (2 * l), out = new T.Vector3(s ? -.75 : .75, -1, -.1); out.addScaledVector(d, -out.dot(d)).normalize(); const E = S.clone().addScaledVector(d, k).addScaledVector(out, Math.sqrt(Math.max(0, L1 * L1 - k * k)));\n    up.position.copy(S); up.quaternion.setFromUnitVectors(X1, E.clone().sub(S).normalize()); low.position.copy(E); low.quaternion.setFromUnitVectors(X1, H.sub(E).normalize());\n  });\n}\n",
+  "new": "// The driver's bones are kept for every steering angle; see parts/driver.js.\nfunction bend(a) { drive.steer = a; spinner.position.y = .716; spinner.position.z = .645; spinner.quaternion.setFromAxisAngle(axle, a); spinner.updateMatrix(); figure?.bend(a); }\n"
+ },
+ {
+  "file": "app.js",
+  "old": ", axle = new T.Vector3(0, Math.sin(23 * Math.PI / 180), -Math.cos(23 * Math.PI / 180)), arms = [];",
+  "new": ", axle = new T.Vector3(0, Math.sin(23 * Math.PI / 180), -Math.cos(23 * Math.PI / 180));"
+ },
+ {
+  "file": "app.js",
+  "old": "mount, cabin, body,",
+  "new": "mount, cabin, body, figure, block,"
+ },
+ {
+  "file": "app.js",
+  "old": "other.position.set(h * 2 * SEAT_X / 1000, 0, z + .07);",
+  "new": "other.position.set(h * 2 * SEAT_X / 1000, 0, z + .17); figure.side(h);"
+ },
+ {
+  "file": "app.js",
+  "old": "part.driver.visible = state.driver && car && !(state.mode === 'car' && state.look === 'driver'); if (part.shoes) part.shoes.visible = part.driver.visible; part.hands.visible = arms[0].up.visible = arms[1].up.visible = arms[0].low.visible = arms[1].low.visible = state.driver && car; }\n",
+  "new": "figure.show(state.driver && car, state.mode === 'car' && state.look === 'driver'); }\n"
+ },
+ {
+  "file": "app.js",
+  "old": "light_.inside(scene, [part.outer, part.driver, blob, ...g])",
+  "new": "light_.inside(scene, [part.outer, figure.root, blob, ...g])"
+ },
+ {
+  "file": "app.js",
+  "old": "function shootLive() { show(true); lens.live(scene, drive.faces, LIVE); }",
+  "new": "function shootLive() { show(true); block.visible = true; lens.live(scene, drive.faces, LIVE); block.visible = false; }"
+ },
+ {
+  "file": "app.js",
+  "old": "const [c, o, out, gi] = await Promise.all([load('cabin'), load('other'),",
+  "new": "const [c, o, dr, out, gi] = await Promise.all([load('cabin'), load('other'), load('driver'),"
+ },
+ {
+  "file": "app.js",
+  "old": "for (const k of ['cabin', 'roof', 'rear', 'outer', 'mirror', 'driver']) body.add(part[k]);",
+  "new": "for (const k of ['cabin', 'roof', 'rear', 'outer', 'mirror']) body.add(part[k]);"
+ },
+ {
+  "file": "app.js",
+  "old": "for (const k of ['rim', 'hands']) { part[k].position.sub(new T.Vector3(0, .716, .645)); spinner.add(part[k]); }",
+  "new": "part.rim.position.sub(new T.Vector3(0, .716, .645)); spinner.add(part.rim); figure = await buildDriver(dr, {aniso, belt: twin(cabinMat.belt), live: LIVE});"
+ },
+ {
+  "file": "app.js",
+  "old": "    for (const s of [0, 1]) { const g = k => { const q = new T.Group(); q.add(part[k].clone()); return q; }, a = {s, up: g('arm_u'), low: g('arm_l')}; arms.push(a); cabin.add(a.up, a.low); } if (part.shoes) part.wheel.attach(part.shoes); ",
+  "new": "    "
+ },
+ {
+  "file": "app.js",
+  "old": "cabin.add(body, part.wheel, spinner);",
+  "new": "cabin.add(body, part.wheel, spinner, figure.root);"
+ },
+ {
+  "file": "app.js",
+  "old": "drive.parts = [part.rim, part.hands, ...arms.flatMap(a => [a.up, a.low])]; for (const q of drive.parts) q.traverse(n => n.layers.enable(LIVE));",
+  "new": "drive.parts = [part.rim, figure.root]; part.rim.traverse(n => n.layers.enable(LIVE)); block = figure.hide([other, part.centre, part.cabin, part.wheel]); scene.add(block);"
+ },
+ {
+  "file": "app.js",
+  "old": "alive = v => { for (const o of drive.parts) o.visible = v && (o === part.rim || state.driver); };",
+  "new": "alive = v => { part.rim.visible = v; figure.ghost(!v); };"
+ },
+ {
+  "file": "ui.js",
+  "old": "driver: ['Driver\\'s seat', [742, 25, 1105], [660, -900, 760]]",
+  "new": "driver: ['Driver\\'s seat', [742, -215, 1050], [700, -900, 800]]"
+ }
+]

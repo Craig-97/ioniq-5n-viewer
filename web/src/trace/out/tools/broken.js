@@ -1,0 +1,3 @@
+// a shader that will not compile: a plain message and the live view back
+const H=require('./h.js');(async()=>{
+const s2=await H.open({w:320,h:200,hash:'#car'});await s2.ready();const q=s2.p;await q.evaluate(async()=>{await viewer.trace();document.querySelector('#plate [data-t=stop]')?.click();Object.assign(viewer.shot.shot.O,{force:true,edit:(n,t)=>n==='SHADE'?t.replace('void main','void mian'):t});await viewer.trace()});await q.waitForTimeout(6000);console.log('broken shader:',(await q.innerText('#plate')).replace(/\n+/g,' | '),'| running',await q.evaluate(()=>viewer.shot.shot.on));await s2.close()})().catch(e=>{console.log('ERR',e.message);process.exit(1)});

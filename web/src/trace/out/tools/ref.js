@@ -1,0 +1,10 @@
+// linear pictures of the reference views. args: outdir samples w h views(0,1..) 'options'
+const H=require('./h.js'),fs=require('fs'),path=require('path');(async()=>{const [out,n,w,h,which='0,1,2,3',o='{}']=process.argv.slice(2),C=JSON.parse(fs.readFileSync((process.env.GT||'/tmp/claude-0/s/702872811153/scratchpad/li/gt2')+'/cap.json'));fs.mkdirSync(out,{recursive:true});
+const s=await H.open({w:+w,h:+h,hash:'#car'});await s.ready();const p=s.p;await p.addStyleTag({content:'main{display:block!important}#stage{position:fixed!important;width:'+w+'px;height:'+h+'px}#panel{display:none!important}'});await p.waitForTimeout(400);
+await p.evaluate(([n,o])=>{window.__o={force:true,samples:+n,seconds:9999,ms:400,first:200,filter:false,lift:0,white:0,...eval('('+o+')')};viewer.set({lap:0,car:'right',driver:false,fitted:false})},[n,o]);
+if(process.env.PRE)await p.evaluate(process.env.PRE);
+for(const i of which.split(',')){const [e,t,f]=C.views[+i].split('>');const t0=Date.now();
+ await p.evaluate(([e,t,f])=>{const v=viewer,c=v.camera,E=e.split(',').map(Number),G=t.split(',').map(Number),P=c.position.clone();const W=a=>P.clone().set(a[0]/1000,a[2]/1000,-a[1]/1000),a=W(E),b=W(G);c.fov=+f;c.updateProjectionMatrix();v.controls.target.copy(a).addScaledVector(b.sub(a).normalize(),.04);c.position.copy(a);v.controls.update();c.position.copy(a);v.render()},[e,t,f]);
+ await p.evaluate(async()=>{if(!viewer.shot){await viewer.trace();Object.assign(viewer.shot.shot.O,window.__o)}await viewer.trace()});for(;;){await p.waitForTimeout(1000);const q=await p.evaluate(()=>viewer.shot?.shot.info);if(!q){console.log('stopped');break}if(q.state==='Done'){console.log('view',i,q.w,q.h,q.n,q.seconds.toFixed(1)+'s',JSON.stringify(q.rate),(Date.now()-t0)/1000);break}}
+ const r=await p.evaluate(async()=>{const q=await viewer.shot.shot.linear(),u=new Uint8Array(q.px.buffer);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)});fs.writeFileSync(path.join(out,'t'+i+'.f32'),Buffer.from(r,'base64'));await p.evaluate(()=>viewer.shot.stop());}
+await s.close()})().catch(e=>{console.log(e.message);process.exit(1)});

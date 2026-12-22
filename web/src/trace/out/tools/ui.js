@@ -1,0 +1,23 @@
+// what the visitor does: start, look, save, double size, stop, move the camera, change the car, other views. small and short.
+const H=require('./h.js'),fs=require('fs');(async()=>{const s=await H.open({w:900,h:420,hash:'#car',...(process.env.CSP?{headers:{'content-security-policy':process.env.CSP}}:{})});await s.ready();const p=s.p,ok=(n,c,x='')=>console.log(c?'pass':'FAIL',n,x);
+const info=()=>p.evaluate(()=>{const i=viewer.shot?.shot.info;return i&&{n:i.n,state:i.state,shown:i.shown,w:i.w,h:i.h,part:i.part,seconds:i.seconds,how:i.tree.how,big:i.big}});const wait=async(f,ms=90000)=>{const t=Date.now();for(;;){const i=await info();if(f(i))return i;if(Date.now()-t>ms)return i;await p.waitForTimeout(150)}};
+await p.addStyleTag({content:'main{grid-template-columns:minmax(0,1fr) 400px!important}'});await p.waitForTimeout(500);
+// 1 without the force flag a software renderer gets a message
+await p.click('#trace');await p.waitForTimeout(1500);ok('plain message without a graphics card',/without a graphics card/.test(await p.innerText('#plate')),(await p.innerText('#plate')).replace(/\n/g,' ').slice(0,90));await p.click('#plate [data-t=stop]');ok('message closes',await p.isHidden('#plate'));
+await p.evaluate(()=>{viewer.shot.shot.O.force=true;Object.assign(viewer.shot.shot.O,{samples:3,ms:300,first:200})});
+const live=await p.evaluate(()=>viewer.frames);await p.click('#trace');let i=await wait(i=>i&&i.part>0&&i.state==='Preparing');ok('progress line',!!i,await p.innerText('#plate p'));
+let gaps=await p.evaluate(()=>new Promise(r=>{const g=[];let l=performance.now(),n=0;const f=()=>{const t=performance.now();g.push(t-l);l=t;viewer.shot?.shot.info?.state==='Preparing'&&n++<4000?requestAnimationFrame(f):r({max:Math.max(...g),n:g.length})};f()}));console.log('longest gap while preparing (software renderer)',Math.round(gaps.max),'ms over',gaps.n,'frames');
+i=await wait(i=>i?.state==='Done');ok('finishes',i?.state==='Done',JSON.stringify(i));ok('plate',true,(await p.innerText('#plate')).replace(/\n+/g,' | '));await p.waitForTimeout(900);await p.screenshot({path:(process.env.OUT||'.')+'/ui1.png'});
+const dl=async sel=>{const [d]=await Promise.all([p.waitForEvent('download',{timeout:90000}),p.click(sel)]);const f=(process.env.OUT||'.')+'/'+d.suggestedFilename();await d.saveAs(f);return f};
+const size=f=>{const b=fs.readFileSync(f);return b.readUInt32BE(16)+'x'+b.readUInt32BE(20)};let f=await dl('#plate [data-t=save]');ok('saves the picture',true,f.split('/').pop()+' '+size(f));ok('still on',(await info())?.state==='Done');
+f=await dl('#plate [data-t=big]');ok('saves at double size',true,f.split('/').pop()+' '+size(f));i=await info();ok('double size stays on show',i?.state==='Done',JSON.stringify(i));await p.waitForTimeout(900);await p.screenshot({path:(process.env.OUT||'.')+'/ui2.png'});
+await p.click('#plate [data-t=stop]');await p.waitForTimeout(300);ok('back to live',!(await info())&&await p.isVisible('#trace')&&await p.isHidden('#plate'));
+// moving the camera
+await p.click('#trace');await wait(i=>i?.shown);const box=await p.locator('#view').boundingBox();await p.mouse.move(box.x+200,box.y+230);await p.mouse.down();await p.mouse.move(box.x+240,box.y+235,{steps:3});await p.waitForTimeout(500);ok('turning the view ends it',!(await info()));await p.mouse.up();await p.waitForTimeout(300);
+// stop while preparing
+await p.click('#trace');await p.waitForTimeout(150);await p.evaluate(()=>viewer.shot.stop());await p.waitForTimeout(1500);ok('stop at once, nothing goes on',!(await info()));
+// second start is quick
+const t0=Date.now();await p.click('#trace');i=await wait(i=>i?.state==='Rendering'||i?.state==='Done');console.log('second start: rendering after',Date.now()-t0,'ms');
+await p.evaluate(()=>{location.hash='lens'});await p.waitForTimeout(700);ok('another view ends it',!(await info()));
+for(const [n,h,js] of [['lens standard 4:3','lens',"viewer.set({lens:'standard',shape:'4:3'})"],['build','build','1'],['mount in the car','mount',"viewer.view('mcar',true)"],['left-hand drive','car',"viewer.set({car:'left',pan:-10});viewer.view('driver',true)"],['back seat, elsewhere','car',"viewer.set({lap:430});viewer.view('rearseat',true)"]]){await p.evaluate(([h,js])=>{viewer.shot.stop();location.hash=h;return new Promise(r=>setTimeout(()=>{(0,eval)(js);setTimeout(r,700)},500))},[h,js]);await p.click('#trace');i=await wait(i=>i?.state==='Done');ok(n,i?.state==='Done',JSON.stringify(i));await p.waitForTimeout(300);await p.screenshot({path:(process.env.OUT||'.')+'/ui_'+n.replace(/\W+/g,'_')+'.png'})}
+const e=await p.evaluate(()=>viewer.renderer.getContext().getError());ok('no graphics errors',e===0,e);await s.close()})().catch(e=>{console.log('ERR',e.message);process.exit(1)});

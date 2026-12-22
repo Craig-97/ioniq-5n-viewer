@@ -1,0 +1,4 @@
+Tread pattern, lettering and flag of the Continental SportContact 7: looked at in preview stills of review videos on YouTube (i.ytimg.com), nothing of them is used as a texture:
+GE2lEm3xIYM, Jo62ZuMG5uI, A_pgSbXN56s, 1h6tZsKX_iI, 0FpZgyiAAVA, CDj-I8FNXdM. logo_ref.jpg (still of A_pgSbXN56s): the maker's word mark, traced as a height map.
+Size 275/35 R21 103Y XL: listed for this tyre by retailers. Small print near the rim: read from the stills where legible (plies, 340 kPa / 50 psi), the rest usual wording; no production code is shown.
+Letters: Istok Web (OFL, github.com/google/fonts).

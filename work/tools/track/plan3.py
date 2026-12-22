@@ -1,0 +1,11 @@
+import sys; sys.path.insert(0,'/home/user/ioniq5n-seat/web/src/knockhill')
+from layout import *
+x0,z0,x1,z1=-400,-170,500,430; R=2.1; I=np.full((int((z1-z0)*R),int((x1-x0)*R),3),40,np.uint8); q=lambda c:np.round((np.asarray(c)-[x0,z0])*R*8).astype(np.int32).reshape(-1,1,2)
+for g in GRAVEL: cv2.fillPoly(I,[q(g.exterior.coords)],(90,120,150),cv2.LINE_AA,3)
+cv2.fillPoly(I,[q(C+NL*hw[:,None]),q(C-NL*hw[:,None])],(90,90,90),cv2.LINE_AA,3)
+for b in BLD: cv2.polylines(I,[q(b['g'].exterior.coords)],True,(255,0,255),1,cv2.LINE_AA,3)
+B,tab=barriers()
+for b in B: cv2.polylines(I,[q(b['P'])],False,{'tyre':(0,0,255),'low':(0,140,255),'armco':(0,255,0),'pitwall':(255,255,255)}[b['kind']],2,cv2.LINE_AA,3)
+for f in fences(): cv2.polylines(I,[q(f)],False,(255,255,0),1,cv2.LINE_AA,3)
+for i in range(0,n,50): c=(C[i]-[x0,z0])*R; cv2.putText(I,str(i),tuple(int(v) for v in c),0,.4,(255,255,255),1,cv2.LINE_AA)
+cv2.imwrite(KH+'out/plan3.png',I)

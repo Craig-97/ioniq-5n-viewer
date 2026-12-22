@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;background:#000}</style><canvas id=c></canvas><script type=module>
+import * as T from './vendor/three.min.js'; import {buildOutside} from './outside.js'; import {buildPicture} from './light.js';
+const q=new URLSearchParams(location.search),W=+q.get('w')||1280,H=+q.get('h')||560,c=document.getElementById('c'),r=new T.WebGLRenderer({canvas:c,antialias:false,preserveDrawingBuffer:true}); r.debug.checkShaderErrors=true; r.setSize(W,H); r.toneMapping=T.AgXToneMapping; r.toneMappingExposure=1; r.info.autoReset=false; T.ColorManagement&&0;
+const o=await buildOutside(r,()=>{}),p=buildPicture(r); window.o=o; window.T=T; window.r=r;
+window.shot=(s,e=[0,.95,-.3],t=[0,.72,6],fov=52,h=1)=>{ o.set(s+0,h); const cam=new T.PerspectiveCamera(fov,W/H,.3,6000); cam.position.set(...e); cam.lookAt(...t); cam.layers.enable(4); cam.updateMatrixWorld(); r.info.reset(); const t0=performance.now(); p.begin(W,H,+q.get('s')||4); r.render(o.scene,cam); const d=[r.info.render.calls,r.info.render.triangles]; p.end(()=>r.setViewport(0,0,W,H)); r.getContext().finish(); const b=new Uint8Array(4); r.getContext().readPixels(0,0,1,1,6408,5121,b); return [...d,Math.round(performance.now()-t0)]; };
+document.documentElement.dataset.ready=1;
+</script>

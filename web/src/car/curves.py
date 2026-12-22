@@ -1,0 +1,20 @@
+# name: (type, node sequence (first and last = 3D nodes; middle = anchors only), number of free spline points)
+CV={
+'dfg':('d',['dfT','dfB'],7), 'dmg1':('d',['dmT','dmSu'],4),'dmgs':('d',['dmSu','dmSl'],2),'dmg2':('d',['dmSl','dmK'],6), 'dmg3':('d',['dmK','dmB'],3),
+'drg1':('d',['drT','drSu'],6),'drgs':('d',['drSu','drSl'],2),'drg2':('d',['drSl','drF'],5),'drg3':('d',['drF','drG'],6),
+'bon1':('d',['lampR','bonF'],4),'bon2':('d',['bonF','bonJ'],8),'bon3':('d',['bonJ','bonP'],6),
+'flF':('c',['bonF','fbT'],6),'flR':('c',['bonJ','flJ'],7),
+'cr1':('d',['dfB','crA'],4),'cr2':('d',['crA','dmK','crB'],5),'cr3':('d',['crB','flE'],4),
+'cla':('e',['dfB','dmB','flE'],5),
+'rf1':('c',['drF','qK'],9),'rf2':('c',['drF','flE'],8),
+'qr1':('e',['tgT','qK'],5),'qr2':('e',['qK','qJ'],3),'qr3':('e',['qJ','qB'],3),
+'belt':('e',['dfT','dmT','drT'],7),
+'sU':('c',['shA','dmSu','drSu','tgSu'],9),'sL':('c',['shA','dmSl','drSl','tgT'],9),'zc':('f',['zA','zM','crB'],5),
+'spo1':('d',['spRt','spRb'],5),'spo2':('d',['spRb','spJ'],4),'fin':('e',['spJ','rgB'],5),'tgu':('d',['rgB','tgT'],5),
+'pil':('d',['bonP','scT'],6),'pilj':('d',['pjA','bonP'],4),
+'fa1':('e',['faT','faB1'],5),'fa2':('e',['fbT','faB2'],11),'lat':('e',['faT','lampR'],8),
+'dl1':('e',['pjA','dloC'],12),'dl2':('e',['dloC','drT'],4),'af':('e',['afA','afB'],12),'bf':('e',['bfA','bfB'],12),
+'br':('e',['brG','qJ'],8),'ar1':('e',['qB','drG'],8),'ar2':('e',['drG','arB'],7),'claF':('e',['flJ','afB'],3),
+'bnF':('d',['lampR','bnFc'],10),'bnR':('e',['bonP','bnRc'],9),'rfE':('d',['rfC','rfc'],6),'dit1':('e',['rfC','spRi'],8),'dit2':('e',['scT','spRt'],8),
+'dk0':('e',['rgB','dk0c'],6),'dk1':('c',['tgSu','dk1c'],6),'dk2':('e',['tgT','dk2c'],6),
+}

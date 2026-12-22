@@ -1,0 +1,30 @@
+.venv/
+__pycache__/
+node_modules/
+*.blend1
+# downloads that can be fetched again (see README, "What is not here")
+refs/press/
+refs/press2/
+refs/press_uk/
+refs/carexpert/
+refs/commons/
+refs/ext/*
+!refs/ext/SOURCES.txt
+refs/html/
+refs/driver/
+refs/view/
+refs/g/
+refs/crops/
+refs/cache_*.png
+refs/lidar/points_*.npz
+refs/lidar/*_4.npz
+refs/scans/*
+!refs/scans/SOURCES.txt
+!refs/scans/get.sh
+!refs/scans/catalog/
+mount/refs/
+mount/*/artifact-type/
+web/src/dl/package/
+web/src/dl/*.tgz
+# the same pictures are in out/renders
+out/*.zip
