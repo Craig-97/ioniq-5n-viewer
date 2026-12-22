@@ -1,0 +1,56 @@
+{
+ "title": "Kerb hit, arm hub",
+ "format": "2.116",
+ "target": 3,
+ "body": "arm",
+ "dependsOn": [
+  "slider",
+  "head",
+  "fork",
+  "camera"
+ ],
+ "partMaterial": "ASA",
+ "partMade": {
+  "formedBy": "",
+  "others": "d1st6gb92166136261:08ohh,08wwb,0p08e,1z8y4,2hyzw,2oasv,3qtsf 9tvmu mvzoj 0.112 141000 0 140.3 9.3 0,7w25x wqmuk tntfp 0.172 375000 0 232.7 -23.2 -64.2,bzyrq,cwvh0,dybfw qftct tntfp 0.0154 54200 0 217.1 -24 -33.6,far7c,ls0oa,pduvd,qb1be madkb tntfp 0.0442 131000 0 200.6 -20.3 -1.2,qrza1,uj4gr,wwmyl",
+  "touchedWhenRun": [0,0.8]
+ },
+ "partBox": [
+  [-25,-1.4,-30.4],
+  [135,28,30.4]
+ ],
+ "partUp": [0.454,0,-0.891],
+ "down": [0,0,-1],
+ "seconds": 0,
+ "allowances": [
+  {
+   "name": "in a hot car, 60 °C",
+   "strength": 0.75,
+   "stiffness": 0.85
+  }
+ ],
+ "clamps": [
+  {
+   "name": "Clamped hub",
+   "faces": [
+    "body flat [0,-1,0] from [-25,0,-30.4] to [135,0,30.4] 0t7z-lpm3-34-@rkz7"
+   ],
+   "between": {
+    "x": [-25,25]
+   }
+  }
+ ],
+ "forces": [
+  {
+   "name": "Camera at 10 g",
+   "faces": [
+    "clamp_holes flat [0,1,0] from [107.2,22,18.1] to [116.8,22,27.7] 0t7z-bt4j-52-7vyr-@yiqm",
+    "clamp_holes flat [0,1,0] from [107.2,22,-27.7] to [116.8,22,-18.1] 0t7z-m3x4-52-0ah2-@zndz",
+    "channel flat [0,0,-1] from [43,0,17.25] to [135,17.2,17.25] 0t7z-lpm3-100-@20mz",
+    "channel flat [0,0,1] from [43,0,-17.25] to [135,17.2,-17.25] 0t7z-lpm3-100-@ajtx"
+   ],
+   "through": [230,-24,78],
+   "newtons": [0,-36,-36]
+  }
+ ]
+}

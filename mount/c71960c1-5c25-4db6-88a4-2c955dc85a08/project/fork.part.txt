@@ -1,0 +1,39 @@
+partdown 2
+part "Camera fork" {
+  // Pans on the swivel head and ends in the standard three-finger action camera hinge.
+  material "ASA" (density: 0.00107 g/mm3)
+  color "#7fb0e6"
+  made by print(walls: 6, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+  param finger: length = 3 in 2.6..3.4 "Finger thickness"
+  param gap: length = 3.3 in 3..3.6 "Gap between fingers"
+  sketch base_plan on xy { outline = rect(31, 31, corner: [12, 12, 2, 2]) }
+  base = extrude(base_plan, 14.4)
+  base_edge = chamfer(edges(base.top, base.side(outline.bottom)), 1.2)
+  sketch pan_teeth_plan on xy {
+    tooth = polygon([[9, -0.68], [15, -0.94], [15, 0.94], [9, 0.68]])
+    ring_of_teeth = spin(turn(tooth, 5 deg), count: 36)
+  }
+  pan_teeth = extrude(pan_teeth_plan, 1.2, draft: 30 deg, down: true)
+
+  // Fingers stand flush with the back, so it prints lying on its back with the layers running up them. Three fingers and a thicker outer one that traps the M5 nut.
+  sketch finger_view on yz { outline = circle(d: 15, center: [8, 22.5]) + rect(15, 10, center: [8, 17.5]) }
+  middle = extrude(finger_view, finger, both: true)
+  right_finger = extrude(finger_view, finger + 3.6, from: finger / 2 + gap)
+  left_finger = extrude(finger_view, finger, from: 0 - finger * 3 / 2 - gap)
+  frame hinge_side = place(origin: [finger * 3 / 2 + gap + 3.6, 8, 22.5], z: [1, 0, 0], x: [0, 1, 0])
+  hinge_hole = hole(hinge_side, at: [0, 0], d: 5.2)
+  sketch hinge_nut_plan on hinge_side { nut = ngon(6, across: 8.2) }
+  hinge_nut = cut(hinge_nut_plan, depth: 4)
+  // M5 pan bolt from below, with its nut slid in from the back.
+  frame under = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+  pan_hole = hole(under, at: [0, 0], d: 5.5, depth: 11.2)
+  sketch nut_slot_plan on xz(4.8) { nut_slot = rect(8.3, 4.5, center: [0, 6.25]) }
+  nut_slot = cut(nut_slot_plan, depth: 25)
+  frame print_bed = place(origin: [0, 15.5, 8], z: [0, 1, 0], x: [1, 0, 0])
+  frame pan_axis = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame nut_seat = place(origin: [0, 0, 4], z: [0, 0, 1], x: [0, 1, 0])
+  frame hinge_head = place(origin: [0 - finger * 3 / 2 - gap, 8, 22.5], z: [-1, 0, 0], x: [0, 0, 1])
+  frame hinge_nut_seat = place(origin: [finger * 3 / 2 + gap - 0.4, 8, 22.5], z: [1, 0, 0], x: [0, 1, 0])
+  frame hinge = place(origin: [0, 8, 22.5], z: [1, 0, 0], x: [0, 0, 1])
+}

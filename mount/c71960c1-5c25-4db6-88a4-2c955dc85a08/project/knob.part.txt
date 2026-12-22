@@ -1,0 +1,20 @@
+partdown 2
+part "Locking knob" {
+  // Turns the M8 lock nut that holds the arm at its angle. No tool needed. Its nose sinks into the arm's hub.
+  material "ASA" (density: 0.00107 g/mm3)
+  color "#7fb0e6"
+  made by print(walls: 5, infill: 60)
+  or made by print(process: "SLS"), material "PA12"
+  sketch nose_plan on xz { nose = circle(d: 24.5) }
+  nose = extrude(nose_plan, 18, down: true)
+  sketch star on xz(-17.4) { outline = round(circle(d: 41) - spin(circle(d: 13, center: [24.5, 0]), count: 8), 2) }
+  grip = extrude(star, 15, down: true)
+  back_edge = chamfer(edges(grip.back, grip.sides), 1.5)
+  // A little shallower than the nut, so the nut and not the plastic presses on the washer.
+  sketch nut_plan on xz { nut = ngon(6, across: 13.15) }
+  nut_pocket = cut(nut_plan, depth: 6.3)
+  sketch bore_plan on xz { bore = circle(d: 8.8) }
+  bore = cut(bore_plan, depth: 21)
+  frame print_bed = place(origin: [0, 32.4, 0], z: [0, 1, 0], x: [1, 0, 0])
+  frame seat = place(origin: [0, -0.3, 0], z: [0, 1, 0], x: [1, 0, 0])
+}

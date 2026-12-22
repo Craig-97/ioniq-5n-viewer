@@ -1,0 +1,51 @@
+{
+ "title": "Kerb hit, rear plate",
+ "format": "2.116",
+ "target": 3,
+ "body": "rear_plate",
+ "dependsOn": [
+  "arm",
+  "slider",
+  "head",
+  "fork",
+  "camera"
+ ],
+ "partMaterial": "ASA",
+ "partMade": {
+  "formedBy": "",
+  "others": "d1st6gb92166136261:08ohh,0p08e,1z8y4,2hyzw,2oasv,3qtsf hmn9j cwbc6 0.112 378000 0 -125 18.8 63.7,7w25x w19ek tntfp 0.172 207000 0 -178.2 -13.7 162.9,bzyrq,cwvh0,dybfw 2e5ny tntfp 0.0154 30000 0 -178.2 -14.5 128.5,far7c,ls0oa,pduvd,qb1be 6mjm0 tntfp 0.0442 72300 0 -178.2 -10.8 92.1,qrza1,uj4gr,v46oo 85lef xkh38 0.149 634000 0 -49 22.8 25,wwmyl",
+  "touchedWhenRun": [0,0.54]
+ },
+ "partBox": [
+  [-77.97,-18,-38.55],
+  [48.13,9.4,37.88]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,-1],
+ "seconds": 0,
+ "allowances": [
+  {
+   "name": "in a hot car, 60 °C",
+   "strength": 0.75,
+   "stiffness": 0.85
+  }
+ ],
+ "clamps": [
+  {
+   "name": "On the seat",
+   "faces": [
+    "flange_body flat [0,-1,0] from [-77.92,2.2,-38.55] to [48.11,2.2,37.87] 9jei-lpm3-38-@ffzz"
+   ]
+  }
+ ],
+ "forces": [
+  {
+   "name": "Camera at 10 g",
+   "faces": [
+    "flange_body flat [0,1,0] from [-76.77,8,-37.34] to [46.92,8,36.68] 9jei-lpm3-68-@xj0q"
+   ],
+   "through": [200,-15,175],
+   "newtons": [0,-39,-39]
+  }
+ ]
+}

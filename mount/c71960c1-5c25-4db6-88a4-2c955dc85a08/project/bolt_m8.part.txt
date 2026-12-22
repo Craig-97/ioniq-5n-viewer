@@ -1,0 +1,17 @@
+partdown 2
+part "Clamp bolt M8" {
+  material "304 stainless"
+  color "#b9bdc4"
+  bought
+  designation "ISO 4762 M8 x {length}"
+  param length: length = 80 in 60..120 "Length"
+  sketch head_plan on xy { head = circle(d: 13) }
+  head = extrude(head_plan, 8)
+  head_edge = chamfer(edges(head.top, head.sides), 0.80)
+  sketch key_plan on head.top { key = ngon(6, across: 6) }
+  key = cut(key_plan, depth: 4.4)
+  sketch shank_plan on xy { shank = circle(d: 8) }
+  shank = extrude(shank_plan, length, down: true)
+  shank_tip = chamfer(edges(shank.bottom, shank.sides), 0.8)
+  frame under_head = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+}

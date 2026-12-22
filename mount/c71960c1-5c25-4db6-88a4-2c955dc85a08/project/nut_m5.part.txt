@@ -1,0 +1,11 @@
+partdown 2
+part "Nut M5" {
+  material "304 stainless"
+  color "#b9bdc4"
+  bought
+  designation "DIN 934 M5"
+  sketch plan on xy { outline = ngon(6, across: 8) - circle(d: 5) }
+  body = extrude(plan, 4)
+  frame underside = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+  frame topside = place(origin: [0, 0, 4], z: [0, 0, 1], x: [1, 0, 0])
+}

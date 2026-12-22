@@ -1,0 +1,58 @@
+{
+ "title": "Kerb hit, arm out",
+ "format": "2.116",
+ "target": 3,
+ "maxDeflection_mm": 3,
+ "body": "slider",
+ "dependsOn": [
+  "arm",
+  "clamp_bar",
+  "head",
+  "fork",
+  "camera"
+ ],
+ "partMaterial": "ASA",
+ "partMade": {
+  "formedBy": "",
+  "others": "d1st6gb92166136261:08ohh,08wwb,0p08e,1z8y4,2hyzw,2oasv,7w25x okaik tntfp 0.172 375000 0 32.7 -23.2 -64.2,bzyrq,cwvh0,dybfw rrcbb tntfp 0.0154 54200 0 17.1 -24 -33.6,far7c,ls0oa,pduvd,qb1be 09j4w thqey 0.0442 131000 0 0.6 -20.3 -1.2,qrza1,uj4gr,v46oo dktgw 084rp 0.149 286000 0 -145 13.3 0,wwmyl i6f1y shdqb 0.0218 23500 0 -88 -4.2 0",
+  "touchedWhenRun": [1,0]
+ },
+ "partBox": [
+  [-140,-1.4,-20.5],
+  [20.5,20,20.49]
+ ],
+ "partUp": [0.454,0,-0.891],
+ "down": [0,0,-1],
+ "seconds": 0,
+ "allowances": [
+  {
+   "name": "in a hot car, 60 °C",
+   "strength": 0.75,
+   "stiffness": 0.85
+  }
+ ],
+ "clamps": [
+  {
+   "name": "Held by arm and cap",
+   "faces": [
+    "body flat [0,0,1] from [-131,0,17] to [-13.94,17,17] 0t7z-asbu-95-qf3n-m93v-@cdsk",
+    "body flat [0,0,-1] from [-131,0,-17] to [-13.94,17,-17] 0t7z-asbu-95-k4m6-o9os-@zhq0",
+    "body flat [0,-1,0] from [-140,0,-20.49] to [20.5,0,20.49] 0t7z-lpm3-72-@rkz7"
+   ],
+   "between": {
+    "x": [-140,-100]
+   }
+  }
+ ],
+ "forces": [
+  {
+   "name": "Camera at 10 g",
+   "faces": [
+    "wrist_hole hole [0,1,0] from [-3.25,0,-3.25] to [3.25,12.6,3.25] 0t7z-m3x4-314-j0bz-@tenb",
+    "wrist_hole flat [0,1,0] from [-5.7,12.6,-5.7] to [5.7,12.6,5.7] 0t7z-lpm3-53-@jvqq"
+   ],
+   "through": [0,-24,78],
+   "newtons": [0,-27,-27]
+  }
+ ]
+}

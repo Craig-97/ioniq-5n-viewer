@@ -1,0 +1,11 @@
+partdown 2
+part "Washer M8" {
+  material "304 stainless"
+  color "#b9bdc4"
+  bought
+  designation "ISO 7089 M8"
+  sketch plan on xy { outline = circle(d: 16) - circle(d: 8.4) }
+  body = extrude(plan, 1.6)
+  frame underside = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+  frame topside = place(origin: [0, 0, 1.6], z: [0, 0, 1], x: [1, 0, 0])
+}

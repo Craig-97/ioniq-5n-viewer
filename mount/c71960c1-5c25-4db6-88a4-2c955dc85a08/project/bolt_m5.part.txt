@@ -1,0 +1,17 @@
+partdown 2
+part "Bolt M5" {
+  material "304 stainless"
+  color "#b9bdc4"
+  bought
+  designation "ISO 4762 M5 x {length}"
+  param length: length = 20 in 10..50 "Length"
+  sketch head_plan on xy { head = circle(d: 8.5) }
+  head = extrude(head_plan, 5)
+  head_edge = chamfer(edges(head.top, head.sides), 0.60)
+  sketch key_plan on head.top { key = ngon(6, across: 4) }
+  key = cut(key_plan, depth: 2.8)
+  sketch shank_plan on xy { shank = circle(d: 5) }
+  shank = extrude(shank_plan, length, down: true)
+  shank_tip = chamfer(edges(shank.bottom, shank.sides), 0.5)
+  frame under_head = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+}

@@ -1,0 +1,23 @@
+== fork_shock
+  Clamp "Pan joint": flat face of base at [0,1.5,0], 524 mm2
+  Force "Camera at 10 g": [17,-17,0] N ([17,-17,0] in the assembly's axes) spread out, through [0,8,61], on 3 faces, largest first: hole face of hinge_hole at [0,8,22.5], 48.9 mm2; hole face of hinge_hole at [-6.3,8,22.5], 48.9 mm2; hole face of hinge_hole at [6.1,8,22.5], 42.4 mm2
+  PASS against a target of 3. Safety factor 3.44 in a typical print with allowances for ["in a hot car, 60 °C"].
+  Report this PASS as an estimate for one part, not as a fact that it holds.
+  It fails first (layers shear) at [-7.8,10.5,23.2]. It moves at most 0.169 mm.
+  Clamps are rigid, so a part on supports that bend can read 3 times too safe. If that applies and you have their shapes, recheck it on them now. If it fails there, put that weakness into this test's allowances or force, so that its tab shows FAIL too.
+  The fixed clamps bear roughly [-17,17,0] N and [-1037,-1037,111] N mm about [0,1,0]
+== head_shock
+  Clamp "Wrist joint", only between {"z":[-20.5,20.5]}: flat face of disc at [0,0,1.2], 832 mm2
+  Force "Camera at 10 g": [21,-21,0] N ([21,-21,0] in the assembly's axes) spread out, through [0,-15,84], on flat face of body at [0,-14.6,22], 677 mm2
+  PASS against a target of 3. Safety factor 9.6 in a typical print with allowances for ["in a hot car, 60 °C"].
+  Report this PASS as an estimate for one part, not as a fact that it holds.
+  It fails first (layers pull apart) at [-14,0,21.2]. It moves at most 0.02 mm.
+  The fixed clamps bear roughly [-21,21,0.3] N and [-1769,-1764,-315] N mm about [0,0,0]
+== plate_shock
+  Clamp "On the seat": flat face of flange_body at [-22.8,2.2,-4.7], 3670 mm2
+  Force "Camera at 10 g": [0,-39,-39] N ([0,-39,-39] in the assembly's axes) spread out, through [200,-15,175], on flat face of flange_body at [-12.7,8,-3.2], 6230 mm2
+  PASS against a target of 3. Safety factor 8.12 in a typical print with allowances for ["in a hot car, 60 °C"].
+  Report this PASS as an estimate for one part, not as a fact that it holds.
+  It fails first (layers pull apart) at [21,2.2,25.9]. It moves at most 0.00622 mm.
+  Clamps are rigid, so a part on supports that bend can read 3 times too safe. If that applies and you have their shapes, recheck it on them now. If it fails there, put that weakness into this test's allowances or force, so that its tab shows FAIL too.
+  The fixed clamps bear roughly [0,39,39.8] N and [-7681,-8705,8691] N mm about [-23,2,-5]

@@ -1,0 +1,24 @@
+partdown 2
+part "Osmo Action 4 with adapter" {
+  // rough: stand-in for the DJI Osmo Action 4 (70.5 x 44.2 x 32.8 mm, 145 g) on its quick-release adapter. Not to be made.
+  // Y = 0 is the hinge axis's plane; the lens looks toward -Y.
+  mass 172 g
+  color "#777b82"
+  bought
+  param rise: length = 17 in 12..25 "Hinge to the camera's underside"
+  sketch body_plan on xz(16.4) { body = rect(70.5, 44.2, center: [0, rise + 22.1], corner: 6) }
+  body = extrude(body_plan, 32.8 - 4, down: true)
+  sketch lens_plan on xz(16.3) { lens = rect(27, 27, center: [18.5, rise + 28], corner: 7) }
+  lens = extrude(lens_plan, 4)
+  sketch glass_plan on xz(20.3) { glass = circle(d: 17, center: [18.5, rise + 28]) }
+  glass = cut(glass_plan, depth: 0.8)
+  sketch adapter_plan on xz(12) { adapter = rect(34, 5.5, center: [0, rise - 2.65], corner: 1.5) }
+  adapter = extrude(adapter_plan, 24, down: true)
+  sketch prong_view on yz { outline = circle(d: 14.6) + rect(14.6, rise - 4, center: [0, (rise - 4) / 2]) }
+  prong_a = extrude(prong_view, 2.9, from: 1.7)
+  prong_b = extrude(prong_view, 2.9, from: 0 - 4.6)
+  frame side = place(origin: [6, 0, 0], z: [1, 0, 0], x: [0, 0, 1])
+  pin_hole = hole(side, at: [0, 0], d: 5.2)
+  frame hinge = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 0, 1])
+  frame lens_centre = place(origin: [18.5, -19.5, rise + 28], z: [0, -1, 0], x: [1, 0, 0])
+}

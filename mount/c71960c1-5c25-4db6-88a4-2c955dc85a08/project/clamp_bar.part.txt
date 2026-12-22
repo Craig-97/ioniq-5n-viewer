@@ -1,0 +1,22 @@
+partdown 2
+part "Clamp cap" {
+  // Presses the solid slider onto the arm's teeth. Two M5 bolts pull it down, one each side of the slider, with their nuts trapped here.
+  material "ASA" (density: 0.00107 g/mm3)
+  color "#7fb0e6"
+  made by print(walls: 6, infill: 80)
+  or made by print(process: "SLS"), material "PA12"
+  sketch cap_plan on xz(0.4) { outline = polygon([[-23, -22.5], [-9, -30.4], [9, -30.4], [23, -22.5], [23, 22.5], [9, 30.4], [-9, 30.4], [-23, 22.5]], corner: [3, 8, 8, 3, 3, 8, 8, 3]) }
+  cap = extrude(cap_plan, 8)
+  cap_edge = chamfer(edges(cap.front, cap.sides), 1.2)
+  // A raised pad, so the cap bears on the slider before it touches the arm.
+  sketch pad_plan on xz(0.4) { pad = rect(45, 33.6, corner: 2) }
+  pad = extrude(pad_plan, 0.4, down: true)
+  frame axis_line = place(origin: [0, -8.4, 0], z: [0, -1, 0], x: [1, 0, 0])
+  bolt_holes = hole(axis_line, at: [[0, 22.9], [0, -22.9]], d: 5.5)
+  sketch nut_plan on xz(8.4) { nuts = repeat(ngon(6, across: 8.2), at: [[0, 22.9], [0, -22.9]]) }
+  nut_pockets = cut(nut_plan, depth: 4.6)
+  frame print_bed = place(origin: [0, -8.4, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame seat = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+  frame nut_seat_1 = place(origin: [0, -3.8, 22.9], z: [0, -1, 0], x: [1, 0, 0])
+  frame nut_seat_2 = place(origin: [0, -3.8, -22.9], z: [0, -1, 0], x: [1, 0, 0])
+}

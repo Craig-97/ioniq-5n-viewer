@@ -1,0 +1,92 @@
+partdown 2
+part "Slider" {
+  // Inner half of the extending arm. X = 0 is the wrist joint at its outer end; Y = 0 is the side toward the seat.
+  material "ASA" (density: 0.00107 g/mm3)
+  color "#5b5e64"
+  made by print(walls: 8, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+  sketch bar_plan on xz {
+    outline = round(rect(140, 34, center: [-70, 0]) + circle(d: 41), 9)
+  }
+  // One thickness all along, so the back is flat and prints on the bed. Its corners are cut to clear the arm's inside corners.
+  body = extrude(bar_plan, 20, down: true)
+  back_edge = chamfer(edges(body.back, body.sides), 3)
+  // Grooves that drop over the arm's cross teeth, 5 mm apart.
+  sketch rack_plan on xy {
+    tooth_0 = polygon([[-132.85, 20.4], [-128.15, 20.4], [-129.85, 18.7], [-131.15, 18.7]])
+    tooth_1 = polygon([[-127.85, 20.4], [-123.15, 20.4], [-124.85, 18.7], [-126.15, 18.7]])
+    tooth_2 = polygon([[-122.85, 20.4], [-118.15, 20.4], [-119.85, 18.7], [-121.15, 18.7]])
+    tooth_3 = polygon([[-117.85, 20.4], [-113.15, 20.4], [-114.85, 18.7], [-116.15, 18.7]])
+    tooth_4 = polygon([[-112.85, 20.4], [-108.15, 20.4], [-109.85, 18.7], [-111.15, 18.7]])
+    tooth_5 = polygon([[-107.85, 20.4], [-103.15, 20.4], [-104.85, 18.7], [-106.15, 18.7]])
+    tooth_6 = polygon([[-102.85, 20.4], [-98.15, 20.4], [-99.85, 18.7], [-101.15, 18.7]])
+    tooth_7 = polygon([[-97.85, 20.4], [-93.15, 20.4], [-94.85, 18.7], [-96.15, 18.7]])
+    tooth_8 = polygon([[-92.85, 20.4], [-88.15, 20.4], [-89.85, 18.7], [-91.15, 18.7]])
+    tooth_9 = polygon([[-87.85, 20.4], [-83.15, 20.4], [-84.85, 18.7], [-86.15, 18.7]])
+    tooth_10 = polygon([[-82.85, 20.4], [-78.15, 20.4], [-79.85, 18.7], [-81.15, 18.7]])
+    tooth_11 = polygon([[-77.85, 20.4], [-73.15, 20.4], [-74.85, 18.7], [-76.15, 18.7]])
+    tooth_12 = polygon([[-72.85, 20.4], [-68.15, 20.4], [-69.85, 18.7], [-71.15, 18.7]])
+    tooth_13 = polygon([[-67.85, 20.4], [-63.15, 20.4], [-64.85, 18.7], [-66.15, 18.7]])
+    tooth_14 = polygon([[-62.85, 20.4], [-58.15, 20.4], [-59.85, 18.7], [-61.15, 18.7]])
+    tooth_15 = polygon([[-57.85, 20.4], [-53.15, 20.4], [-54.85, 18.7], [-56.15, 18.7]])
+    tooth_16 = polygon([[-52.85, 20.4], [-48.15, 20.4], [-49.85, 18.7], [-51.15, 18.7]])
+    tooth_17 = polygon([[-47.85, 20.4], [-43.15, 20.4], [-44.85, 18.7], [-46.15, 18.7]])
+  }
+  rack = cut(rack_plan, both: true, depth: 40)
+  sketch wrist_teeth_plan on xz {
+    tooth = polygon([[11, -0.78], [19.8, -1.12], [19.8, 1.12], [11, 0.78]])
+    ring_of_teeth = spin(turn(tooth, 0 deg), count: 40)
+  }
+  wrist_teeth = extrude(wrist_teeth_plan, 1.4, draft: 30 deg)
+
+  // M6 wrist bolt from behind, head flush.
+  frame back_axis = place(origin: [0, 20, 0], z: [0, 1, 0], x: [1, 0, 0])
+  wrist_hole = hole(back_axis, at: [0, 0], d: 6.5, counterbore_d: 11.4, counterbore_depth: 7.4)
+  // Scale on the top edge: read the extension in mm at the end of the arm.
+  sketch scale_plan on xy(17) {
+    tick_0 = rect(0.7, 5, center: [-40, 2.5])
+    tick_5 = rect(0.7, 3, center: [-45, 1.5])
+    tick_10 = rect(0.7, 3, center: [-50, 1.5])
+    tick_15 = rect(0.7, 3, center: [-55, 1.5])
+    tick_20 = rect(0.7, 5, center: [-60, 2.5])
+    tick_25 = rect(0.7, 3, center: [-65, 1.5])
+    tick_30 = rect(0.7, 3, center: [-70, 1.5])
+    tick_35 = rect(0.7, 3, center: [-75, 1.5])
+    tick_40 = rect(0.7, 5, center: [-80, 2.5])
+    tick_45 = rect(0.7, 3, center: [-85, 1.5])
+    tick_50 = rect(0.7, 3, center: [-90, 1.5])
+    tick_55 = rect(0.7, 3, center: [-95, 1.5])
+    tick_60 = rect(0.7, 5, center: [-100, 2.5])
+    number_0 = text("0", height: 3.6, font: bold, at: [-40, 6.4], align: center)
+    number_20 = text("20", height: 3.6, font: bold, at: [-60, 6.4], align: center)
+    number_40 = text("40", height: 3.6, font: bold, at: [-80, 6.4], align: center)
+    number_60 = text("60", height: 3.6, font: bold, at: [-100, 6.4], align: center)
+  }
+  scale_marks = cut(scale_plan, depth: 0.5)
+  // The same scale underneath, so one slider suits either side of the car.
+  frame under = place(origin: [0, 0, -17], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch scale_plan_under on under {
+    under_tick_0 = rect(0.7, 5, center: [40, 2.5])
+    under_tick_5 = rect(0.7, 3, center: [45, 1.5])
+    under_tick_10 = rect(0.7, 3, center: [50, 1.5])
+    under_tick_15 = rect(0.7, 3, center: [55, 1.5])
+    under_tick_20 = rect(0.7, 5, center: [60, 2.5])
+    under_tick_25 = rect(0.7, 3, center: [65, 1.5])
+    under_tick_30 = rect(0.7, 3, center: [70, 1.5])
+    under_tick_35 = rect(0.7, 3, center: [75, 1.5])
+    under_tick_40 = rect(0.7, 5, center: [80, 2.5])
+    under_tick_45 = rect(0.7, 3, center: [85, 1.5])
+    under_tick_50 = rect(0.7, 3, center: [90, 1.5])
+    under_tick_55 = rect(0.7, 3, center: [95, 1.5])
+    under_tick_60 = rect(0.7, 5, center: [100, 2.5])
+    under_number_0 = text("0", height: 3.6, font: bold, at: [40, 6.4], align: center)
+    under_number_20 = text("20", height: 3.6, font: bold, at: [60, 6.4], align: center)
+    under_number_40 = text("40", height: 3.6, font: bold, at: [80, 6.4], align: center)
+    under_number_60 = text("60", height: 3.6, font: bold, at: [100, 6.4], align: center)
+  }
+  scale_marks_under = cut(scale_plan_under, depth: 0.5)
+  frame print_bed = place(origin: [-70, 20, 0], z: [0, 1, 0], x: [1, 0, 0])
+  frame rail = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 0, 1])
+  frame wrist_axis = place(origin: [0, -1.5, 0], z: [0, 1, 0], x: [1, 0, 0])
+  frame bolt_seat = place(origin: [0, 12.6, 0], z: [0, 1, 0], x: [1, 0, 0])
+}

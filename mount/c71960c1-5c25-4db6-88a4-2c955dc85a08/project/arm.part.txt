@@ -1,0 +1,56 @@
+partdown 2
+part "Arm" {
+  // Outer half of the extending arm. The hub turns on the rear plate's teeth; the slider runs in the channel.
+  // Axes: X outward along the arm, Y rearward, Z up. The hub's axis is X = 0, and Y = 0 is the side toward the seat.
+  material "ASA" (density: 0.00107 g/mm3)
+  color "#5b5e64"
+  made by print(walls: 8, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+  param reach: length = 135 in 120..160 "Hub to open end"
+  param depth: length = 28 in 27.5..34 "Thickness"
+  // Tapered from the round hub into the box channel.
+  sketch side_view on xz {
+    hub = circle(d: 50)
+    taper = polygon([[0, -25], [14, -24.8], [52, -23.6], [reach, -23.6], [reach, 23.6], [52, 23.6], [14, 24.8], [0, 25]], corner: [0, 60, 60, 4, 4, 60, 60, 0])
+    // Ears for the two clamp bolts, one each side of the bar.
+    ears = polygon([[88, -22], [103, -30.4], [121, -30.4], [reach, -22], [reach, 22], [121, 30.4], [103, 30.4], [88, 22]], corner: [0, 8, 8, 0, 0, 8, 8, 0])
+    outline = hub + taper + ears
+  }
+  body = extrude(side_view, depth, down: true)
+  outer_edge = chamfer(edges(body.back, body.sides), 1.6)
+  // Channel for the slider, open toward the seat and at the end.
+  sketch channel_plan on xz { channel = rect(reach, 34.5, center: [34 + reach / 2, 0], corner: 9) }
+  channel = cut(channel_plan, depth: 20.2)
+  // Rounded inside corners, where the load would otherwise start a crack.
+  channel_corner = fillet(edges(channel.floor, channel.walls), 3)
+  // Cross teeth on the channel floor lock the length every 5 mm.
+  sketch rack_plan on xy {
+    tooth_0 = polygon([[102.35, 20.6], [106.65, 20.6], [105, 18.9], [104, 18.9]])
+    tooth_1 = polygon([[107.35, 20.6], [111.65, 20.6], [110, 18.9], [109, 18.9]])
+    tooth_2 = polygon([[112.35, 20.6], [116.65, 20.6], [115, 18.9], [114, 18.9]])
+    tooth_3 = polygon([[117.35, 20.6], [121.65, 20.6], [120, 18.9], [119, 18.9]])
+    tooth_4 = polygon([[122.35, 20.6], [126.65, 20.6], [125, 18.9], [124, 18.9]])
+    tooth_5 = polygon([[127.35, 20.6], [131.65, 20.6], [130, 18.9], [129, 18.9]])
+  }
+  rack = extrude(rack_plan, 35, both: true)
+  sketch hub_teeth_plan on xz {
+    tooth = polygon([[12.5, -0.84], [24, -1.29], [24, 1.29], [12.5, 0.84]])
+    ring_of_teeth = spin(turn(tooth, 4.5 deg), count: 40)
+  }
+  hub_teeth = extrude(hub_teeth_plan, 1.4, draft: 30 deg)
+
+  frame hub_axis = place(origin: [0, depth, 0], z: [0, 1, 0], x: [1, 0, 0])
+  hub_hole = hole(hub_axis, at: [0, 0], d: 8.6)
+  // The knob's nose sinks into the hub, so a standard M8 x 80 bolt reaches both nuts with its 28 mm of thread.
+  sketch knob_plan on hub_axis { recess = circle(d: 25.5) }
+  knob_recess = cut(knob_plan, depth: depth - 9.5)
+  // Two M5 bolts beside the slider pull the cap down on it; their heads sit flush.
+  clamp_holes = hole(hub_axis, at: [[112, 22.9], [112, -22.9]], d: 5.5, counterbore_d: 9.6, counterbore_depth: 6)
+  frame print_bed = place(origin: [0, depth, 0], z: [0, 1, 0], x: [1, 0, 0])
+  frame hub = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+  frame rail = place(origin: [175, 0, 0], z: [1, 0, 0], x: [0, 0, 1])
+  frame knob_seat = place(origin: [0, 9.5, 0], z: [0, 1, 0], x: [1, 0, 0])
+  frame bolt_seats = place(origin: [112, depth - 6, 22.9], z: [0, 1, 0], x: [1, 0, 0])
+  frame bolt_seat_2 = place(origin: [112, depth - 6, -22.9], z: [0, 1, 0], x: [1, 0, 0])
+  frame clamp_place = place(origin: [112, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+}

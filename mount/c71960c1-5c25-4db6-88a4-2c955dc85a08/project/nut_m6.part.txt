@@ -1,0 +1,11 @@
+partdown 2
+part "Nut M6" {
+  material "304 stainless"
+  color "#b9bdc4"
+  bought
+  designation "ISO 4032 M6"
+  sketch plan on xy { outline = ngon(6, across: 10) - circle(d: 6) }
+  body = extrude(plan, 5.2)
+  frame underside = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+  frame topside = place(origin: [0, 0, 5.2], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,238 @@
+{
+ "title": "Build it",
+ "about": "Print the parts and put the mount together",
+ "show": "build",
+ "format": "2.116",
+ "tools": [
+  "6 mm hex key",
+  "5 mm hex key",
+  "4 mm hex key",
+  "Small flat file"
+ ],
+ "buy": [
+  {
+   "name": "ASA filament, dark grey and blue",
+   "note": "PETG with carbon fibre also suits it, and is stiffer. PLA goes soft in a hot car."
+  },
+  {
+   "name": "TPU 95A filament",
+   "note": "For the two pads. 1.5 mm foam tape does the same job."
+  },
+  {
+   "name": "Safety cord, 2 to 3 mm",
+   "note": "Runs from the hole in the rear plate to the camera."
+  },
+  {
+   "name": "Medium threadlocker",
+   "note": "For the clamp bolt and the four M5 and M6 bolts under the camera and in the arm."
+  }
+ ],
+ "before": [
+  {
+   "title": "Try the plates in the seat first",
+   "note": "Print only the front and rear plate and their pads, in any filament. The front plate should push in by hand and stop inside the trim ring, and the rear plate should sit flat on the back. If they are tight or loose, change Pad gap to the trim on each plate and pad."
+  }
+ ],
+ "steps": [
+  {
+   "title": "Stretch the pads onto the plates",
+   "note": "The front pad wraps the wedge. The rear pad's flat side lies against the plate.",
+   "moves": [
+    {
+     "add": "front_pad",
+     "on": "front_plate",
+     "from": "+y",
+     "up": "+y"
+    },
+    {
+     "add": "rear_plate",
+     "on": "rear_pad",
+     "from": "+y"
+    }
+   ]
+  },
+  {
+   "title": "Drop the M8 nut into the rear plate",
+   "note": "It sits in the middle of the toothed ring, just below the surface.",
+   "moves": [
+    {
+     "add": "clamp_nut",
+     "on": "rear_plate",
+     "from": "+y"
+    }
+   ]
+  },
+  {
+   "title": "Lay the bar in the arm",
+   "note": "Line up the scale with the length you want. The cross teeth drop into the grooves every 5 mm.",
+   "moves": [
+    {
+     "add": "slider",
+     "on": "arm",
+     "from": "-y",
+     "up": "-y"
+    }
+   ]
+  },
+  {
+   "title": "Push two M5 nuts into the cap",
+   "moves": [
+    {
+     "add": "arm_nuts",
+     "on": "clamp_bar",
+     "from": "-y"
+    }
+   ]
+  },
+  {
+   "title": "Bolt the cap over the bar",
+   "note": "Two M5 x 30 bolts from the back, with a 4 mm key. Stop when the cap presses hard on the bar: about 3 N m.",
+   "moves": [
+    {
+     "add": "clamp_bar",
+     "on": "slider",
+     "from": "-y"
+    },
+    {
+     "add": "arm_bolts",
+     "on": "arm",
+     "from": "+y",
+     "by": "screw"
+    }
+   ]
+  },
+  {
+   "title": "Fit the swivel head",
+   "note": "Slide the M6 nut in from the side, then bolt the head to the bar with the M6 x 30 bolt and a 5 mm key. Leave it loose for now.",
+   "moves": [
+    {
+     "add": "head",
+     "on": "slider",
+     "from": "-y"
+    },
+    {
+     "add": "wrist_nut",
+     "on": "head",
+     "from": "+x"
+    },
+    {
+     "add": "wrist_bolt",
+     "on": "slider",
+     "from": "+y",
+     "by": "screw"
+    }
+   ]
+  },
+  {
+   "title": "Fit the camera fork",
+   "note": "Slide an M5 nut in from the back. The M5 x 30 bolt comes up from below.",
+   "moves": [
+    {
+     "add": "fork",
+     "on": "head",
+     "from": "+z",
+     "up": "+z"
+    },
+    {
+     "add": "pan_nut",
+     "on": "fork",
+     "from": "+y"
+    },
+    {
+     "add": "pan_bolt",
+     "on": "head",
+     "from": "-z",
+     "by": "screw"
+    }
+   ]
+  },
+  {
+   "title": "Put the front plate in the seat",
+   "note": "Push the washer and the M8 x 80 bolt through the front plate, then press the plate into the front of the shoulder opening nearest the middle of the car.",
+   "moves": [
+    {
+     "add": "front_washer",
+     "on": "front_plate",
+     "from": "-y"
+    },
+    {
+     "add": "clamp_bolt",
+     "on": "front_washer",
+     "from": "-y"
+    }
+   ]
+  },
+  {
+   "title": "Close the clamp from behind",
+   "note": "Hold the rear plate on the back of the opening and tighten the bolt from the front with a 6 mm key. Stop when the pads are squeezed and the plates do not move: about 6 N m.",
+   "moves": [
+    {
+     "add": "rear_plate",
+     "on": "clamp_bolt",
+     "from": "+y"
+    }
+   ]
+  },
+  {
+   "title": "Hang the arm and lock it",
+   "note": "Slide the arm over the bolt, set its angle on the teeth, then add the washer. Press the last M8 nut into the knob and wind the knob on tight by hand.",
+   "moves": [
+    {
+     "add": "arm",
+     "on": "rear_plate",
+     "from": "+y"
+    },
+    {
+     "add": "lock_washer",
+     "on": "arm",
+     "from": "+y"
+    },
+    {
+     "add": "lock_nut",
+     "on": "lock_washer",
+     "from": "+y"
+    },
+    {
+     "add": "knob",
+     "on": "lock_nut",
+     "from": "+y",
+     "by": "screw"
+    }
+   ]
+  },
+  {
+   "title": "Level the head and tighten it",
+   "note": "Turn the head on its teeth until the camera sits level, then tighten the M6 bolt: about 5 N m."
+  },
+  {
+   "title": "Clip on the camera",
+   "note": "The Action 4 goes on its quick-release adapter. The thumbscrew sets the tilt.",
+   "moves": [
+    {
+     "add": "camera",
+     "on": "fork",
+     "from": "+z"
+    },
+    {
+     "add": "hinge_nut",
+     "on": "fork",
+     "from": "+x"
+    },
+    {
+     "add": "thumbscrew",
+     "on": "fork",
+     "from": "-x",
+     "by": "screw"
+    }
+   ]
+  },
+  {
+   "title": "Tie the safety cord and pull hard",
+   "note": "Tie it from the hole in the rear plate to the camera's cage or strap slot. Pull the camera in every direction before each session, and check every bolt again after the first one."
+  }
+ ],
+ "flexible": [
+  "front_pad",
+  "rear_pad"
+ ]
+}

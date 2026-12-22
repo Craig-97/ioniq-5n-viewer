@@ -1,0 +1,51 @@
+{
+ "title": "Kerb hit, head",
+ "format": "2.116",
+ "target": 3,
+ "body": "head",
+ "dependsOn": [
+  "fork",
+  "camera"
+ ],
+ "partMaterial": "ASA",
+ "partMade": {
+  "formedBy": "",
+  "others": "d1st6gb92166136261:08ohh,08wwb,0p08e,1z8y4,2hyzw,2oasv,3qtsf,7w25x 232t8 tntfp 0.172 207000 0 0 -21.7 72.1,bzyrq,cwvh0,dybfw lg8n9 wj8ai 0.0154 30000 0 0 -22.5 37.7,far7c,ls0oa,pduvd,qrza1,uj4gr,v46oo,wwmyl",
+  "touchedWhenRun": [0,0.72]
+ },
+ "partBox": [
+  [-20.5,-39,-20.5],
+  [20.5,1.4,23.2]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,-1],
+ "seconds": 0,
+ "allowances": [
+  {
+   "name": "in a hot car, 60 °C",
+   "strength": 0.75,
+   "stiffness": 0.85
+  }
+ ],
+ "clamps": [
+  {
+   "name": "Wrist joint",
+   "faces": [
+    "disc flat [0,1,0] from [-20.5,0,-20.5] to [20.5,0,22] 0t7z-lpm3-48-@o4qu"
+   ],
+   "between": {
+    "z": [-20.5,20.5]
+   }
+  }
+ ],
+ "forces": [
+  {
+   "name": "Camera at 10 g",
+   "faces": [
+    "body flat [0,0,1] from [-15.7,-38.2,22] to [15.7,0,22] 0t7z-lpm3-56-@m5ze"
+   ],
+   "through": [0,-15,84],
+   "newtons": [21,-21,0]
+  }
+ ]
+}

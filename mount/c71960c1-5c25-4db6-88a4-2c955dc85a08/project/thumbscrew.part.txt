@@ -1,0 +1,12 @@
+partdown 2
+part "Hinge thumbscrew M5" {
+  material "304 stainless"
+  color "#7fb0e6"
+  bought
+  designation "M5 x 20 action camera thumbscrew"
+  sketch grip_plan on xy { outline = round(circle(d: 14) + spin(circle(d: 5, center: [7, 0]), count: 3), 1.5) }
+  grip = extrude(grip_plan, 8)
+  sketch shank_plan on xy { shank = circle(d: 5) }
+  shank = extrude(shank_plan, 20, down: true)
+  frame under_head = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+}

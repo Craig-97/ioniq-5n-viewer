@@ -1,0 +1,45 @@
+partdown 2
+part "Swivel head" {
+  // Levels on the slider's wrist teeth, and carries the pan joint on top. X = 0, Z = 0 is the wrist axis; Y = 0 is the joint face.
+  material "ASA" (density: 0.00107 g/mm3)
+  color "#5b5e64"
+  made by print(walls: 6, infill: 60)
+  or made by print(process: "SLS"), material "PA12"
+  sketch disc_plan on xz { disc = circle(d: 41) }
+  disc = extrude(disc_plan, 11)
+  // Side view of the body: flat foot and a 45 degree underside, so it prints without supports.
+  sketch side_view on yz { profile = polygon([[0, -20.5], [-15, -20.5], [-39, 3.5], [-39, 22], [0, 22]], corner: [0, 3, 5, 0, 0]) }
+  body = extrude(side_view, 33, both: true)
+  // Plan view trims the front to a round nose under the pan joint.
+  sketch plan_view on xy(60) { outline = path([-16.5, 0], line([-16.5, -22.5]), arc([16.5, -22.5], through: [0, -39]), line([16.5, 0])) + rect(41, 11, center: [0, -5.5]) }
+  trimmed = cut(plan_view, outside: true)
+  top_edge = chamfer(edges(body.top, trimmed.walls), 0.8)
+  sketch wrist_teeth_plan on xz {
+    tooth = polygon([[11, -0.78], [19.8, -1.12], [19.8, 1.12], [11, 0.78]])
+    ring_of_teeth = spin(turn(tooth, 4.5 deg), count: 40)
+  }
+  wrist_teeth = extrude(wrist_teeth_plan, 1.4, draft: 30 deg, down: true)
+
+  frame pan_top = place(origin: [0, -22.5, 22], z: [0, 0, 1], x: [1, 0, 0])
+  sketch pan_teeth_plan on pan_top {
+    tooth = polygon([[9, -0.68], [15.6, -0.97], [15.6, 0.97], [9, 0.68]])
+    ring_of_teeth = spin(turn(tooth, 0 deg), count: 36)
+  }
+  pan_teeth = extrude(pan_teeth_plan, 1.2, draft: 30 deg)
+
+  // M6 wrist bolt, with its nut slid in from the side.
+  frame wrist_axis = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+  wrist_hole = hole(wrist_axis, at: [0, 0], d: 6.5, depth: 16.4)
+  frame nut_side = place(origin: [-5.9, -11, 0], z: [-1, 0, 0], x: [0, 1, 0])
+  sketch nut_slot_plan on nut_side { nut_slot = rect(5.5, 10.3) }
+  nut_slot = cut(nut_slot_plan, depth: 30)
+  // M5 pan bolt from below.
+  pan_hole = hole(pan_top, at: [0, 0], d: 5.5)
+  sketch pan_sink_plan on xy(4) { sink = circle(d: 10, center: [0, -22.5]) }
+  pan_sink = cut(pan_sink_plan, depth: 30)
+  frame print_bed = place(origin: [0, -7, -20.5], z: [0, 0, -1], x: [1, 0, 0])
+  frame joint_face = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+  frame pan_axis = place(origin: [0, -22.5, 23.3], z: [0, 0, 1], x: [1, 0, 0])
+  frame nut_seat = place(origin: [0, -8.25, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame pan_bolt_seat = place(origin: [0, -22.5, 4], z: [0, 0, -1], x: [1, 0, 0])
+}

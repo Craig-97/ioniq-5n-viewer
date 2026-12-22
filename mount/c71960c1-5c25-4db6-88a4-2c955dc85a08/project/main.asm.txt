@@ -1,0 +1,82 @@
+partdown 2
+assembly "IONIQ 5 N seat camera mount" {
+  // Clamps an action camera to the front passenger seat's shoulder opening, on the side toward the middle of the car.
+  param side: count = 0 in 0..1 "Car: 0 right-hand drive, 1 left-hand drive"
+  param height_click: count = 3 in -1..6 "Arm height, clicks of 9 deg"
+  param extend_click: count = 5 in 0..12 "Arm length, clicks of 5 mm"
+  param pan_click: count = 0 in -9..9 "Camera pan, clicks of 10 deg"
+  param tilt: angle = 7 in -60..60 "Camera tilt"
+  let way = [-1, 1][side]
+  let lift = height_click * 9 deg
+  let arm_low = [-54 deg, -9 deg][side]
+  let arm_high = [9 deg, 54 deg][side]
+  let level_low = [126 deg, -9 deg][side]
+  let level_high = [189 deg, 54 deg][side]
+  let level_at = [180 deg - lift, lift][side]
+  // The two plates are the only parts that differ between the cars. All others turn over.
+  use front_plate = part("front_plate.part", mirror: [yz, none][side])
+  use rear_plate = part("rear_plate.part", mirror: [yz, none][side])
+  use front_pad = part("front_pad.part", mirror: [yz, none][side])
+  use rear_pad = part("rear_pad.part", mirror: [yz, none][side])
+  use arm = part("arm.part")
+  use slider = part("slider.part")
+  use clamp_bar = part("clamp_bar.part")
+  use head = part("head.part")
+  use fork = part("fork.part")
+  use knob = part("knob.part")
+  use camera = part("camera.part")
+  use clamp_bolt = part("bolt_m8.part")
+  use clamp_nut = part("nut_m8.part")
+  use lock_nut = part("nut_m8.part")
+  use front_washer = part("washer_m8.part")
+  use lock_washer = part("washer_m8.part")
+  use wrist_bolt = part("bolt_m6.part")
+  use wrist_nut = part("nut_m6.part")
+  use pan_bolt = part("bolt_m5.part", length: 30)
+  use pan_nut = part("nut_m5.part")
+  use arm_bolts = part("bolt_m5.part", length: 30, copies: 2)
+  use arm_nuts = part("nut_m5.part", copies: 2)
+  use thumbscrew = part("thumbscrew.part")
+  use hinge_nut = part("nut_m5.part")
+  frame opening = place(origin: [0, 0, 0], z: [0, 0, 1], x: [way, 0, 0])
+  frame bolt_line = place(origin: [0, -51, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame clamp_nut_line = place(origin: [0, 1.1, 0], z: [0, 1, 0], x: [1, 0, 0])
+  frame arm_axis = place(origin: [0, 9.5, 0], z: [0, -1, 0], x: [way, 0, 0])
+  joint front_place = fixed(opening, front_plate.origin, same_way: true)
+  joint rear_place = fixed(opening, rear_plate.origin, same_way: true)
+  joint front_pad_place = fixed(opening, front_pad.origin, same_way: true)
+  joint rear_pad_place = fixed(opening, rear_pad.origin, same_way: true)
+  joint front_washer_place = fixed(bolt_line, front_washer.underside)
+  joint clamp_bolt_place = fixed(front_washer.topside, clamp_bolt.under_head)
+  joint clamp_nut_place = fixed(clamp_nut_line, clamp_nut.underside)
+  // Joint 1: raises and lowers the arm in clicks of 9 degrees.
+  joint height = revolute(arm_axis, arm.hub, limit: arm_low..arm_high, at: way * lift)
+  joint lock_washer_place = fixed(arm.knob_seat, lock_washer.underside)
+  joint lock_nut_place = fixed(lock_washer.topside, lock_nut.underside)
+  joint knob_place = fixed(lock_washer.topside, knob.seat, same_way: true)
+  // Joint 2: the extender, in clicks of 5 mm.
+  joint extend = prismatic(arm.rail, slider.rail, same_way: true, limit: 0..60, at: extend_click * 5)
+  joint bar_place = fixed(arm.clamp_place, clamp_bar.seat, same_way: true)
+  joint arm_bolt_1 = fixed(arm.bolt_seats, arm_bolts[0].under_head)
+  joint arm_bolt_2 = fixed(arm.bolt_seat_2, arm_bolts[1].under_head)
+  joint arm_nut_1 = fixed(clamp_bar.nut_seat_1, arm_nuts[0].underside)
+  joint arm_nut_2 = fixed(clamp_bar.nut_seat_2, arm_nuts[1].underside)
+  // Joint 3: levels the camera, in the same 9 degree clicks as the arm, so the same number of clicks brings it back to level.
+  joint level = revolute(slider.wrist_axis, head.joint_face, same_way: true, limit: level_low..level_high, at: level_at)
+  joint wrist_bolt_place = fixed(slider.bolt_seat, wrist_bolt.under_head)
+  joint wrist_nut_place = fixed(head.nut_seat, wrist_nut.underside)
+  // Joint 4: turns the camera left and right in clicks of 10 degrees.
+  joint pan = revolute(head.pan_axis, fork.pan_axis, same_way: true, limit: -90..90 deg, at: pan_click * 10 deg)
+  joint pan_bolt_place = fixed(head.pan_bolt_seat, pan_bolt.under_head)
+  joint pan_nut_place = fixed(fork.nut_seat, pan_nut.underside)
+  // Joint 5: the ordinary action camera hinge.
+  joint tilting = revolute(fork.hinge, camera.hinge, same_way: true, limit: -60..60 deg, at: tilt)
+  joint thumbscrew_place = fixed(fork.hinge_head, thumbscrew.under_head)
+  joint hinge_nut_place = fixed(fork.hinge_nut_seat, hinge_nut.underside)
+  fit clamp_threads = threaded(clamp_bolt, clamp_nut)
+  fit lock_threads = threaded(clamp_bolt, lock_nut)
+  fit wrist_threads = threaded(wrist_bolt, wrist_nut)
+  fit pan_threads = threaded(pan_bolt, pan_nut)
+  fit arm_threads = threaded(arm_bolts, arm_nuts)
+  fit hinge_threads = threaded(thumbscrew, hinge_nut)
+}
