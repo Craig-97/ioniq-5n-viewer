@@ -139,7 +139,7 @@ export class Stage {
     const st = car.steer * S.steerRatio; this.wheelTurn = ease(this.wheelTurn || 0, 1.75 * Math.tanh(st / 1.75), Math.min(1, dt * 18)); this.bend(this.wheelTurn);
     // all cars: for the shadows, and to look at
     const L = {}, eye = this.eyeWorld || this.at; w.cars.forEach((e, i) => { const o = this.others[i]; if (!o) return; lp(e, M1); this.litAt(e.car.p[0], e.car.p[2], L); o.set(M1, e.car, eye, i ? L : null); if (!i) { o.root.visible = o.patch.visible = false; this.sunShare = ease(this.sunShare ?? 1, L.sun, Math.min(1, dt * 9)); } }); this.sun.intensity = Math.PI * (.04 + .96 * this.sunShare);
-    this.mat.x_tail.emissiveIntensity = car.brakePedal > .04 || car.regen > .15 && car.throttle < .02 ? 9 : 2; const v = car.v; if (this.blurOn) this.circuit.smear(v[0], v[2]); else this.circuit.smear(0, 0);
+    this.mat.x_tail.emissiveIntensity = car.brakePedal > .04 || car.regen > .15 && car.throttle < .02 ? 2.3 : .8; const v = car.v; if (this.blurOn) this.circuit.smear(v[0], v[2]); else this.circuit.smear(0, 0);
   }
   effects(dt) {
     const w = this.w, eye = this.at; for (const e of w.cars) { const c = e.car, d = Math.hypot(c.p[0] - eye.x, c.p[2] - eye.z); if (d > 130) continue; c.wheels.forEach((o, i) => {

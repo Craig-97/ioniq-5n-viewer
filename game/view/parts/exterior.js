@@ -73,7 +73,7 @@ export default kit => {
     x_paint: paint,
     x_gloss: std({color: lin(.0045, .0046, .005), roughness: .045}, {key: ''}),
     x_black: black(.0105, .60, {}, {normal: grain(.10), key: 'b'}),
-    x_satin: std({color: lin(.40, .405, .42), metalness: .95, roughness: .40}, {normal: flake.replace('.16', '.10'), key: 's'}),
+    x_satin: std({color: lin(.155, .158, .165), metalness: .95, roughness: .40}, {normal: flake.replace('.16', '.10'), key: 's'}),
     x_accent: phy({color: lin(.72, .062, .014), roughness: .34, clearcoat: .7, clearcoatRoughness: .08}, {key: 'g'}),
     x_red: phy({color: lin(.46, .008, .008), roughness: .3, clearcoat: .8, clearcoatRoughness: .05}, {key: 'g'}),
     x_silver: std({color: lin(.52, .535, .56), metalness: .92, roughness: .30}, {key: ''}),
@@ -87,7 +87,7 @@ export default kit => {
     x_void: std({color: lin(.004, .004, .0045), roughness: .7, side: T.DoubleSide}, {key: 'v'}),   // whatever lies behind gaps, lamps and grilles
     // lamps
     x_drl: std({color: lin(.6, .6, .6), roughness: .4, emissive: lin(1, 1.02, 1.08), emissiveIntensity: 5.5}, {key: ''}),
-    x_tail: std({color: lin(.3, .01, .006), roughness: .35, emissive: lin(1, .028, .010), emissiveIntensity: 2.0}, {key: ''}),
+    x_tail: std({color: lin(.3, .01, .006), roughness: .35, emissive: lin(1, .010, .003), emissiveIntensity: .8}, {key: ''}),
     x_tail_off: phy({color: lin(.16, .006, .006), roughness: .25, clearcoat: 1, clearcoatRoughness: .04}, {key: 'g'}),
     x_pixel: std({color: lin(.36, .37, .385), metalness: .85, roughness: .3}, {key: ''}), x_lampgrid: std({color: lin(.30, .33, .38), metalness: .9, roughness: .26}, {key: ''}),
     x_projector: phy({color: lin(.03, .035, .045), roughness: .06, clearcoat: 1, clearcoatRoughness: .01}, {key: 'g'}), x_ind: std({color: lin(.62, .60, .55), roughness: .25}, {key: ''}),
@@ -95,7 +95,7 @@ export default kit => {
     // glazing: privacy glass behind the front seats, lightly tinted elsewhere
     x_glass_f: glass(.10, 0x040806), x_glass_s: glass(.14, 0x040806), x_glass_r: glass(.80, 0x030303), x_glass_d: glass(.80, 0x030303, WIRES),
     // wheels
-    x_cut: std({color: lin(.60, .605, .62), metalness: .95, roughness: .28}, {key: ''}), x_rim: std({color: lin(.040, .042, .046), metalness: .35, roughness: .40}, {key: ''}), x_tyre: black(.02, .8, {specularIntensity: .42}, {tyre: true, colour: TYRE.colour, rough: TYRE.rough, normal: TYRE.normal, key: 'ty'}),
+    x_cut: std({color: lin(.88, .885, .90), metalness: .78, roughness: .30}, {key: ''}), x_rim: std({color: lin(.040, .042, .046), metalness: .35, roughness: .40}, {key: ''}), x_tyre: black(.02, .8, {specularIntensity: .42}, {tyre: true, colour: TYRE.colour, rough: TYRE.rough, normal: TYRE.normal, key: 'ty'}),
   };
   for (const k in materials) { materials[k].name = k; materials[k].shadowSide = T.DoubleSide; materials[k].userData.noShadow = /glass|lens|shade/.test(k); }   // noShadow: these do not cast
   return {materials, hand() {}};
