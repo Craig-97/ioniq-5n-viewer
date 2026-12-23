@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Knockhill: IONIQ 5 N</title>
+<meta name="description" content="Drive a Hyundai IONIQ 5 N round Knockhill: hot laps, track days and races in the browser.">
+<meta name="theme-color" content="#0b0f13">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/saira.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="view/vendor/three.min.js">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<div id="view"><canvas id="c" aria-label="View of the track"></canvas></div>
+<div id="hud" hidden></div>
+<div id="ui" hidden></div>
+<div id="load"><div class="in"><h1>Knockhill</h1><svg id="load-map" aria-hidden="true"></svg><p id="load-what" role="status">Starting</p><p id="load-tip"></p></div></div>
+<noscript>This game needs JavaScript.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
