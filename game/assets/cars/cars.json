@@ -68,6 +68,149 @@
   "notes": "frontWeight, redline and finalDrive estimated or from memory of the press sheet"
  },
  {
+  "id": "fiestast8",
+  "name": "Ford Fiesta ST (Mk 8)",
+  "year": 2018,
+  "length": 4.068,
+  "width": 1.735,
+  "height": 1.469,
+  "wheelbase": 2.493,
+  "trackF": 1.513,
+  "trackR": 1.478,
+  "radiusF": 0.305,
+  "radiusR": 0.305,
+  "mass": 1262,
+  "powerKW": 147,
+  "torqueNm": 290,
+  "drive": "fwd",
+  "frontWeight": 0.63,
+  "cdA": 0.72,
+  "cdANote": "estimated: Cd about 0.34 times 2.12 m2",
+  "topSpeedMph": 144,
+  "zeroTo60": 6.3,
+  "redline": 6500,
+  "idle": 850,
+  "cylinders": 3,
+  "layout": "inline three, turbo, transverse front",
+  "gears": [
+   3.583,
+   1.952,
+   1.29,
+   0.971,
+   0.775,
+   0.651
+  ],
+  "finalDrive": 4.313,
+  "colours": [
+   {
+    "name": "Performance Blue",
+    "hex": "#1f62a8",
+    "metallic": true
+   },
+   {
+    "name": "Silver Fox",
+    "hex": "#a3b1ba",
+    "metallic": false
+   },
+   {
+    "name": "Race Red",
+    "hex": "#c4151c",
+    "metallic": false
+   },
+   {
+    "name": "Frozen White",
+    "hex": "#e8eaea",
+    "metallic": false
+   },
+   {
+    "name": "Magnetic Grey",
+    "hex": "#4a4f54",
+    "metallic": true
+   },
+   {
+    "name": "Agate Black",
+    "hex": "#101214",
+    "metallic": true
+   }
+  ],
+  "sources": [
+   "https://media.ford.com/content/dam/fordmedia/Europe/documents/en/2021/FordFiestaST2021_TechSpecs_EU.pdf (gears, final drive)",
+   "https://www.parkers.co.uk/ford/fiesta/st-2018/specs/ (size, power, torque, speed)",
+   "https://www.auto-data.net/en/ford-fiesta-viii-mk8-5-door-st-1.5-ecoboost-200hp-33099 (width)",
+   "Wikimedia Commons: 2018 Ford Fiesta ST-2 Turbo 1.5 Front (1).jpg, ... Rear (1).jpg, 2018 Ford Fiesta ST-2 Turbo 1.5 (1).jpg (shape)"
+  ],
+  "notes": "Track widths, weight distribution, redline and drag area are estimates; colours are matched by eye."
+ },
+ {
+  "id": "bmwm2",
+  "name": "BMW M2 (F87)",
+  "year": 2016,
+  "length": 4.468,
+  "width": 1.854,
+  "height": 1.41,
+  "wheelbase": 2.693,
+  "trackF": 1.579,
+  "trackR": 1.601,
+  "radiusF": 0.327,
+  "radiusR": 0.334,
+  "mass": 1495,
+  "powerKW": 272,
+  "torqueNm": 500,
+  "drive": "rwd",
+  "frontWeight": 0.52,
+  "cdA": 0.77,
+  "cdANote": "estimated (cd about 0.35, 2.2 m2)",
+  "topSpeedMph": 155,
+  "zeroTo60": 4.3,
+  "redline": 7000,
+  "idle": 750,
+  "cylinders": 6,
+  "layout": "3.0 litre inline six, turbo, front, lengthways",
+  "gears": [
+   4.11,
+   2.315,
+   1.542,
+   1.179,
+   1.0,
+   0.846
+  ],
+  "finalDrive": 3.462,
+  "colours": [
+   {
+    "name": "Long Beach Blue Metallic",
+    "hex": "#0f63b5",
+    "metallic": true
+   },
+   {
+    "name": "Alpine White",
+    "hex": "#eceeed",
+    "metallic": false
+   },
+   {
+    "name": "Black Sapphire Metallic",
+    "hex": "#14161a",
+    "metallic": true
+   },
+   {
+    "name": "Mineral Grey Metallic",
+    "hex": "#54585b",
+    "metallic": true
+   }
+  ],
+  "sources": [
+   "https://www.auto-data.net/en/bmw-m2-coupe-f87-3.0-370hp-22774",
+   "https://ultimatespecs.com/car-specs/BMW/74322/BMW-F87-M2-.html",
+   "https://press.bmwgroup.com/usa/article/attachment/T0238507EN_US/391960"
+  ],
+  "credit": {
+   "author": "Manuel Contento",
+   "licence": "CC BY 4.0",
+   "link": "https://sketchfab.com/3d-models/bmw-m2-394feedd0a0742c595917c7b0f6edcad",
+   "changes": "stand and livery removed, scaled to the published size, thinned, textures baked into vertex colour, tyres, brakes, cabin, plates and driver added"
+  },
+  "notes": "Six-speed manual, unladen weight to DIN. Overboost torque 500 Nm (465 without). Tracks, gear ratios, redline and idle from memory of BMW's data sheet, not found again on the web; frontWeight, cdA and the screen values of the paints estimated. Tyres 245/35 R19 and 265/35 R19."
+ },
+ {
   "id": "bmwm3e30",
   "name": "BMW M3 (E30)",
   "year": 1988,

@@ -39,10 +39,10 @@ def join(ps):
     r = {k: np.concatenate([p[k] for p in ps]) for k in ('V', 'N', 'U') + KEYS}; r['F'] = np.concatenate([p['F'] + a for p, a in zip(ps, o)]); return r
 
 def mirror(p):
-    r = {k: v.copy() for k, v in p.items()}; r['V'][:, 0] *= -1; r['N'][:, 0] *= -1; r['F'] = r['F'][:, ::-1]; return r
+    r = {k: v.copy() for k, v in p.items() if hasattr(v, 'copy')}; r['V'][:, 0] *= -1; r['N'][:, 0] *= -1; r['F'] = r['F'][:, ::-1]; return r
 
 def moved(p, t=(0, 0, 0), R=None):
-    r = {k: v.copy() for k, v in p.items()}
+    r = {k: v.copy() for k, v in p.items() if hasattr(v, 'copy')}
     if R is not None: r['V'] = r['V'] @ np.asarray(R).T; r['N'] = r['N'] @ np.asarray(R).T
     r['V'] = r['V'] + np.asarray(t, float); return r
 

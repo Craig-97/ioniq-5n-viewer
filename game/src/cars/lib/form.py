@@ -64,3 +64,12 @@ def cabin(c, p, back=False):
     def T(x, z): return c('roof', z) - c('rcr', z) * x * x - c('rdr', z) * x ** 4
     def B(x, y): return c('Bc', y) + c('b2', y) * x * x
     r = _n(1, x, S, z, y), _n(1, y, T, x, z); return r + (_n(-1, z, B, x, y),) if back else r
+def flare(c, zf, zr, yh, r0):
+    """wheel arch lips and a shoulder line, for `side`. Curves: flare (F, R amplitudes), cra (how much more the panel leans in above the line), cry (its height)"""
+    def g(z, y): a = c('flF') * bell(soft(np.hypot(y - yh, z - zf) - r0, .01) / .055) + c('flR') * bell(soft(np.hypot(y - yh, z - zr) - r0, .01) / .055); return a - c('cra', z) * soft(y - c('cry', z), .012) - c('low', z) * bell((y - c('lowy', z)) / .075)
+    return g
+def hatch(c, p, wb, yh=.31, r0=.345, k=(.07, .09, .07), bottom=((-2.2, .20), (-1.3, .15), (1.4, .13), (2.1, .16)), blend=.05, spoiler=None, top=None):
+    """two-box car: lower body, cabin with steep tail, roof spoiler (tip distance beyond the rear window, thickness)"""
+    s, t, f, r = basic(c, p, flare(c, wb / 2, -wb / 2, yh, r0), top); y, z = p[:, 1], p[:, 2]; low = smax(smax(s, t, k[0]), smax(f, r, .001), k[1]); a, b, h = cabin(c, p, True); cab = smax(smax(smax(a, b, k[2]), smax(h, r, .05), .03), np.interp(z, [1.25, 1.7], [.72, 1.15]) - y, .05); q = smin(low, cab, blend)
+    if spoiler is not None: d, th = spoiler; w = smax(smax(smax(a + .02, b, .03), h - d, .02), -(b + th), .015); w = smax(w, -(z + 1.0 if d > 0 else z), .02) if False else w; q = smin(q, smax(w, z + 1.15, .02), .012)
+    B = np.array(bottom); return smax(q, np.interp(z, B[:, 0], B[:, 1]) - y, .015)
