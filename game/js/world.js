@@ -100,17 +100,17 @@ export class World {
   slip(e, near, beside) {
     const d = e.ai, s = e.f.s, m = this.opt.mistakes ?? 1, race = this.opt.mode === 'race', was = e.s1 ?? s; e.s1 = s; if (e.yankAt !== undefined && Math.abs(s - e.yankAt) < 6) { d.yank = .22; e.yankAt = undefined; } const T = d.sp.turns; if (d.wide && !(e.wideT > this.time)) d.wide = Math.abs(d.wide) < .02 ? 0 : d.wide * .985; if (!m || this.state !== 'go' || e.done || beside || Math.abs(d.off) > .5 || e.v < 12) return;
     const t = T.find(t => was < t.from + 4 && s >= t.from + 4 && s - was < 20); if (!t) return; const push = near.some(q => q.g < 0 && q.g > -14), p = m * (race ? .11 : .045) / T.length * (push ? 1.8 : 1) * clamp(1 + (.95 - e.pace) * 6, .6, 2); if (this.rnd() > p) return;
-    const x = this.rnd(), y = this.rnd(), big = race && x < .17, kind = big ? 'off' : y < .5 ? 'late' : y < .8 ? 'wide' : 'slide'; if (kind === 'off') d.late = 18 + 12 * this.rnd(); else if (kind === 'late') d.late = 4 + 8 * this.rnd(); d.lap0 = 0;
-    if (kind === 'wide') { d.wide = -t.side * (.8 + .5 * this.rnd()); e.wideT = this.time + 3.5; d.late = 3; } if (kind === 'slide') e.yankAt = t.low; (this.slips ||= []).push({e, kind, time: this.time, s});
+    const x = this.rnd(), y = this.rnd(), big = race && x < .22, kind = big ? 'off' : y < .5 ? 'late' : y < .8 ? 'wide' : 'slide'; d.left = ((t.low - t.from + this.lap.length) % this.lap.length) + 12; d.over = 0; if (kind === 'off') { d.late = 18 + 12 * this.rnd(); d.over = .34 + .16 * this.rnd(); } else if (kind === 'late') { d.late = 4 + 8 * this.rnd(); d.over = .08 + .12 * this.rnd(); }
+    if (kind === 'wide') { d.wide = -t.side * (.8 + .5 * this.rnd()); e.wideT = this.time + 3.5; d.late = 3; } if (kind === 'slide') e.yankAt = t.low; (this.slips ||= []).push({e, kind, time: this.time, s, late: d.late, over: d.over});
   }
   // who is where: every driver looks for a clear lane, keeps beside a car alongside, and slows for one in the way
   plan(dt) {
     const C = this.cars, L = this.lap.length, race = this.opt.mode === 'race', I = this.line; for (const e of C) { e.car.draft = 0; const l = e.f.lat, d = l - (e.lat0 ?? l); e.lv = Math.abs(d) > 1 ? 0 : (e.lv || 0) * .8 + d / dt * .2; e.lat0 = l; const a = e.ai; e.q = e.human && !this.auto || Math.abs(a.off) > .6 ? clamp(I.place(e.f.s, l), -1.3, 1.3) : a.q; e.sideL0 = e.sideL; e.sideR0 = e.sideR; e.sideL = e.sideR = null; }
     for (const e of C) {
-      const d = e.ai, v = e.v, s = e.f.s, lat = e.f.lat, hw = this.lap.get(s, 7), near = e.near ||= []; let faster = null, n = 0;
+      const d = e.ai, v = e.v, s = e.f.s, lat = e.f.lat, hw = this.lap.get(s, 7), near = e.near ||= [], mid = I.get(I.mid, s); let faster = null, n = 0;
       for (const o of C) {
         if (o === e || o.ghost) continue; let g = o.f.s - s; if (g > L / 2) g -= L; if (g < -L / 2) g += L; if (g > 160 || g < -60 || o.f.d > 14) continue; const dl = o.f.lat - lat; if (g > 2 && g < 40 && Math.abs(dl) < 1.6 && v > 25) e.car.draft = Math.max(e.car.draft, 1 - g / 40); if (e.human && !this.auto) continue;
-        const k = near[n++] ||= {}; k.o = o; k.g = g; k.beside = false; k.dl = dl; k.ol = o.f.lat; k.len = (o.spec.length + e.spec.length) / 2; k.w = (o.spec.width + e.spec.width) / 2; if (!race && g < 0 && g > -55 && (o.v > v - 1) && o.human | (o.pace > e.pace + .02)) faster = o;
+        if (g > -30 && g < 40) g *= clamp(1 - mid * (lat + o.f.lat) / 2, .5, 1.4); const k = near[n++] ||= {}; k.o = o; k.g = g; k.beside = false; k.dl = dl; k.ol = o.f.lat; k.len = (o.spec.length + e.spec.length) / 2; k.w = (o.spec.width + e.spec.width) / 2; if (!race && g < 0 && g > -55 && (o.v > v - 1) && o.human | (o.pace > e.pace + .02)) faster = o;
       }
       near.length = n; if (e.human && !this.auto) continue; let cap = 99, lo = -9, hi = 9, beside = null, dodge = 0;
       // how soon the road bends: 0 on a straight, 1 in or just before a corner
@@ -119,13 +119,13 @@ export class World {
         const {o, g, dl, len, w} = q, close = g > 0 ? v - o.v : o.v - v; if (Math.abs(g) > len + .8 + clamp(close * .5, 0, 5) || Math.abs(dl) < w - .3 && Math.abs(g) > len - .3 || Math.abs(dl) > 5 && Math.abs(I.lane(o.q, s + v) - I.lane(e.q, s + v)) > 5) continue;
         // alongside, or about to be: the two share the road, one lane each side of the ideal line
         const sg = dl > 0 ? 1 : -1; q.beside = true; if (!beside || Math.abs(g) < Math.abs(beside.g)) beside = q; if (sg > 0) { if (!e.sideL || Math.abs(dl) < Math.abs(e.sideL.f.lat - lat)) e.sideL = o; } else if (!e.sideR || Math.abs(dl) < Math.abs(e.sideR.f.lat - lat)) e.sideR = o;
-        const h = Math.min(.62, (w + (race ? .36 - .11 * (e.fight + o.fight) : .7) + (o.human ? .25 : 0)) / span), far = sg > 0 ? o.sideL0 : o.sideR0, now = clamp((e.q + o.q) / 2, h - 1, 1 - h), c = now * (1 - bend) + bend * .07 * sg * (e.fight - o.fight);
+        const h = Math.min(.62, (w + (race ? .24 - .11 * (e.fight + o.fight) : .8) + (o.human ? .25 : 0)) / span), far = sg > 0 ? o.sideL0 : o.sideR0, now = clamp((e.q + o.q) / 2, h - 1, 1 - h), c = now * (1 - bend) + bend * .07 * sg * (e.fight - o.fight);
         if (far && far !== e) { if (sg > 0) hi = Math.min(hi, -Math.min(1, 1.9 * h)); else lo = Math.max(lo, Math.min(1, 1.9 * h)); } else if (sg > 0) hi = Math.min(hi, c - h); else lo = Math.max(lo, c + h);
         // lean away while the gap closes
-        const gap = Math.abs(dl) - w - clamp((e.lv - (o.lv || 0)) * sg, -1, 4) * .3; if (Math.abs(g) < len + 1 && gap < .2) dodge -= sg * clamp((.2 - gap) * 1.1, 0, 1.1);
+        const gap = Math.abs(dl) - w - clamp((e.lv - (o.lv || 0)) * sg, -1, 4) * .3; if (Math.abs(g) < len + 1 && gap < (race ? .1 : .4)) dodge -= sg * clamp(((race ? .1 : .4) - gap) * 1.1, 0, 1.1);
       }
       // three side by side do not fit round a corner: the one furthest back lifts. So does a car with only its nose alongside
-      if (beside) { const l = e.sideL, r = e.sideR, m = l && r ? [l, r] : l && l.sideL0 && l.sideL0 !== e ? [l, l.sideL0] : r && r.sideR0 && r.sideR0 !== e ? [r, r.sideR0] : null, ahead = o => { let g = o.f.s - s; if (g > L / 2) g -= L; if (g < -L / 2) g += L; return g; }; if (m && (bend > .3 || span < 8.5) && ahead(m[0]) > 0 && ahead(m[1]) > 0) cap = Math.min(cap, Math.max(3, Math.min(m[0].v, m[1].v) - 3)); else if (bend > .5 && beside.g > beside.len * (.45 + .3 * e.fight)) cap = Math.min(cap, Math.max(3, beside.o.v - 1.2)); }
+      if (beside) { const l = e.sideL, r = e.sideR, m = l && r ? [l, r] : l && l.sideL0 && l.sideL0 !== e ? [l, l.sideL0] : r && r.sideR0 && r.sideR0 !== e ? [r, r.sideR0] : null, ahead = o => { let g = o.f.s - s; if (g > L / 2) g -= L; if (g < -L / 2) g += L; return g; }; if (m && (bend > .3 || span < 8.5) && ahead(m[0]) > 0 && ahead(m[1]) > 0) cap = Math.min(cap, Math.max(3, Math.min(m[0].v, m[1].v) - 3)); else if (bend > .5 && beside.g > beside.len * (race ? .55 + .35 * e.fight : .1)) cap = Math.min(cap, Math.max(3, beside.o.v - 1.2)); }
       // off the road: run along beside it, and come back when there is a gap
       const lost = Math.abs(lat) > Math.max(hw, Math.abs(I.get(I.o, s))) + 1; d.stay = 0; if (lost) { const busy = near.some(q => q.g < 10 && q.g > -Math.max(12, (q.o.v - v) * 3.5) && Math.abs(q.ol) < hw + .5); cap = Math.min(cap, Math.abs(lat) > hw + 2.5 ? 20 : 30, d.speed(Math.sign(lat), s + v * .5) * .85); if (busy) { d.stay = Math.sign(lat) * 2.6; if (lat > 0) lo = Math.max(lo, 1); else hi = Math.min(hi, -1); } }
       // slow at the edge: stay there until the faster ones have gone by
@@ -142,18 +142,20 @@ export class World {
           if (c < best) { best = c; want = T; }
         }
       }
-      e.goal = want; e.passing = null;
+      e.goal = want;
+      // close behind another as a corner comes: dive for the inside, brake later there
+      const t = race && !hold && d.sp.turns.find(t => { const g = t.low - s; return g > v * .8 && g < t.low - t.from + 45; }), prey = t && near.find(q => q.g > q.len * .3 && q.g < q.len + 7 && q.o.v < v + 1.5 && !q.o.done); if (!prey) e.dive = null; else if (!e.dive) e.dive = {go: this.rnd() < .25 + .6 * e.fight && !(prey.o.q * t.side > .35) && !near.some(q => q !== prey && Math.abs(q.g) < q.len + 2 && q.dl * t.side > 0), side: t.side}; if (e.dive?.go) want = clamp(e.dive.side * .5, lo, hi); e.passing = null;
       for (const q of near) {
         const {o, g, dl, len, w} = q; if (g < len * .5) continue; const y = I.lane(d.q + clamp(clamp(want, lo, hi) - d.q, -1, 1) * Math.min(1, g / Math.max(1, v - o.v) * 1.6 / (Math.abs(want - d.q) * span / 2 + .01)), o.f.s), apart = Math.abs(y - o.f.lat); if (apart > w && mine > o.v && g < 25) e.passing = o; if (Math.abs(dl) > w - .1 && (apart > w - .1 || q.beside)) continue;
-        const room = g - len, keep = race ? 1.5 - .7 * e.fight + v * (.07 - .03 * e.fight) : e.passing === o ? 3 : 8 + v * .42, a = race ? 5.5 : 5; cap = Math.min(cap, room > keep ? Math.sqrt(o.v * o.v + 2 * a * (room - keep)) + (race ? 0 : clamp((room - keep) * .35, 0, 2)) : Math.max(0, o.v - (keep - room) * (race ? 1.6 : .9)));
+        const room = g - len, keep = race ? 1.5 - .7 * e.fight + v * (.07 - .03 * e.fight) : e.passing === o ? 3 : 8 + v * .42, a = race ? 5.5 : 5; cap = Math.min(cap, room > keep ? Math.sqrt(o.v * o.v + 2 * a * (room - keep)) + (race ? 0 : clamp((room - keep) * .35, 0, 2)) : Math.max(race ? Math.min(o.v * .7, 12) + (room > .4 ? 1 : 0) : 0, o.v - (keep - room) * (race ? 1.6 : .9)));
       }
       // somebody is lining up to pass before a bend: cover the inside, while there is room to do it
       if (race && !hold && !beside && !e.passing && v > 25 && e.fight > .55 && Math.abs(I.get(I.k, s + v * .4)) < .004) { const k = I.get(I.k, s + v * 2.1); if (Math.abs(k) > .008 && near.some(q => q.g < -q.len && q.g > -q.len - 10 && q.o.v > v + .3 && Math.abs(q.dl) < 1.6)) want = Math.sign(k) * .3; }
-      const chase = race && near.some(q => q.g > 0 && q.g < 22) ? .004 + .010 * e.fight : 0;
+      const chase = race && near.some(q => q.g > 0 && q.g < 22) ? .006 + .012 * e.fight + (e.dive?.go ? .015 : 0) : 0;
       // on a track day the slower car keeps to its side on the straights and lifts for the faster one
       if (faster && !race && !beside && bend < .7 && v > 20) { want = (Math.abs(d.q) > .3 ? d.q : I.get(I.o, s + v)) > 0 ? .9 : -.9; cap = Math.min(cap, faster.v * .93); e.point = 1.5; } e.point = Math.max(0, (e.point || 0) - dt);
       this.slip(e, near, beside);
-      d.lo = lo; d.hi = hi; d.want = want; d.dodge = clamp(dodge, -1.2, 1.2); d.cap = cap; d.pace = e.pace * (1 + chase + .006 * Math.sin(this.time * .13 + e.i * 2.1)) * (e.done ? .75 : 1);
+      d.lo = lo; d.hi = hi; d.want = want; d.dodge = clamp(dodge, -1.2, 1.2); d.cap = cap; d.pace = e.pace * (1 + chase + (race ? .012 : .006) * Math.sin(this.time * .13 + e.i * 2.1)) * (e.done ? .75 : 1);
     }
   }
 }

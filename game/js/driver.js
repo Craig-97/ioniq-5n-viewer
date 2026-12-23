@@ -7,7 +7,9 @@ export class Line {
   // side: 0 for the ideal line; up to -1 (right edge) or 1 (left edge) for a lane beside it, which bends with the ideal line but uses less of the road
   constructor(lap, side = 0, main) {
     this.lap = lap; const n = this.n = lap.n, D = lap.D; this.len = lap.length; const X = this.X = new Float32Array(n), Z = this.Z = new Float32Array(n), Y = new Float32Array(n), o = this.o = new Float32Array(n); this.hw = new Float32Array(n);
-    if (!main) { const w = i => D[i * 8 + 7] - 1.15, l = this.left = new Float32Array(n), r = this.right = new Float32Array(n); for (let i = 0; i < n; i++) { l[i] = Math.max(w(i), D[i * 8 + 4] + .3); r[i] = Math.min(-w(i), D[i * 8 + 4] - .3); } }
+    if (!main) { const w = i => D[i * 8 + 7] - 1.15, l = this.left = new Float32Array(n), r = this.right = new Float32Array(n); for (let i = 0; i < n; i++) { l[i] = Math.max(w(i), D[i * 8 + 4] + .3); r[i] = Math.min(-w(i), D[i * 8 + 4] - .3); }
+      const m = this.mid = new Float32Array(n); for (let i = 0; i < n; i++) { const a = (i + n - 4) % n, b = (i + 4) % n; m[i] = (lap.tz[a] * lap.tx[b] - lap.tx[a] * lap.tz[b]) / 8 / lap.ds; } // bend of the middle of the road
+    }
     for (let i = 0; i < n; i++) { const l = o[i] = D[i * 8 + 4] + (main ? ((side > 0 ? main.left[i] : main.right[i]) - D[i * 8 + 4]) * Math.abs(side) : 0); X[i] = D[i * 8] + lap.tz[i] * l; Z[i] = D[i * 8 + 2] - lap.tx[i] * l; Y[i] = D[i * 8 + 1] + D[i * 8 + 3] * l; this.hw[i] = D[i * 8 + 7]; }
     const at = i => (i + n) % n, k = this.k = new Float32Array(n), d = this.d = new Float32Array(n), g = this.g = new Float32Array(n), vert = this.vert = new Float32Array(n), bank = this.bank = new Float32Array(n);
     const sm = (a, r) => { const b = a.slice(); for (let i = 0; i < n; i++) { let s = 0, w = 0; for (let j = -r; j <= r; j++) { const q = 1 - Math.abs(j) / (r + 1); s += b[at(i + j)] * q; w += q; } a[i] = s / w; } };
@@ -43,9 +45,9 @@ export class Driver {
   constructor(car, line, {pace = 1, seed = 1, use, tidy = 1} = {}) {
     this.car = car; this.line = line; this.pace = pace; this.f = {}; this.in = {steer: 0, throttle: 0, brake: 0}; this.sp = line.speeds(car.spec, use); this.lanes = line.lanes.map(l => l.speeds(car.spec, use).v); this.seed = seed; this.tidy = tidy; this.latErr = 0; this.clear();
   }
-  // late: metres it brakes too late, wide: metres it runs wide, yank: seconds of locked rear wheels, all by mistake (see World.slip)
+  // late: metres it brakes too late, over: how much too fast it means to go through, left: metres until it notices, wide: metres it runs wide, yank: seconds of locked rear wheels, all by mistake (see World.slip)
   // q: the lane it is in, 0 is the ideal line; off: metres beside that lane after a knock or an excursion; want, lo, hi: the lane it is told to take and its limits; dodge: metres to lean away from a car alongside; stay: metres outside the lane to keep while waiting to rejoin
-  clear(q = 0) { this.q = q; this.qv = 0; this.off = 0; this.want = 0; this.lo = -9; this.hi = 9; this.dodge = 0; this.stay = 0; this.cap = 99; this.late = 0; this.wide = 0; this.yank = 0; }
+  clear(q = 0) { this.q = q; this.qv = 0; this.off = 0; this.want = 0; this.lo = -9; this.hi = 9; this.dodge = 0; this.stay = 0; this.cap = 99; this.late = 0; this.over = 0; this.left = 0; this.wide = 0; this.yank = 0; }
   // speed on lane q at s
   speed(q, s) { const L = this.line; if (!q) return L.get(this.sp.v, s); const x = (clamp(q, -1, 1) + 1) * 3, i = Math.min(5, Math.floor(x)), g = x - i; return Math.min(L.get(this.lanes[i], s) * (1 - g) + L.get(this.lanes[i + 1], s) * g, L.get(this.sp.v, s) * 1.02); }
   update(dt) {
@@ -65,7 +67,7 @@ export class Driver {
     // no more steering than the front tyres can use
     const free = Math.atan2(c.v[0] * R[0] + c.v[2] * R[6] + c.w[1] * c.a, v), lim = S.peakA * 1.05; o.steer = clamp(clamp(st, v > 5 ? free - lim : -9, v > 5 ? free + lim : 9) / S.steerMax, -1, 1);
     // speed: what the bend allows, a touch ahead for the feet's delay
-    const p = this.pace, ahead = s + v * .06; let t0 = this.speed(this.q, ahead) * p; const t1 = this.speed(this.q, s + v * .06 + 4) * p; if (this.late) { const u = this.speed(this.q, ahead - this.late) * p; if (u > t0) t0 = u; else if (this.lap0 > 15) this.late = 0; this.lap0 += v * dt; } let target = Math.min(t0, this.cap); const acc = this.cap < t0 ? 0 : (t1 * t1 - t0 * t0) / 8, err = target - c.forward; const offLine = clamp(Math.abs(lat) - 1.2, 0, 3) + clamp(Math.abs(this.off) - .5, 0, 3); target -= offLine * 1.5;
+    const p = this.pace, ahead = s + v * .06; let t0 = this.speed(this.q, ahead) * p; const t1 = this.speed(this.q, s + v * .06 + 4) * p; if (this.late) { t0 = Math.max(t0, this.speed(this.q, ahead - this.late) * p) * (1 + this.over); this.left -= v * dt; if (this.left < 0 || Math.abs(this.off) > .8) this.late = 0; } let target = Math.min(t0, this.cap); const acc = this.cap < t0 ? 0 : (t1 * t1 - t0 * t0) / 8, err = target - c.forward; const offLine = clamp(Math.abs(lat) - 1.2, 0, 3) + clamp(Math.abs(this.off) - .5, 0, 3); target -= offLine * 1.5;
     let u = acc / G + err * (err > 0 ? .55 : .42) + .02; const room = Math.sqrt(Math.max(.06, 1 - (Math.abs(c.gLat) / S.mu / 1.0) ** 2)); 
     if (u >= 0) { o.throttle = clamp(u * 1.4, 0, 1); if (Math.abs(c.gLat) > .55) o.throttle = Math.min(o.throttle, clamp(room * 1.25, .12, 1)); o.brake = 0; if (err > 1.2 && Math.abs(c.gLat) < .5) o.throttle = 1; } else { o.throttle = 0; const b = -u - .05; o.brake = clamp(b / 1.25, 0, room); if (b < .03) o.brake = 0; }
     // on the grass: little brake, or it only slides
