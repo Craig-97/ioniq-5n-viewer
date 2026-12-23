@@ -25,8 +25,8 @@ export function carFrom(c) {
   const engineRear = c.frontWeight < .45, r = c.radiusF || .33, m = c.mass + 80, k = m / 2315;
   return {...IONIQ, id: c.id, name: c.name, mass: m, h: c.cg || c.height * .335, wheelbase: c.wheelbase, front: c.frontWeight, trackF: c.trackF, trackR: c.trackR, radius: r - .006, length: c.length, width: c.width, height: c.height,
     inertia: [m * (.205 * c.length * .92) ** 2 * 1.9, m * (.29 * c.length) ** 2, m * (.33 * c.width) ** 2 * .9], unsprung: 42, spring: [40e3, 40e3].map((x, i) => x * k * 1.55 * (i ? 2 * (1 - c.frontWeight) : 2 * c.frontWeight)), bump: [3100 * Math.sqrt(k) * 1.2, 3100 * Math.sqrt(k) * 1.2], rebound: [4700 * Math.sqrt(k) * 1.2, 4700 * Math.sqrt(k) * 1.2], bar: [30e3 * k * (c.drive === 'fwd' ? .7 : 1.1), 30e3 * k * (c.drive === 'fwd' ? 1.4 : .7)], tyreRate: 280e3, tyreDamp: 700,
-    mu: c.mu || 1.36, muX: (c.mu || 1.36) * .96, load: m * G / 4, wheelInertia: 1.3, steerRatio: 13,
-    drive: {kind: 'ice', layout: c.drive, eff: .87, power: c.powerKW * 1e3, torque: c.torqueNm, gears: c.gears, final: c.finalDrive, redline: c.redline, idle: c.idle || 800, split: c.drive === 'awd' ? .4 : c.drive === 'fwd' ? 1 : 0, lsd: 1100, inertia: .16, shift: c.shift || .09},
+    mu: c.mu || (c.g ? c.g * 1.19 * (c.drive === 'rwd' ? .95 : 1) : 1.2), muX: (c.mu || (c.g ? c.g * 1.19 : 1.2)) * .98, load: m * G / 4, wheelInertia: 1.3, steerRatio: 13,
+    drive: {kind: 'ice', layout: c.drive, eff: .87, power: c.powerKW * 1e3, torque: c.torqueNm, gears: c.gears, final: c.finalDrive, redline: c.redline, idle: c.idle || 800, split: c.drive === 'awd' ? .4 : c.drive === 'fwd' ? 1 : 0, lsd: 1300 * (c.lock ?? .8), inertia: c.sound === 'flat6' ? .11 : .15, shift: c.shift || .09, curve: c.curve || null, lag: c.lag || 0, launch: c.launch || 3000},
     brake: {torque: 13800 * k * r / .3615, bias: engineRear ? .57 : .65, regen: 0}, cdA: c.cdA || .68, clA: c.clA || [.02, .06], top: (c.topSpeedMph || 155) / 2.237};
 }
 export const ASSISTS = {
@@ -36,6 +36,7 @@ const COAST = [.015, .06, .11, .17];     // slowing down off the throttle, chose
 const ESHIFT = 1.2;
 const REACH = [.09, .10, .30];
 const T1 = {}, T2 = {};
+const torque = (C, rpm) => { if (rpm <= C[0][0]) return C[0][1] * Math.max(.5, rpm / C[0][0]); for (let i = 1; i < C.length; i++) if (rpm <= C[i][0]) { const a = C[i - 1], b = C[i]; return a[1] + (b[1] - a[1]) * (rpm - a[0]) / (b[0] - a[0]); } return C[C.length - 1][1]; };
 export class Car {
   constructor(spec, ground, assists = ASSISTS.normal) {
     this.spec = spec; this.ground = ground; this.assists = {...assists}; const S = spec, a = S.wheelbase * (1 - S.front), b = S.wheelbase * S.front; this.a = a; this.b = b;
@@ -81,8 +82,10 @@ export class Car {
       F = tf * cut; B = tr * cut; this.tqF = F; this.tqR = B; this.power = (F * Math.abs(W[0].om + W[1].om) + B * Math.abs(W[2].om + W[3].om)) / 2; this.rpm = this.eshift ? this.rpmIn(this.gear) : v * 60; if (this.reverse) { F = -Math.min(F, 2200) * (v > 9 ? 0 : 1); B = -Math.min(B, 2200) * (v > 9 ? 0 : 1); }
     } else {
       const om = this.avgOm(), g = d.gears[this.gear - 1] * d.final, e = Math.max(d.idle / 9.55, om * g), rpm = e * 9.55; this.rpm = rpm; this.limit = rpm > d.redline;
-      const peak = d.power / d.torque, T = Math.min(d.torque * clamp(.55 + .5 * rpm / (d.idle * 2.6), .5, 1), d.power * (1.0 - .10 * clamp((rpm / d.redline - .93) / .07, 0, 1)) / e) * (rpm > d.redline ? 0 : 1); void peak;
-      let q = T * thr * g * d.eff * (this.shiftT > 0 ? 0 : 1); if (thr < .02 && this.shiftT <= 0) q -= d.torque * .12 * g * clamp(rpm / d.redline, 0, 1) * (om > 1 ? 1 : 0); if (this.auto) { if (rpm > d.redline * .985 && this.gear < d.gears.length) this.shift(1); else if (this.gear > 1 && this.rpmIn(this.gear - 1) < d.redline * (thr > .6 || this.brakePedal > .2 ? .86 : .55)) this.shift(-1); }
+      // off the line the clutch slips at the revs the driver holds; a turbo needs a moment to fill
+      const held = this.gear === 1 && thr > .4 ? Math.max(e * 9.55, Math.min(d.launch, d.redline * .8)) : e * 9.55, full = d.curve ? torque(d.curve, held) : Math.min(d.torque * clamp(.55 + .5 * rpm / (d.idle * 2.6), .5, 1), d.power * (1.0 - .10 * clamp((rpm / d.redline - .93) / .07, 0, 1)) / e); if (this.gear === 1 && held > rpm) this.rpm = held;
+      if (d.lag) { const goal = clamp(thr * 1.15 - .1, 0, 1) * clamp((held - 900) / 1500, 0, 1); this.spool = (this.spool || 0) + (goal - (this.spool || 0)) * Math.min(1, dt / (goal > (this.spool || 0) ? d.lag : .18)); } const T = full * (d.lag ? .55 + .45 * this.spool : 1) * (rpm > d.redline ? 0 : 1);
+      let q = T * thr * g * d.eff * (this.shiftT > 0 ? 0 : 1); if (thr < .02 && this.shiftT <= 0) q -= d.torque * .12 * g * clamp(rpm / d.redline, 0, 1) * (om > 1 ? 1 : 0); if (held > rpm + 1 && this.assists.tc) { const f = d.split, on = (f > 0 ? W[0].Fz + W[1].Fz : 0) + (f < 1 ? W[2].Fz + W[3].Fz : 0); q = Math.min(q, on * S.muX * S.radius * .97); } if (this.auto) { if (rpm > d.redline * .985 && this.gear < d.gears.length) this.shift(1); else if (this.gear > 1 && this.rpmIn(this.gear - 1) < d.redline * (thr > .6 || this.brakePedal > .2 ? .86 : .55)) this.shift(-1); }
       if (this.reverse) q = -Math.min(q, 2500) * (v > 9 ? 0 : 1); F = q * d.split; B = q - F; this.power = Math.max(0, q * om);
     }
     this.used += this.power * dt; return [F, B];
@@ -103,7 +106,7 @@ export class Car {
     if (A.esc && sp > 7 && !this.reverse) { const lim = 1.0 * S.mu * G * this.track / sp, ref = clamp(sp * st / (S.wheelbase + .0022 * sp * sp), -lim, lim), e = w[1] - ref, dead = A.esc === 2 ? .045 : .13, beta = Math.atan2(vl, sp), over = Math.abs(e) > dead && e * w[1] > 0, slip = Math.abs(beta) - (A.esc === 2 ? .06 : .115); if (over) { yawT = -sign(e) * (Math.abs(e) - dead) * (A.esc === 2 ? 34e3 : 22e3); } if (slip > 0) { yawT += sign(beta) * slip * (A.esc === 2 ? 8e4 : 5e4); escCut = clamp(1 - slip * 9, 0, 1); } if (Math.abs(yawT) > 600) this.escOn = 1; }
     let [Tf, Tr] = this.engine(dt, this.throttle * escCut); 
     // traction control: takes away power where an axle spins
-    this.tcOn = Math.max(0, this.tcOn - dt * 5); for (let ax = 0; ax < 2; ax++) { let c = 1; if (A.tc && (ax ? Tr : Tf) !== 0) { const s = Math.max(Math.abs(W[ax * 2].slipK), Math.abs(W[ax * 2 + 1].slipK) * 1), lat = Math.min(1, Math.max(Math.abs(W[ax * 2].slipA), Math.abs(W[ax * 2 + 1].slipA)) / S.peakA), t = S.peakK * (A.tc === 2 ? .85 : 1.15) * (1 - .45 * lat * lat); c = clamp(1 - (s - t) * 9, .05, 1); if (s > t) this.tcOn = 1; } const cut = this.tcCut[ax] += clamp(c - this.tcCut[ax], -40 * dt, 5 * dt); if (ax) Tr *= cut; else Tf *= cut; }
+    this.tcOn = Math.max(0, this.tcOn - dt * 5); for (let ax = 0; ax < 2; ax++) { let c = 1; if (A.tc && (ax ? Tr : Tf) !== 0) { const s = Math.max(Math.abs(W[ax * 2].slipK), Math.abs(W[ax * 2 + 1].slipK) * 1), lat = Math.min(1, Math.max(Math.abs(W[ax * 2].slipA), Math.abs(W[ax * 2 + 1].slipA)) / S.peakA), t = S.peakK * (A.tc === 2 ? .85 : 1.15) * (1 - .45 * lat * lat) + (S.drive.kind === 'ice' ? .5 * clamp(1 - sp / 6, 0, 1) : 0); c = clamp(1 - (s - t) * 9, .05, 1); if (s > t) this.tcOn = 1; } const cut = this.tcCut[ax] += clamp(c - this.tcCut[ax], -40 * dt, 5 * dt); if (ax) Tr *= cut; else Tf *= cut; }
     const d = S.drive, split = (T, a, b, lock) => { const L = lock ? clamp((a.om - b.om) * 260, -lock, lock) : 0; a.drive = T / 2 - L; b.drive = T / 2 + L; }; split(Tf, W[0], W[1], d.kind === 'ice' && d.layout === 'fwd' ? 650 : 0); split(Tr, W[2], W[3], d.lsd);
     let bt = this.brakePedal * S.brake.torque; const rg = d.kind === 'ev' && this.throttle < .02 && sp > 1 && !this.reverse ? (this.eshift ? .035 + .15 * clamp(this.rpmIn(this.gear) / 8000, 0, 1) * (1.12 - .06 * this.gear) : COAST[this.coast]) * S.mass * G * S.radius * clamp(sp / 6, 0, 1) : 0; this.regen = Math.min(1, rg / 1500 + this.brakePedal);
     // forces on the body, gathered in world axes

@@ -18,7 +18,7 @@ export class Ground {
     for (const m of list) {
       const n = m.pos[1] / 3, p = m.raw ? arr(Float32Array, m.pos) : arr(Uint16Array, m.pos), k = m.track && arr(Float32Array, m.track), ix = arr(m.i32 ? Uint32Array : Uint16Array, m.idx);
       for (let i = 0; i < n * 3; i++) P[v * 3 + i] = m.raw ? p[i] : lo[i % 3] + p[i] / 65535 * ext[i % 3];
-      for (let i = 0; i < n; i++) K[v + i] = k ? k[i * m.trackN + 3] : -1;
+      for (let i = 0; i < n; i++) { const q = k ? k[i * m.trackN + 3] : -1; K[v + i] = q > 9 && k[i * m.trackN + 1] > 4000 ? 9 : q; }   // blue and white in the pit lane is flat paint, not a kerb
       for (let i = 0; i < ix.length; i++) I[t * 3 + i] = ix[i] + v; v += n; t += ix.length / 3;
     }
     // squares of 2 m, each with the triangles that reach into it

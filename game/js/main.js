@@ -3,7 +3,7 @@ import {Stage, COLOURS, QUALITY, VIEWS, DIAL, css} from './stage.js';
 import {World, SECTORS} from './world.js';
 import {Ground, Lap} from './ground.js';
 import {Line} from './driver.js';
-import {IONIQ, ASSISTS, carFrom} from './physics.js';
+import {IONIQ, ASSISTS, carFrom} from './physics.js'; import {full} from './roster.js';
 import {Input} from './input.js';
 import {Sound} from './sound.js';
 import {Hud} from './hud.js';
@@ -17,7 +17,7 @@ const load = {box: $('#load'), show(title, tip = true) { this.p = 0; this.box.hi
 $('#load-map').setAttribute('viewBox', `-8 -8 ${OUTLINE.w + 16} ${OUTLINE.h + 16}`); $('#load-map').innerHTML = `<path class="bed" d="${OUTLINE.d}"/><path class="run" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" d="${OUTLINE.d}"/>`;
 const input = new Input($('#c'), S), sound = new Sound(S), hud = new Hud($('#hud'), S), menu = new Menu($('#ui'), () => sound.click());
 let stage, ground, lap, line, barriers, pit, cars, world = null, mode = 'load', last = 0, alpha = 1, rec = null, ghost = null, session = null, slow = 0, hintAt = 0;
-const colour = () => COLOURS.find(c => c.id === S.colour) || COLOURS[0], assists = () => { const a = {...ASSISTS[S.preset] || ASSISTS.normal, ...(S.preset === 'own' ? S.assists : {})}; a.abs = 1; a.tc = a.esc; return a; }, specOf = id => id === 'ioniq5n' ? {...IONIQ, name: 'Hyundai IONIQ 5 N'} : specs[id] ||= {...carFrom(cars.find(c => c.id === id)), sound: cars.find(c => c.id === id).sound}, specs = {};
+const colour = () => COLOURS.find(c => c.id === S.colour) || COLOURS[0], assists = () => { const a = {...ASSISTS[S.preset] || ASSISTS.normal, ...(S.preset === 'own' ? S.assists : {})}; a.abs = 1; a.tc = a.esc; return a; }, specOf = id => id === 'ioniq5n' ? {...IONIQ, name: 'Hyundai IONIQ 5 N'} : specs[id] ||= (c => ({...carFrom(c), sound: c.sound}))(full(cars.find(c => c.id === id))), specs = {};
 const b64 = f => { const u = new Uint8Array(f.buffer); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); }, unb64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Float32Array(u.buffer); };
 async function boot() {
   load.show('Knockhill', false); try {
