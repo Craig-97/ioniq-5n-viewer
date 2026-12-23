@@ -45,7 +45,7 @@ def garages():
     fas=['fas_logo','fas_bc','fas_sw']*2; low=[.30,.12,.06,.42,.18,0]
     for i in range(NBAY):                                                      # fascia boards, their returns
         a0,a1=bay(i); a0=0 if i==0 else a0; a1=GL if i==NBAY-1 else a1; sheet(gp(a0,-.10),gp(a1,-.10),FB,pit.ROOF_F+.03,fas[i],0,1.2,3)
-    flat([g3(0,GW*0+.14,FB),g3(GL,.14,FB),g3(GL,-.10,FB),g3(0,-.10,FB)],'c_charcoal',24,1); sheet(gp(GL,.14),gp(0,.14),FB,roofy(.14)-.1,'soffit',9.2,1.6,2)
+    flat([g3(0,GW*0+.14,FB),g3(GL,.14,FB),g3(GL,-.10,FB),g3(0,-.10,FB)],'c_charcoal',24,1); sheet(gp(GL,.14),gp(0,.14),FB,roofy(.14)+.02,'soffit',9.2,1.6,2)
     for a,s in((0,1),(GL,-1)): q=[gp(a,.14),gp(a,-.10)]; sheet(*(q if s>0 else q[::-1]),FB,pit.ROOF_F+.03,'c_charcoal',0,1,2)
     # roof: sheet, roof lights, edges, pole
     f=.16; flat([g3(-.12,-.14,roofy(-.14)+.06),g3(GL+.12,-.14,roofy(-.14)+.06),g3(GL+.12,GW+.15,roofy(GW+.15)+.06),g3(-.12,GW+.15,roofy(GW+.15)+.06)],'rooftin',24,3,8,1)
@@ -81,12 +81,12 @@ def inside(i):
     for v in(1.4,3.1,4.6,6.1,7.6): gbar((a0,v,roofy(v)-.15),(a1,v,roofy(v)-.15),.10,'c_galv')
     for a in(a0+.09,a1-.09): gbar((a,.3,roofy(.3)-.27),(a,V,roofy(V)-.27),.14,'c_galv')
     for j in(0,1):
-        m=pit.END+pit.BAYW*(i+(1+2*j)/4); flat([g3(m-.5,6.9,roofy(6.9)-.075),g3(m+.5,6.9,roofy(6.9)-.075),g3(m+.5,2.2,roofy(2.2)-.075),g3(m-.5,2.2,roofy(2.2)-.075)],'skyin',1,3); [LAMPS.append([*g3(m,v,roofy(v)-.35),.22,.22,.24,0]) for v in(3.4,5.7)]
+        m=pit.END+pit.BAYW*(i+(1+2*j)/4); flat([g3(m-.5,6.9,roofy(6.9)-.075),g3(m+.5,6.9,roofy(6.9)-.075),g3(m+.5,2.2,roofy(2.2)-.075),g3(m-.5,2.2,roofy(2.2)-.075)],'skyin',1,3); [LAMPS.append([*g3(m,v,roofy(v)-.35),.5,.5,.53,0]) for v in(3.4,5.7)]
     # lamps: twin tubes on chains, along the bay
     A=[a0+1.55,(a0+a1)/2,a1-1.55] if mine else [a0+2.2,a1-2.2]
     for a in A:
         for v in(2.3,5.5):
-            y=ym+3.02; gbox(a,v,.13,1.55,y,.07,'c_white',top='c_white'); raw([g3(a-.055,v-.74,y-.004),g3(a+.055,v-.74,y-.004),g3(a+.055,v+.74,y-.004),g3(a-.055,v+.74,y-.004)][::-1],[(0,0),(1,0),(1,1),(0,1)],'tube'); [gbar((a,v+d,y+.07),(a,v+d,roofy(v+d)-.1),.012,'c_galv') for d in(-.6,.6)]; LAMPS.append([*g3(a,v,y-.06),1.35,1.38,1.36,1])
+            y=ym+3.02; gbox(a,v,.13,1.55,y,.07,'c_white',top='c_white'); raw([g3(a-.055,v-.74,y-.004),g3(a+.055,v-.74,y-.004),g3(a+.055,v+.74,y-.004),g3(a-.055,v+.74,y-.004)][::-1],[(0,0),(1,0),(1,1),(0,1)],'tube'); [gbar((a,v+d,y+.07),(a,v+d,roofy(v+d)-.1),.012,'c_galv') for d in(-.6,.6)]; LAMPS.append([*g3(a,v,y-.06),3.3,3.38,3.33,1])
     # back door with its sign, sockets on a conduit
     ad=a1-1.15; y=fl(ad,V); v=V-.03; q=lambda x0,x1,y0,y1,c,o=0.,vv=None:raw([g3(x0,(vv or v)-o,y0),g3(x1,(vv or v)-o,y0),g3(x1,(vv or v)-o,y1),g3(x0,(vv or v)-o,y1)],[(0,0),(1,0),(1,1),(0,1)],c)
     q(ad-.52,ad+.52,y,y+2.12,'c_galv'); q(ad-.45,ad+.45,y+.01,y+2.05,'greenp2',.012); gbox(ad+.34,v-.05,.12,.05,y+1.0,.04,'chrome'); q(ad-.32,ad+.32,y+2.2,y+2.36,'exitgreen',.012); gbox(ad,GW+.03,1.0,.06,y,2.1,'greenp2')
@@ -194,7 +194,7 @@ def laneside():
 def frame_(x,z,yaw): a=np.array([np.cos(yaw),0,np.sin(yaw)]); b=np.array([-np.sin(yaw),0,np.cos(yaw)]); o=np.array([x,base(x,z),z]); return lambda f,s,y:o+a*f+b*s+np.array([0,y,0]),a,b          # f forwards, s to the right, y up
 def wheels(Q,b,xs,hw_,r,cell='wheel',w=.22):
     for f in xs:
-        for s in(-1,1): cyl(Q(f,s*(hw_-w),r),b*s,r,w+.015,'rubberb',cell,14,both=False); 
+        for s in(-1,1): cyl(Q(f,s*(hw_-w),r),b*s,r,w+.015,'rubberb',cell,11,both=False); 
 def loft(Q,S,body,glass='glassd',sill='blackp'):
     """S: stations from the nose: f, bottom, waist height, half width there, roof height, half width of the roof, side glass from here on, top glass from here on"""
     for (f0,b0,h0,w0,r0,t0,sg,tg),(f1,b1,h1,w1,r1,t1,_,_) in zip(S[:-1],S[1:]):
@@ -234,8 +234,9 @@ def vanm(x,z,yaw):
     wheels(Q,b,(H(.98),H(4.55)),1.0,.35); foot('van',2.3,x,z,yaw,5.9,2.0)
 def truck(x,z,yaw,tent_=None):
     """tractor unit with a race trailer of 13.6 m, some with an awning along the right-hand side"""
-    Q,a,b=frame_(x,z,yaw); c=RC.choice(['c_navy','c_red','c_white','bluep','c_charcoal']); f1,f0=5.1,-8.5; h0,h1=.42,4.0; w=1.27
-    raw([Q(f0,w,h0),Q(f1,w,h0),Q(f1,w,h1),Q(f0,w,h1)],[(0,0),(1,0),(1,1),(0,1)],'trailer'); raw([Q(f1,-w,h0),Q(f0,-w,h0),Q(f0,-w,h1),Q(f1,-w,h1)],[(1,0),(0,0),(0,1),(1,1)],'trailer'); raw([Q(f0,-w,h0),Q(f0,w,h0),Q(f0,w,h1),Q(f0,-w,h1)],[(0,0),(1,0),(1,1),(0,1)],'trailerrear'); raw([Q(f1,w,h0),Q(f1,-w,h0),Q(f1,-w,h1),Q(f1,w,h1)],[(.2,.4),(.6,.4),(.6,.7),(.2,.7)],'whitep'); flat([Q(f0,w,h1),Q(f1,w,h1),Q(f1,-w,h1),Q(f0,-w,h1)],'whitep',4,1)
+    Q,a,b=frame_(x,z,yaw); c=RC.choice(['c_navy','c_red','c_white','bluep','c_charcoal']); sc=RC.choice(['trailer','trailer','whitep','c_silver','blackp','c_navy','whitep']); f1,f0=5.1,-8.5; h0,h1=.42,4.0; w=1.27
+    raw([Q(f0,w,h0),Q(f1,w,h0),Q(f1,w,h1),Q(f0,w,h1)],[(0,0),(1,0),(1,1),(0,1)],sc); raw([Q(f1,-w,h0),Q(f0,-w,h0),Q(f0,-w,h1),Q(f1,-w,h1)],[(1,0),(0,0),(0,1),(1,1)],sc); raw([Q(f0,-w,h0),Q(f0,w,h0),Q(f0,w,h1),Q(f0,-w,h1)],[(0,0),(1,0),(1,1),(0,1)],'trailerrear'); raw([Q(f1,w,h0),Q(f1,-w,h0),Q(f1,-w,h1),Q(f1,w,h1)],[(.2,.4),(.6,.4),(.6,.7),(.2,.7)],'whitep'); flat([Q(f0,w,h1),Q(f1,w,h1),Q(f1,-w,h1),Q(f0,-w,h1)],'whitep',4,1)
+    if sc!='trailer': [SP.box(Q(f_,0,h0-.0),(l_,2*w+.02,.55),yaw,'greyp',skip=('top',)) for f_,l_ in((-7.6,1.6),(1.,5.))]; [bar(Q(f0+j*2.27,s*(w+.012),h0+.56),Q(f0+j*2.27,s*(w+.012),h1),.03,'greyp') for j in range(7) for s in(-1,1)]
     for s in(1,-1): cyl(Q(-4.2,s*(w-.32),.5),b*s,.5,.33,'rubberb','wheel',14,both=False); cyl(Q(-5.45,s*(w-.32),.5),b*s,.5,.33,'rubberb','wheel',14,both=False); cyl(Q(-2.95,s*(w-.32),.5),b*s,.5,.33,'rubberb','wheel',14,both=False)
     g0,g1=5.75,8.0; W=1.22; prof=[(g0,3.55),(7.2,3.6),(7.75,3.15),(7.95,2.35),(g1+.08,1.55),(g1+.10,.42)]
     for s in(1,-1):
@@ -264,7 +265,7 @@ def lampost(x,z,yaw,h=7.5): y=base(x,z); cyl([x,y-.1,z],(0,1,0),.07,h,'c_galv',N
 def container(x,z,yaw,cell='rust',l=6.06,w=2.44,h=2.59): y=base(x,z)-.05; Q,a,b=frame_(x,z,yaw); SP.box([x,y,z],(l,w,h),yaw,cell,top='greyp'); [SP.box(Q(sx*(l/2-.06),sy*(w/2-.06),-.05),(.16,.16,h+.03),yaw,cell) for sx in(-1,1) for sy in(-1,1)]; foot('container',h,x,z,yaw,l,w)
 def marquee(g,y0):
     """white framed tent on a blue foot: the scrutineering bay"""
-    r=np.array(g.minimum_rotated_rectangle.exterior.coords)[:4]; r=r if np.hypot(*(r[1]-r[0]))>=np.hypot(*(r[2]-r[1])) else np.roll(r,-1,0); ar=np.cross(r[1]-r[0],r[2]-r[1]); r=r if ar<0 else r[[1,0,3,2]]; yb=min(base(*p) for p in r)-.2; g0=max(base(*p) for p in r); e=g0+2.7; rd=g0+4.6
+    r=np.array(g.minimum_rotated_rectangle.exterior.coords)[:4]; r=r if np.hypot(*(r[1]-r[0]))>=np.hypot(*(r[2]-r[1])) else np.roll(r,-1,0); d0,d1=r[1]-r[0],r[2]-r[1]; ar=d0[0]*d1[1]-d0[1]*d1[0]; r=r if ar>0 else r[[1,0,3,2]]; yb=min(base(*p) for p in r)-.2; g0=max(base(*p) for p in r); e=g0+2.7; rd=g0+4.6
     m1=(r[1]+r[2])/2; m2=(r[3]+r[0])/2; Y=lambda p,y:[p[0],y,p[1]]
     for i in range(4): p,q=r[(i+1)%4],r[i]; sheet(p,q,yb,g0+.55,'bluep',0,4,1); sheet(p,q,g0+.55,e,'marquee',10.,2.5,2)
     k=max(4,int(np.hypot(*(r[1]-r[0]))/3)); flat([Y(r[1],e),Y(r[0],e),Y(m2,rd),Y(m1,rd)],'awning',k,2,max(2,k//2),1); flat([Y(r[3],e),Y(r[2],e),Y(m1,rd),Y(m2,rd)],'awning',k,2,max(2,k//2),1)

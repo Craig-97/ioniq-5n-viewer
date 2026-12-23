@@ -30,5 +30,5 @@ def columns():
         if r.random()<.72: i=r.integers(NBAY); a0,b0=bay(i); c=G2(np.array([a0+r.uniform(.12,.88)*(b0-a0)]),np.array([r.choice([r.uniform(-3.2,-.5),r.uniform(.8,7.6)])])); f_=frame(c); u0,l0=float(f_[0][0]),float(f_[1][0])
         else: u0=r.uniform(1975,L+90); l0=r.uniform(12.3,19)
         c=0 if u0<XC+XS else 1; j0=int((u0-XC-c*XS)/XS*2032+8); i0=int((l0-LAT0)/LATW*500+6)+c*512; h=22; a_,b_=slice(max(0,j0-h),j0+h),slice(max(c*512,i0-h),min(c*512+512,i0+h)); rr=np.hypot(u[a_,b_]-u0,l[a_,b_]-l0)*(1+.22*N2[a_,b_]); w=r.uniform(.05,.28); rub[a_,b_]+=r.uniform(.25,.75)*np.exp(-(rr/w)**4); tone[a_,b_]-=.02*np.exp(-(rr/(w*1.8))**2)
-    rub*=np.where(ins&(a>bay(PLAYER)[0])&(a<bay(PLAYER)[1]),.55,1); return np.stack([np.clip(tone,0,1),np.clip(rub,0,.95),np.clip(old,0,.9)],-1)
+    tone=np.where(ins,.5+.03*N1+.02*N2,tone); old=np.where(ins,old*.5,old); rub*=np.where(ins&(a>bay(PLAYER)[0])&(a<bay(PLAYER)[1]),.55,1); return np.stack([np.clip(tone,0,1),np.clip(rub,0,.95),np.clip(old,0,.9)],-1)
 if __name__=='__main__': cv2.imwrite(KH+'out/pit_tex.png',(columns()[...,::-1]*255).astype('u1'))

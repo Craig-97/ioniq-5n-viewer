@@ -66,7 +66,7 @@ def crowns(TR):
 def blur(I,s): return cv2.GaussianBlur(I.astype('f4'),(0,0),s)
 _UV=json.load(open(os.path.dirname(ARG[1])+'/circuit_atlas.json')) if len(ARG)>1 else None
 def _incell(uv,c): x0,y0,x1,y1=_UV[c]; h=_UV['_h'][3]; return (uv[:,0]>x0/1024)&(uv[:,0]<x1/1024)&(uv[:,1]>y0/h)&(uv[:,1]<y1/h)
-UVA_TUBE=lambda uv:_incell(uv,'tube')|_incell(uv,'lamp_g'); UVA_SKY=lambda uv:_incell(uv,'skyin')
+UVA_TUBE=lambda uv:_incell(uv,'tube'); UVA_SKY=lambda uv:_incell(uv,'skyin')
 def lamps(P,N,tmp):
     """light of the lamps in the garages, straight on to a surface: too small to be found by the rays of sky_job2"""
     P=np.asarray(P,float); o=np.zeros((len(P),3)); f=KH+'pit_lamps.npy'
@@ -76,9 +76,9 @@ def lamps(P,N,tmp):
     p,m=P[k]+np.asarray(N)[k]*.03,np.asarray(N)[k]; e=np.array([pit.GO[0],0,pit.GO[1]])
     for q in LM:
         for h in((-.45,.45) if q[6] else (-.8,0.,.8)):
-            d=q[:3]+e*h-p; l=np.linalg.norm(d,axis=1)+1e-6; u=d/l[:,None]; g=np.clip(u[:,1],0,1)*np.clip((u*m).sum(1),0,1)/np.maximum(l,.35)**2; i=np.flatnonzero((g>2e-4)&(l<16))
+            d=q[:3]+e*h-p; l=np.linalg.norm(d,axis=1)+1e-6; u=d/l[:,None]; g=np.where(u[:,1]>0,u[:,1],-.22*u[:,1])*np.clip((u*m).sum(1),0,1)/np.maximum(l,.35)**2; i=np.flatnonzero((g>2e-4)&(l<16))
             if not len(i): continue
-            t=R.run(p[i].astype('f4'),u[i].astype('f4'),output=1); free=(t['primID']<0)|(t['tfar']/R.scale>l[i]-.12); o[k[i[free]]]+=q[3:6]*(g[i[free]]/(2 if q[6] else 3))[:,None]
+            t=R.run(p[i].astype('f4'),u[i].astype('f4'),output=1); free=(t['primID']<0)|(t['tfar']/R.scale>l[i]-np.where(u[i,1]>0,.12,.35)); o[k[i[free]]]+=q[3:6]*(g[i[free]]/(2 if q[6] else 3))[:,None]
     return o
 def main(bin_,atlas,out):
     log=lambda *a: print('%5.0f s'%(time.time()-T0),*a,flush=True); H,M,TR=load(bin_); tmp=out+'/tmp_gi'; os.makedirs(tmp,exist_ok=True); near=np.maximum(np.abs(TR[:,0]-45),np.abs(TR[:,2]-190))<620; LV=crowns(TR[near]); at_=cv2.cvtColor(cv2.imread(atlas),cv2.COLOR_BGR2RGB)/255.; at_=cv2.GaussianBlur((at_**2.2).astype('f4'),(0,0),5)
@@ -131,7 +131,7 @@ def main(bin_,atlas,out):
     o=0; res={}
     for k in pr:
         m=M[k]; f=m['F']; nn=np.zeros_like(m['P']); fn=np.cross(m['P'][f[:,1]]-m['P'][f[:,0]],m['P'][f[:,2]]-m['P'][f[:,0]]); [np.add.at(nn,f[:,i],fn) for i in range(3)]; nn/=np.linalg.norm(nn,axis=1)[:,None]+1e-9; cc=np.zeros_like(nn); ct=np.zeros(len(nn)); [np.add.at(cc,f[:,i],m['P'][f].mean(1)) for i in range(3)]; [np.add.at(ct,f[:,i],1) for i in range(3)]; cc/=ct[:,None]; q_=cc-m['P']; pp=m['P']+q_/np.maximum(np.linalg.norm(q_,axis=1),.2)[:,None]*.12+nn*.02
-        res[k+'_s']=run(sun_job,pp,nn,tmp+'/all0.npz',10,0,0); e_=run(sky_job2,pp,nn,tmp,96)+lamps(pp,nn,tmp); e_[UVA_TUBE(m['uv'])]=IMAX; e_[UVA_SKY(m['uv'])&(nn[:,1]<-.5)]=IMAX*.62; res[k+'_e']=e_; res[k+'_n']=nn
+        res[k+'_s']=run(sun_job,pp,nn,tmp+'/all0.npz',10,0,0); e_=run(sky_job2,pp,nn,tmp,96)+lamps(pp,nn,tmp); e_[UVA_TUBE(m['uv'])]=IMAX; e_[_incell(m['uv'],'lamp_g')]=.75; e_[UVA_SKY(m['uv'])&(nn[:,1]<-.5)]=IMAX*.62; res[k+'_e']=e_; res[k+'_n']=nn
     np.savez(out+'/gl_props.npz',**res); log('props')
     # ---- crowns: sun and sky low and high
     q=TR; hh=q[:,3]*np.where((q[:,5]>4.5)&(q[:,5]<5.5),2,1); L_=[]

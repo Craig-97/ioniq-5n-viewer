@@ -22,6 +22,7 @@ OPEN=[1,1,1,1,1,0]; PLAYER=2                                                  # 
 _YS=None
 def _fit():
     f=KH+'pit_surface.npz'
+    if not os.path.exists(KH+'pit_points.npy'): f=os.path.join(os.path.dirname(os.path.abspath(__file__)),'data/pit_surface.npz')
     if os.path.exists(f): return dict(np.load(f))
     q=np.load(KH+'pit_points.npy').astype(float); k=q[:,4]==2; q=q[k]; h=q[:,2]-np.array([STRIP_.get((int(p),int(a)),0.) for p,a in zip(q[:,8],q[:,7])]); s,l,d=frenet(q[:,:2]); u=np.where(s<1000,s+L,s); k=(u>U0-20)&(u<U1+20)&(l>3)&(l<34); u,l,h=u[k],l[k],h[k]
     base=road_y(u%L,np.minimum(l,HWU(u))); r=h-base; du,dl=1.,.5; nu,nl=int((U1-U0+40)/du),int(34/dl); w=np.ones(len(r))
@@ -102,6 +103,8 @@ def surface_mesh(edge,snap):
 def emit_surface(mesh_):
     m=mesh_; W,F,K_,u,l=m['V'],m['F'],m['k'],m['u'],m['l']; q=np.where(u[F].mean(1)<XC+XS,0,1); out=[]
     ls=(l-12)*.25; tr=np.c_[ls,u+4000.,np.abs(ls)+6.,K_]
+    # floors of the garages: brushed towards the door, not along the lane, and no tyre black over the paint
+    r=W[:,[0,2]]-GA; a_,v_=r@GE,r@GO; fc=np.stack([a_[F].mean(1),v_[F].mean(1)],1); t_=F[(fc[:,1]>.02)&(fc[:,0]>0)&(fc[:,0]<GL)]; i_=np.unique(t_); la_=a_[i_]*.04-1.1; tr[i_]=np.c_[la_,v_[i_]*4+6000.,np.where(K_[i_]>.5,np.abs(la_)-.6,np.abs(la_)+6.),K_[i_]]
     for c in(0,1):
         f=F[q==c]; mp=np.c_[(2048+c*512+6+np.clip((l-LAT0)/LATW,0,1)*500)/3072,(8+np.clip((u-XC-c*XS)/XS,0,1)*2032)/2048]; out.append((W,f,tr.astype(np.float32),mp.astype(np.float32)))
     return out
