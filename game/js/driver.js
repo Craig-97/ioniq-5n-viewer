@@ -76,7 +76,7 @@ export class Driver {
     if (this.off && c.wheels[0].kind > 2 && c.wheels[1].kind > 2) o.brake = Math.min(o.brake, .3);
     if (Math.abs(beta) > .22 && v > 8) o.throttle *= .3;
     o.handbrake = this.yank > 0 ? 1 : 0; if (this.yank > 0) this.yank -= dt;
-    o.boost = 0; if (S.drive.boost && this.boost && c.cool <= 0 && !c.boost && o.throttle > .95 && Math.abs(c.gLat) < .55 && ((s > 1690 && s < 2030) || (s > 790 && s < 900))) o.boost = 1; o.boostOff = c.boost && o.brake > .3; return o;
+    o.boost = 0; if (S.drive.boost && this.boost && c.cool <= 0 && !c.boost && o.throttle > .95 && Math.abs(c.gLat) < .55 && ((s > 1690 && s < 2030) || (s > 790 && s < 900) || this.hunt && s > 1150 && s < 1400)) o.boost = 1; o.boostOff = c.boost && o.brake > .3; return o;
   }
 }
 const T0 = {}, P0 = {}, P1 = {}, P2 = {};
