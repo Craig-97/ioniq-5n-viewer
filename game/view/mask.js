@@ -5,7 +5,8 @@ export function buildMask(renderer) {
   const solid = m => { const a = m.material; return !Array.isArray(a) && !a.transparent && a.opacity === 1 && !a.alphaTest && !a.isShaderMaterial && a.depthWrite && a.visible; };
   return {
     get size() { return pairs.length; },
-    collect(root) { scene.clear(); pairs = []; root.updateMatrixWorld(); root.traverse(m => { if (!m.isMesh || m.userData.x || m.isInstancedMesh || m.isSkinnedMesh) return; const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius * m.matrixWorld.getMaxScaleOnAxis() < .14) return; const p = new T.Mesh(g, mat); p.matrixAutoUpdate = false; p.matrixWorld = m.matrixWorld; scene.add(p); pairs.push([p, m]); }); },
+    // small or finely made parts cost more than they hide
+    collect(root) { scene.clear(); pairs = []; root.updateMatrixWorld(); root.traverse(m => { if (!m.isMesh || m.userData.x || m.isInstancedMesh || m.isSkinnedMesh) return; const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const R = g.boundingSphere.radius * m.matrixWorld.getMaxScaleOnAxis(), n = (g.index || g.attributes.position).count / 3; if (R < .22 || n > 30000 * R * R) return; const p = new T.Mesh(g, mat); p.matrixAutoUpdate = false; p.matrixWorld = m.matrixWorld; scene.add(p); pairs.push([p, m]); }); },
     draw(camera, layers) { for (const [p, m] of pairs) { let on = solid(m) && m.layers.test(layers); for (let o = m; on && o; o = o.parent) on = o.visible; p.visible = on; } gl.depthRange(0, .01); renderer.render(scene, camera); gl.depthRange(.01, 1); },
     end() { gl.depthRange(0, 1); },
   };
