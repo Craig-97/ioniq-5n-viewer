@@ -79,10 +79,11 @@ export class World {
   tick(dt, inp) {
     this.time += dt; for (const e of this.cars) { const c = e.car, a = e.was ||= {p: [0, 0, 0], q: [0, 0, 0, 1]}; for (let i = 0; i < 3; i++) a.p[i] = c.p[i]; for (let i = 0; i < 4; i++) a.q[i] = c.q[i]; } const race = this.opt.mode === 'race'; if (this.state === 'grid') { this.clock += dt; const n = Math.floor(this.clock - 1.5); this.lights = clamp(n, 0, 5); if (this.clock > 6.5 + this.hold * .5) { this.state = 'go'; this.lights = 0; this.gone = this.time; this.events.push({kind: 'go'}); for (const e of this.cars) { e.timer.s = e.f.s; e.timer.start(0, true); e.react = .15 + this.rnd() * .25; } this.me.react = 0; } }
     const me = this.me; me.inp = inp; const C = this.cars; for (const e of C) { this.lap.find(e.car.p[0], e.car.p[2], e.f); e.v = e.car.speed; e.car.track = trackGrip(e.f.s); }
+    this.pitLane(me);
     if (this.auto) me.inp = me.ai.update(dt); this.plan(dt);
     for (const e of C) {
       const c = e.car; let i = e.inp; if (!e.human) { if (this.state === 'grid') i = HOLD; else if (e.react > 0) { e.react -= dt; i = HOLD; } else { i = e.ai.update(dt); if (e.inPit) i = HOLD; } e.inp = i; }
-      if (this.state === 'grid' && e.human) i = {...i, brake: 1, throttle: 0, boost: 0, reverse: 0}; if (e.human && c.assists.brake && this.state === 'go' && !i.reverse && !this.auto) { const sp = e.ai.sp.v, t = Math.min(this.line.get(sp, e.f.s + e.v * .12), this.line.get(sp, e.f.s + 4)) * 1.0, over = e.v - t; this.helping = over > 0; if (over > -1.5) { i = {...i, throttle: Math.min(i.throttle, clamp(-over / 1.5, 0, 1))}; if (over > .3) i.brake = Math.max(i.brake, clamp(over * .3, 0, .95)); } } if (e.stop) i = {steer: i.steer, throttle: 0, brake: .5}; c.reverse = !!i.reverse; const n = e.human ? 4 : 2; for (let k = 0; k < n; k++) c.step(dt / n, i); this.walls.hit(c);
+      if (this.state === 'grid' && e.human) i = {...i, brake: 1, throttle: 0, boost: 0, reverse: 0}; if (e.human && c.assists.brake && this.state === 'go' && !i.reverse && !this.auto) { const sp = e.ai.sp.v, t = Math.min(this.line.get(sp, e.f.s + e.v * .12), this.line.get(sp, e.f.s + 4)) * 1.0, over = e.v - t; this.helping = over > 0; if (over > -1.5) { i = {...i, throttle: Math.min(i.throttle, clamp(-over / 1.5, 0, 1))}; if (over > .3) i.brake = Math.max(i.brake, clamp(over * .3, 0, .95)); } } if (e.human && this.limit && this.opt.pitLimiter !== false) { const over = e.v - this.limit + .4; if (over > -1) i = {...i, boost: 0, throttle: Math.min(i.throttle, clamp(-over, 0, 1)), brake: Math.max(i.brake, clamp((over - .6) * .25, 0, .7))}; } if (e.stop) i = {steer: i.steer, throttle: 0, brake: .5}; c.reverse = !!i.reverse; const n = e.human ? 4 : 2; for (let k = 0; k < n; k++) c.step(dt / n, i); this.walls.hit(c);
       if (!Number.isFinite(c.p[0] + c.v[0] + c.q[0] + c.w[1])) { c.q = [0, 0, 0, 1]; this.reset(e); }
     }
     for (let a = 0; a < C.length; a++) for (let b = a + 1; b < C.length; b++) if (!C[a].ghost && !C[b].ghost && collide(C[a].car, C[b].car)) { if (C[a].human || C[b].human) { const o = C[a].human ? C[b] : C[a]; this.touch = o; } }
@@ -94,8 +95,15 @@ export class World {
     }
     if (race) this.order();
   }
+  // the player in the pit lane: this.lane is the place along it (or -1), this.limit the speed allowed there. A lap through the lane does not count; too fast costs five seconds in a race
+  pitLane(e) {
+    const p = this.pit; this.limit = 0; if (!p?.lane) return; const x = e.car.p[0], z = e.car.p[2]; let k = -1, b = 1e9; for (let i = 0; i < p.lane.length; i++) { const dx = p.lane[i][0] - x, dz = p.lane[i][2] - z, d = dx * dx + dz * dz; if (d < b) { b = d; k = i; } }
+    const w = p.width[k] / 2 + .6, was = this.lane; this.lane = b < w * w + 2.5 && k > 0 && k < p.lane.length - 1 ? k : -1; if (this.lane < p.limitFrom || this.lane > p.limitTo) { if (this.lane < 0) this.sped = false; return; }
+    this.limit = p.speedLimitMph / 2.23694; if (e.timer.on && this.state === 'go' && e.timer.valid) { e.timer.valid = false; e.timer.why = 'Pit lane'; } if (!(was >= p.limitFrom && was <= p.limitTo)) this.events.push({kind: 'pit', mph: p.speedLimitMph}); this.inZone = was >= p.limitFrom && was <= p.limitTo ? (this.inZone || 0) + 1 : 0;
+    if (!this.sped && this.inZone > 120 && e.v > this.limit + 1.4) { this.sped = true; const race = this.opt.mode === 'race' && !e.done; if (race) e.penalty = (e.penalty || 0) + 5; this.events.push({kind: 'sped', race}); }
+  }
   prog(e) { return e.lapsDone * this.lap.length + e.f.s; }
-  order() { this.rank = this.cars.slice().sort((a, b) => (a.done && b.done ? this.finish.indexOf(a) - this.finish.indexOf(b) : a.done ? -1 : b.done ? 1 : this.prog(b) - this.prog(a))); this.rank.forEach((e, i) => e.place = i + 1); }
+  order() { this.rank = this.cars.slice().sort((a, b) => (a.done && b.done ? a.done + (a.penalty || 0) - b.done - (b.penalty || 0) || this.finish.indexOf(a) - this.finish.indexOf(b) : a.done ? -1 : b.done ? 1 : this.prog(b) - this.prog(a))); this.rank.forEach((e, i) => e.place = i + 1); }
   // now and then a driver gets a corner wrong: brakes too late, runs wide or slides. More often under pressure and for slower drivers; opt.mistakes scales it, 0 for none
   slip(e, near, beside) {
     const d = e.ai, s = e.f.s, m = this.opt.mistakes ?? 1, race = this.opt.mode === 'race', was = e.s1 ?? s; e.s1 = s; if (e.yankAt !== undefined && Math.abs(s - e.yankAt) < 6) { d.yank = .22; e.yankAt = undefined; } const T = d.sp.turns; if (d.wide && !(e.wideT > this.time)) d.wide = Math.abs(d.wide) < .02 ? 0 : d.wide * .985; if (!m || this.state !== 'go' || e.done || beside || Math.abs(d.off) > .5 || e.v < 12) return;
