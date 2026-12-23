@@ -68,8 +68,8 @@ export class World {
     if (opt.mode === 'race') { const order = this.cars.slice(1), at = opt.gridPlace === undefined ? order.length : clamp(opt.gridPlace, 0, order.length); order.sort((a, b) => a.ai.sp.time / a.pace - b.ai.sp.time / b.pace); order.splice(at, 0, this.me); order.forEach((e, i) => { const g = gridSpot(i); this.put(e, g.s, g.lat, 0); e.grid = i + 1; e.lapsDone = 0; }); this.hold = 3 + this.rnd() * .5; }
     else { const g = pit?.garages?.[pit.playerGarage]; if (opt.start === 'pit' && g) { this.me.car.place(g.x, g.z, Math.sin(g.heading), Math.cos(g.heading)); lap.find(g.x, g.z, this.me.f); } else this.put(this.me, opt.start === 'corner' ? 1560 : 1905, null, opt.start === 'corner' ? 25 : 38); const n = this.cars.length; this.cars.slice(1).forEach((e, i) => { const s = (1905 + 150 + (i + .5) * (this.lap.length - 260) / (n - 1)) % this.lap.length; this.put(e, s, null, this.line.get(e.ai.sp.v, s) * e.pace * .8); }); }
   }
-  add(spec, o) { const car = new Car(spec, this.ground, o.human ? o.assists : {...ASSISTS.real, tc: 2, esc: 2}), e = {car, spec, human: !!o.human, name: o.name, colour: o.colour, pace: o.pace || 1, f: {}, timer: new Timer(this.lap.length), i: this.cars.length, inp: {steer: 0, throttle: 0, brake: 0}, lapsDone: 0, off: 0, wrong: 0, still: 0, side: 0, gap: 0}; e.ai = new Driver(car, this.line, {pace: e.pace, seed: this.cars.length, use: o.use}); e.ai.boost = !!spec.drive.boost; this.cars.push(e); return e; }
-  put(e, s, lat, v) { const p = this.lap.point(s, lat === null ? this.lap.get(s, 4) : lat); e.car.place(p.x, p.z, p.tx, p.tz, v); e.f = {}; this.lap.find(p.x, p.z, e.f); e.timer.s = null; e.ai.off = e.ai.want = 0; e.still = 0; }
+  add(spec, o) { const car = new Car(spec, this.ground, o.human ? o.assists : {...ASSISTS.real, tc: 2, esc: 2}), e = {car, spec, human: !!o.human, name: o.name, colour: o.colour, pace: o.pace || 1, f: {}, timer: new Timer(this.lap.length), i: this.cars.length, inp: {steer: 0, throttle: 0, brake: 0}, lapsDone: 0, off: 0, wrong: 0, still: 0, side: 0, gap: 0, fight: o.fight ?? .3 + this.rnd() * .7}; e.ai = new Driver(car, this.line, {pace: e.pace, seed: this.cars.length, use: o.use}); e.ai.boost = !!spec.drive.boost; this.cars.push(e); return e; }
+  put(e, s, lat, v) { const p = this.lap.point(s, lat === null ? this.lap.get(s, 4) : lat); e.car.place(p.x, p.z, p.tx, p.tz, v); e.f = {}; this.lap.find(p.x, p.z, e.f); e.timer.s = null; e.ai.mix = 0; e.ai.want = null; e.ai.lo = -99; e.ai.hi = 99; e.still = 0; }
   // back on the track where it left it, standing
   reset(e = this.me) { const s = e.f.s ?? 1905, w = Math.max(0, this.lap.get(s, 7) - 1.6); this.put(e, s, clamp(e.f.lat || 0, -w, w), 0); e.timer.valid = false; e.timer.why = 'Reset'; }
   // advance by the time of one picture; input for the player. alpha: how far the picture lies between two steps
@@ -77,7 +77,7 @@ export class World {
     const H = 1 / 120; this.acc = Math.min(this.acc + dt, H * 12); while (this.acc >= H) { this.acc -= H; this.tick(H, inp); } return this.acc / H;
   }
   tick(dt, inp) {
-    this.time += dt; for (const e of this.cars) { const c = e.car, a = e.was ||= {p: [0, 0, 0], q: [0, 0, 0, 1]}; for (let i = 0; i < 3; i++) a.p[i] = c.p[i]; for (let i = 0; i < 4; i++) a.q[i] = c.q[i]; } const race = this.opt.mode === 'race'; if (this.state === 'grid') { this.clock += dt; const n = Math.floor(this.clock - 1.5); this.lights = clamp(n, 0, 5); if (this.clock > 6.5 + this.hold * .5) { this.state = 'go'; this.lights = 0; this.events.push({kind: 'go'}); for (const e of this.cars) { e.timer.s = e.f.s; e.timer.start(0, true); e.react = .15 + this.rnd() * .25; } this.me.react = 0; } }
+    this.time += dt; for (const e of this.cars) { const c = e.car, a = e.was ||= {p: [0, 0, 0], q: [0, 0, 0, 1]}; for (let i = 0; i < 3; i++) a.p[i] = c.p[i]; for (let i = 0; i < 4; i++) a.q[i] = c.q[i]; } const race = this.opt.mode === 'race'; if (this.state === 'grid') { this.clock += dt; const n = Math.floor(this.clock - 1.5); this.lights = clamp(n, 0, 5); if (this.clock > 6.5 + this.hold * .5) { this.state = 'go'; this.lights = 0; this.gone = this.time; this.events.push({kind: 'go'}); for (const e of this.cars) { e.timer.s = e.f.s; e.timer.start(0, true); e.react = .15 + this.rnd() * .25; } this.me.react = 0; } }
     const me = this.me; me.inp = inp; const C = this.cars; for (const e of C) { this.lap.find(e.car.p[0], e.car.p[2], e.f); e.v = e.car.speed; e.car.track = trackGrip(e.f.s); }
     if (this.auto) me.inp = me.ai.update(dt); this.plan(dt);
     for (const e of C) {
@@ -96,30 +96,39 @@ export class World {
   }
   prog(e) { return e.lapsDone * this.lap.length + e.f.s; }
   order() { this.rank = this.cars.slice().sort((a, b) => (a.done && b.done ? this.finish.indexOf(a) - this.finish.indexOf(b) : a.done ? -1 : b.done ? 1 : this.prog(b) - this.prog(a))); this.rank.forEach((e, i) => e.place = i + 1); }
-  // who is where: passing, following, making room
+  // who is where: every driver looks for a clear lane, keeps beside a car alongside, and slows for one in the way
   plan(dt) {
-    const C = this.cars, L = this.lap.length, race = this.opt.mode === 'race'; for (const e of C) e.car.draft = 0;
+    const C = this.cars, L = this.lap.length, race = this.opt.mode === 'race', I = this.line; for (const e of C) { e.car.draft = 0; const l = e.f.lat, d = l - (e.lat0 ?? l); e.lv = Math.abs(d) > 1 ? 0 : (e.lv || 0) * .8 + d / dt * .2; e.lat0 = l; }
     for (const e of C) {
-      const d = e.ai; let cap = 99, follow = 1e9, want = 0, squeeze = 0; const v = e.v, s = e.f.s, lat = e.f.lat, base = this.line.get(this.line.o, s), hw = this.lap.get(s, 7), half = e.spec.width / 2; let ahead = null, gapA = 1e9, faster = null;
+      const d = e.ai, v = e.v, s = e.f.s, lat = e.f.lat, base = I.get(I.o, s), hw = this.lap.get(s, 7), half = e.spec.width / 2, edge = hw - half - .1, near = []; let faster = null;
       for (const o of C) {
-        if (o === e || o.ghost) continue; let g = o.f.s - s; if (g > L / 2) g -= L; if (g < -L / 2) g += L; if (Math.abs(g) > 95 || o.f.d > 14) continue; const dl = o.f.lat - lat, len = (o.spec.length + e.spec.length) / 2, w = (o.spec.width + e.spec.width) / 2; if (g > 2 && g < 40 && Math.abs(dl) < 1.6 && v > 25) e.car.draft = Math.max(e.car.draft, 1 - g / 40);
-        if (e.human) continue;
-        if (g > len * .5 && g < 90) { const clear = Math.abs(dl) > w + .35; if (!clear && g < gapA) { ahead = o; gapA = g; } }
-        if (Math.abs(g) <= len + 1.5) { const need = w + .55; if (Math.abs(dl) < need + 1) squeeze = -Math.sign(dl || (e.i > o.i ? 1 : -1)) * Math.max(0, need - Math.abs(dl) + .35); }
-        if (!race && g < 0 && g > -55 && (o.v > v - 1) && o.human | (o.pace > e.pace + .02)) faster = o;
+        if (o === e || o.ghost) continue; let g = o.f.s - s; if (g > L / 2) g -= L; if (g < -L / 2) g += L; if (Math.abs(g) > 95 || o.f.d > 14) continue; const dl = o.f.lat - lat; if (g > 2 && g < 40 && Math.abs(dl) < 1.6 && v > 25) e.car.draft = Math.max(e.car.draft, 1 - g / 40); if (e.human && !this.auto) continue;
+        near.push({o, g, dl, ol: o.f.lat, len: (o.spec.length + e.spec.length) / 2, w: (o.spec.width + e.spec.width) / 2 + (o.v < 12 && v > 14 ? .9 : 0)}); if (!race && g < 0 && g > -55 && (o.v > v - 1) && o.human | (o.pace > e.pace + .02)) faster = o;
       }
-      if (e.human) continue;
-      if (ahead) {
-        const o = ahead, len = (o.spec.length + e.spec.length) / 2, room = gapA - len, mine = this.line.get(d.sp.v, s + 25) * e.pace, over = mine - o.v, w = (o.spec.width + e.spec.width) / 2 + .7, ol = o.f.lat;
-        const L_ = hw - half - .15, lefts = L_ - (ol + w), rights = (ol - w) + L_; // room on either side
-        const straight = Math.abs(this.line.get(this.line.k, s + 30)) < .012 && Math.abs(this.line.get(this.line.k, s + 70)) < .02, can = (over > (race ? .8 : 1.5) || e.passing === o) && room < 14 + over * 3 && (race || straight || o.v < mine * .6);
-        if (can && (lefts > 0 || rights > 0)) { if (e.passing !== o) { e.passing = o; e.side = lefts > 0 && (rights <= 0 || Math.abs(ol + w - base) < Math.abs(ol - w - base)) ? 1 : -1; } if ((e.side > 0 ? lefts : rights) <= 0) e.side *= -1; want = clamp(ol + e.side * w, -L_, L_) - base; if (Math.abs(lat - ol) < w - .5) cap = Math.sqrt(Math.max(0, o.v * o.v + 2 * 6 * Math.max(0, room - 1.5))) + .5; }
-        else { e.passing = null; const keep = race ? 3 + v * .10 : 8 + v * .42; cap = Math.max(0, Math.sqrt(Math.max(0, o.v * o.v + 2 * 6.5 * Math.max(0, room - keep))) + clamp((room - keep) * .35, -4, 2)); }
-      } else e.passing = null;
-      if (e.passing || Math.abs(d.off) > .8) { const bend = Math.abs(this.line.get(this.line.k, s + v * .5)); if (bend > .012) cap = Math.min(cap, this.line.get(d.sp.v, s + v * .1) * e.pace * .965); }
+      if (e.human && !this.auto) continue; let cap = 99, lo = -99, hi = 99, beside = null;
+      const k30 = Math.abs(I.get(I.k, s + 12 + v * .6)), bend = Math.max(k30, Math.abs(I.get(I.k, s + v * 1.4))), mine = I.get(d.sp.v, s + 25) * e.pace;
+      for (const q of near) {
+        const {o, g, dl, ol, len, w} = q, close = Math.max(0, g > 0 ? v - o.v : o.v - v), over = Math.abs(g) < len + .8 + close * .5, apart = Math.abs(dl) > w - .25;
+        // alongside, or about to be: stay on this side of it
+        if (over && (apart || Math.abs(g) < len - .3)) { beside = q; const t = .45, a = lat + e.lv * t, b = ol + (o.lv || 0) * t, sg = dl > 0 ? 1 : -1, mid = (lat + ol + a + b) / 4 + (o.human ? -sg * .25 : sg * .22 * (e.fight - o.fight)), m = w / 2 + (race ? .30 - .16 * e.fight : .45); if (sg > 0) hi = Math.min(hi, mid - m); else lo = Math.max(lo, mid + m); }
+      }
+      // squeezed between two cars or against the edge: give way
+      if (beside && (hi < -edge - .25 || lo > edge + .25 || lo > hi + .1)) { const q = beside; if (q.g > -q.len * .55) cap = Math.min(cap, Math.max(3, q.o.v - 2.5)); } if (Math.abs(lat) < hw) { hi = Math.max(hi, -edge); lo = Math.min(lo, edge); }
+      // back from the grass: along the edge first, slowly, until there is a gap
+      const lost = Math.abs(lat) > hw + 1.2; if (lost) { const busy = near.some(q => q.g < 8 && q.g > -45 && Math.abs(q.ol) < hw); cap = Math.min(cap, busy ? 14 : 19); if (busy) { if (lat > 0) lo = Math.max(lo, edge + 1.3); else hi = Math.min(hi, -edge - 1.3); } }
+      // choose a lane
+      let want = base, bestC = 1e9; const now = clamp(lat + e.lv * .3, -edge, edge), hold = race && this.time - (this.gone || 0) < 5 && v < 32; const straight = bend < .013;
+      if (hold) want = e.gridLat ??= lat; else { e.gridLat = undefined; const list = near.filter(q => q.g > q.len * .4 && q.g < 70); if (!list.length && !beside) want = base; else for (let i = -1; i <= 14; i++) { const T = i < 0 ? base : -edge + edge * 2 * i / 14; if (T < lo - .05 || T > hi + .05) continue; let c = Math.abs(T - base) * (.05 + Math.min(1, bend * 30) * .42) + Math.abs(T - now) * .07;
+          for (const {o, g, len, ol, w} of list) { const m = w + (race ? .5 - .2 * e.fight : .6), u = mine - o.v, reach = len + 6 + Math.max(0, u) * 4.5; if (g < reach && Math.abs(T - ol) < m) { const go = race ? u > .5 : u > 1.5 && (straight || o.v < mine * .6); if (go) c += Math.min(6, .5 + u) * .55 * (1 - (g - len) / (reach - len) * .7) * (1 - Math.abs(T - ol) / m * .4); } } if (c < bestC) { bestC = c; want = T; } } }
+      e.passing = null; for (const q of near) { const {o, g, dl, ol, len, w} = q; if (g < len * .5) continue; if (Math.abs(want - ol) > w && mine > o.v && g < 25) e.passing = o; const clear = Math.abs(dl) > w - .1 && Math.abs(want - ol) > w - .1; if (clear) continue;
+        const room = g - len, keep = race ? 1.7 - .7 * e.fight + v * (.075 - .03 * e.fight) : e.passing === o ? 3 : 8 + v * .42, a = race ? 5.2 : 6.5; cap = Math.min(cap, room > keep ? Math.sqrt(o.v * o.v + 2 * a * (room - keep)) + (race ? 0 : clamp((room - keep) * .35, 0, 2)) : Math.max(0, o.v - (keep - room) * (race ? 1.6 : .9))); }
+      if (beside && bend > .010 || d.mix > .3 && Math.abs(now - base) > .9 && k30 > .010) cap = Math.min(cap, I.get(d.sp.v, s + v * .1) * e.pace * (beside ? .95 + .03 * e.fight : 1));
+      // somebody is lining up to pass before a bend: cover the inside, once, and only while there is room to do it
+      if (race && !hold && !beside && !e.passing && straight && v > 25) { const kb = I.get(I.k, s + v * 2.1), hunter = near.find(q => q.g < -q.len && q.g > -q.len - 11 && q.o.v > v - 1); if (Math.abs(kb) > .011 && hunter && e.fight > .62 && hunter.o.v > v + .3 && Math.abs(hunter.dl) < 1.6) want = clamp(base * .35 + Math.sign(kb) * (hw - half - 2.1) * .65, -edge, edge); }
+      const chase = race && near.some(q => q.g > 0 && q.g < 22) ? .004 + .010 * e.fight : 0;
       // on a track day the slower car keeps to its side on the straights and lifts for the faster one
-      if (faster && !race && !ahead) { const k = Math.abs(this.line.get(this.line.k, s + v * 1.2)); if (k < .008 && v > 20) { want = (base > 0 ? hw - half - .3 : -(hw - half - .3)) - base; cap = Math.min(cap, faster.v * .93); e.point = 1.5; } } e.point = Math.max(0, (e.point || 0) - dt);
-      if (squeeze) want = lat + squeeze - base; d.want = want; d.cap = cap; d.pace = e.pace * (1 + .006 * Math.sin(this.time * .13 + e.i * 2.1)) * (e.done ? .75 : 1);
+      if (faster && !race && !beside) { const k = Math.abs(I.get(I.k, s + v * 1.2)); if (k < .008 && v > 20) { want = base > 0 ? edge - .2 : -(edge - .2); cap = Math.min(cap, faster.v * .93); e.point = 1.5; } } e.point = Math.max(0, (e.point || 0) - dt);
+      d.lo = lo; d.hi = hi; d.want = Math.abs(want - base) < .15 && !beside ? null : want; d.cap = cap; d.pace = e.pace * (1 + chase + .006 * Math.sin(this.time * .13 + e.i * 2.1)) * (e.done ? .75 : 1);
     }
   }
 }
