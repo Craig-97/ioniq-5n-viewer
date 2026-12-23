@@ -8,7 +8,7 @@ def grow(p, s, area=2e-5, rounds=2):
     for _ in range(rounds): k = np.zeros(len(V), bool); k[F[s].ravel()] = True; s |= (ar < area) & (k[F].sum(1) > 1)
     return s
 def mirror_x(p): return glb.mirror(p)
-def split_seen(body, glass, tyres, inner_low=.35, res=.0045, n=170):
+def split_seen(body, glass, tyres, inner_low=.35, res=.0045, n=120):
     """body -> (seen from outside with closed windows, seen only through the glass)"""
     j = join([body, glass, tyres]); nb, ng = len(body['F']), len(glass['F']); V, F = j['V'], j['F']; out = seen(V, F, n, res, -.18)[:nb]; ri = np.arange(nb + ng, len(F)); keep = np.r_[np.arange(nb), ri]
     thr = seen(V, F[keep], n, .006, -.05)[:nb] & ~out; out = grow(body, out); thr = grow(body, thr & ~out, 1e-4) & ~out; c = body['V'][body['F']].mean(1); g0, g1 = glass['V'].min(0), glass['V'].max(0)
@@ -20,9 +20,12 @@ def debevel(p, r=.045, n=160000, corner=.35):
     d, i = cKDTree(Q).query(V, k=48, distance_upper_bound=r); ok = np.isfinite(d); i[~ok] = 0; W = ok * np.exp(-(d / (.6 * r)) ** 2, where=ok, out=np.zeros_like(d)); N = p['N'].copy()
     for t in (corner, .55, .7): c = np.einsum('ijk,ik->ij', M[i], N); s = np.einsum('ij,ijk->ik', W * (c > t), M[i]); l = np.linalg.norm(s, axis=1); N = np.where(l[:, None] > 1e-6, s / np.maximum(l, 1e-9)[:, None], N)
     r = dict(p); r['N'] = N; return r
-def far_only(p):
+def soften(p, tol):
+    """fine ribs and facets become one smooth surface"""
+    q = strip(p); q['N'] = glb.smooth(q['V'], q['F']); return weld(q, tol, -1.)
+def far_only(p, share=.12, res=.008):
     """what fills enough of the picture from a distance: insides of gaps, grille depths and the like go"""
-    j = p; s = seen(j['V'], j['F'], 90, .008, share=.12); f = j['F'][:, 0]; s |= (j['L'][f] > .05) | (j['A'][f] < -.5); a = np.linalg.norm(np.cross(j['V'][j['F'][:, 1]] - j['V'][j['F'][:, 0]], j['V'][j['F'][:, 2]] - j['V'][j['F'][:, 0]]), axis=1); print('    for far', s.sum(), 'of', len(s)); return take(p, s)
+    j = p; s = seen(j['V'], j['F'], 90, res, share=share); f = j['F'][:, 0]; s |= (j['L'][f] > .05) | (j['M'][f] > .7) | (j['A'][f] < -.5); a = np.linalg.norm(np.cross(j['V'][j['F'][:, 1]] - j['V'][j['F'][:, 0]], j['V'][j['F'][:, 2]] - j['V'][j['F'][:, 0]]), axis=1); print('    kept', s.sum(), 'of', len(s)); return take(p, s)
 def hot(p, v, thr):
     """cut a lamp glass along v = thr (one value per corner): (bright cells, dark frame)"""
     q, d = split_level(p, v - thr); m = d[q['F']].sum(1) > 0; return take(q, m), take(q, ~m)
@@ -32,16 +35,22 @@ def lod(b, table, far=0):
     for sel, n, wn, wd, co, wc, err in table:
         x, b = groups(b, sel(b))
         if not len(x['F']): continue
-        n0 = len(x['F']); x = debevel(x) if far and x['P'].mean() > .5 else x; x = weld(x, wd, co) if wd else tidy(x, corner=co)
-        if far: x = drop_small(x, far)
-        y = simplify(x, n, wn=wn, wc=wc, err=err, wa=.004) if len(x['F']) > n else x
-        
-        if len(y['F']) > 1.35 * n and far:
-            y = simplify(debevel(weld(x, wd * 2.5, co)), n, wn=wn, wc=wc, err=err * 1.5, wa=.002)
-            if len(y['F']) > 1.6 * n: print('    rough'); y = sloppy(x, n)
-        print('   ', n0, '->', len(y['F']), 'of', n, 'error mm', round(y.get('err', 0) * 1000, 1)); o.append({k: v for k, v in y.items() if k != 'err'})
+        n0 = len(x['F'])
+        if x['P'].mean() > .5:
+            x = weld(debevel(x) if far else x, wd, co); y = simplify(x, n, wn=wn, wc=wc, err=err, wa=.004) if len(x['F']) > n else x
+        else:       # every item of the source by itself, all with the same error, as large as the budget asks for
+            it = np.round(x['U'][x['F'][:, 0], 0] * 1000).astype(int); q = [weld(take(x, it == i), wd, co) if wd else tidy(take(x, it == i), corner=co) for i in np.unique(it)]; q = [drop_small(a, far) for a in q] if far else q; q = [a for a in q if len(a['F'])]; lo, hi = .00003, err; y = join(q) if q else x
+            if len(y['F']) > n:
+                f = lambda e: join([strip(z) for z in (simplify(a, 1, wn=wn, wc=wc, err=e, wa=.001) for a in q) if len(z['F'])]); y = f(hi)
+                if len(y['F']) < n:
+                    for _ in range(8):
+                        m = (lo * hi) ** .5; z = f(m)
+                        if len(z['F']) <= n: hi, y = m, z
+                        else: lo = m
+                y['err'] = hi
+        print('   ', n0, '->', len(y['F']), 'of', n, 'error mm', round(y.get('err', 0) * 1000, 1)); y = strip(y); o.append(y if y['P'].mean() > .5 else tidy(y, corner=.5))
     return join(o)
-PAINTED = lambda p: p['P'] > .5; LAMP = lambda p: p['L'] > .05; REST = lambda p: np.ones(len(p['V']), bool); FINE = lambda p: p['A'] < -.5   # FINE: marked with A = -1 on the way
+METAL = lambda p: (p['M'] > .6) & (p['P'] < .5); PAINTED = lambda p: p['P'] > .5; LAMP = lambda p: p['L'] > .05; REST = lambda p: np.ones(len(p['V']), bool); FINE = lambda p: p['A'] < -.5   # FINE: marked with A = -1 on the way
 def rim_only(p, keep=lambda V: True, res=.0025): return take(p, seen(p['V'], p['F'], 110, res, -1.) & (p['V'][p['F']].mean(1)[:, 0] > -.09))
 def bake_wheel(p):
     """shade that turns with the wheel: baked standing free, averaged round the axle"""
@@ -50,13 +59,13 @@ def put(w, spec, wr=None):
     b = []
     for p, z, t, r in ((w, spec['wheelbase'] / 2, spec['trackF'], spec['radiusF']), (wr or w, -spec['wheelbase'] / 2, spec['trackR'], spec['radiusR'])): b += [glb.moved(p, (t / 2, r, z)), glb.moved(glb.mirror(p), (-t / 2, r, z))]
     return join(b)
-def finish(id, body, glass, wheel, table, cab, plates, wheelr=None, spec=None, glass_n=(900, 260), cab_n=(5200, 900), wheel_n=(4800, 520), wheel_wn=.0025, tyre=None, fixed=None, extra=None):
+def finish(id, body, glass, wheel, table, cab, plates, wheelr=None, spec=None, glass_n=(900, 260), cab_n=(5200, 900), wheel_n=(4800, 850), wheel_wn=.03, tyre=None, fixed=None, hub=None):
     """body: outside parts joined; wheel: (rim part with hub at the origin); tyre (r, w, rim); cab: joined cabin; plates [(text, rear, at, tilt)]"""
-    t0 = __import__('time').time(); out = {}; P = [join([plate_(*q, far=f) for q in plates]) for f in (False, True)]
+    t0 = __import__('time').time(); out = {}; body = strip(body); glass = strip(glass); glass['U'] = glass['U'] * 0; cab['U'] = cab['U'] * 0; P = [join([plate_(*q, far=f) for q in plates]) for f in (False, True)]
     for k in (0, 1):
-        print(id, 'level', k); body = far_only(body) if k else body; b = lod(body, table[k], (0, .05)[k]); b = join([b, P[k]] + ([strip(fixed[k])] if fixed else [])); c = simplify(cab, cab_n[k], wn=.008, wc=.02); g = simplify(glass, glass_n[k], wn=.03, wc=.02) if len(glass['F']) > glass_n[k] else tidy(glass)
-        w = simplify(weld(wheel, (.0003, .0012)[k], (.85, .5)[k]), wheel_n[k], wn=wheel_wn, wc=.004, err=.03); w = sloppy(wheel, wheel_n[k]) if len(w['F']) > wheel_n[k] * 1.4 else w; ty = wheels.tyre(*tyre, (72, 36)[k], 1 - k)
-        d = wheels.disc(*spec['disc'], n=(44, 20)[k]); w = join([w, d]); w = bake_wheel(w) if k == 0 else w
+        print(id, 'level', k); body = far_only(body, .12, .008) if k else far_only(body, .08, .005); b = lod(body, table[k], (0, .05)[k]); body = b; b['U'] = b['U'] * 0; b = join([b, P[k]] + ([strip(fixed[k])] if fixed else [])); c = simplify(cab, cab_n[k], wn=.008, wc=.02); g = simplify(glass, glass_n[k], wn=.03, wc=.02) if len(glass['F']) > glass_n[k] else tidy(glass)
+        w = simplify(weld(wheel, (.0002, .0006)[k], (.8, .6)[k]), wheel_n[k], wn=(wheel_wn, .004)[k], wc=(.02, .012)[k], err=.03); wheel = strip(w); w = sloppy(wheel, wheel_n[k]) if len(w['F']) > wheel_n[k] * 1.4 else w; ty = wheels.tyre(*tyre, (72, 36)[k], 1 - k)
+        d = wheels.disc(*spec['disc'], n=(44, 20)[k]); w = tidy(join([strip(w), d] + ([hub[k]] if hub else [])), corner=.55); w = bake_wheel(w) if k == 0 else w
         if k: w['A'][:] = np.where(w['V'][:, 0] < -.02, .4, .85)
         w = join([w, ty]); w = {q: v for q, v in w.items() if q != 'err'}
         # shade of the finished thing by the finished thing
@@ -90,3 +99,57 @@ def at_hubs(spec, front, rear):
     o = []
     for p, z, t, r in ((front, spec['wheelbase'] / 2, spec['trackF'], spec['radiusF']), (rear, -spec['wheelbase'] / 2, spec['trackR'], spec['radiusR'])): p = strip(p); o += [glb.moved(p, (t / 2, r, z)), glb.moved(glb.mirror(p), (-t / 2, r, z))]
     return join(o)
+def fitter(spec, zf, zr, z1, z0, wide, y0, y1, xc=0., flip=False):
+    """source numbers (axles, front and rear end, body width, ground, roof) -> the function that puts the model on the real car's size, and its scales. The stretch between the axles and the overhangs may differ by a per cent"""
+    wb = spec['wheelbase']; kz = wb / (zf - zr); ko = (spec['length'] - wb) / ((z1 - zf) + (zr - z0)); kx = spec['width'] / wide; ky = spec['height'] / (y1 - y0); print('scales x %.4f y %.4f z %.4f overhangs %.4f' % (kx, ky, kz, ko))
+    def fit(V, i=0): z = V[:, 2]; q = np.where(z > zf, wb / 2 + (z - zf) * ko, np.where(z < zr, -wb / 2 + (z - zr) * ko, (z - (zf + zr) / 2) * kz)); return np.c_[(V[:, 0] - xc) * kx, (V[:, 1] - y0) * ky, q]
+    return fit, np.array([kx, ky, kz])
+BLK = ('b', (.012, .012, .0125), 0, .5, 0); GLOSS = ('b', (.006, .006, .0065), 0, .12, 0); CHROME = ('b', (.55, .55, .56), 1, .14, 0); DROP = ('x',); PAINT = ('p', (.4, .4, .4), 0, .4, 0); WIN = ('g', (.06, .075, .07), 0, .02, 0); LENS = ('l', (.07, .07, .07), 0, .02, 0); MIRROR = ('b', (.72, .75, .78), 1, .03, 0); SILVER = ('b', (.55, .56, .57), .95, .22, 0)
+def simple(src, cfg, M={}, I={}, default=None, tweak=None):
+    """materials by table: name or item number -> (kind, colour or None, metalness, roughness, lamp). kinds: p paint, b body, f fine detail, g window, l lamp glass, x gone"""
+    o = dict(b=[], g=[], l=[]); names = [m.get('name') for m in Src(OBD + src + '.glb').j['materials']]; s = Src(OBD + src + '.glb'); cfg = dict(cfg); cfg['drop'] = set(cfg.get('drop', ())) | {i for i, q in enumerate(s.items) if I.get(i, M.get(names[q['mat']] if q['mat'] >= 0 else None, default or BLK))[0] == 'x'}
+    for p in load(src, cfg):
+        t = I.get(p['i'], M.get(p['m'], default or BLK)); k = t[0]
+        if t[1] is not None: p['C'][:] = t[1]
+        if len(t) > 2 and t[2] is not None: p['M'][:] = t[2]
+        if len(t) > 3 and t[3] is not None: p['R'][:] = t[3]
+        p['L'][:] = t[4] if len(t) > 4 else 0; p['P'][:] = k == 'p'
+        if k == 'f': p['A'][:] = -1
+        if k in 'gl': p['A'][:] = .42
+        p['U'] = np.zeros((len(p['V']), 2)); p['U'][:, 0] = p['i'] / 1000
+        for q in (tweak(p) or [p]) if tweak else [p]: o['b' if k in 'pbf' else k].append(strip(q))
+    return [join(x) if x else part(np.zeros((3, 3)), [[0, 1, 2]]) for x in (o['b'], o['g'], o['l'])]
+def prepare(id, parts, spec, tyre, low=.35, two=True):
+    """step 1: what is seen, kept in a file"""
+    b, g, l = parts; ty = put(wheels.tyre(*tyre, 40, 0), spec); g = take(g, seen(g['V'], g['F'], 100, .005, -.1)); o, t = split_seen(b, g, ty, low); print(len(b['F']), 'outside', len(o['F']), 'through', len(t['F']), 'glass', len(g['F']), 'lens', len(l['F']))
+    c = o['V'][o['P'] > .5]; print('body', c.min(0).round(3), c.max(0).round(3)); pickle.dump((o, t, g, l), open(TMP + id + '.pkl', 'wb'))
+def saved(id): return pickle.load(open(TMP + id + '.pkl', 'rb'))
+def table(paint=14500, rest=7000, lamp=1500, fine=2000, far=(3200, 1800)):
+    return [[(FINE, fine, .003, 0, .8, .03, .01), (LAMP, lamp, .002, .0002, .8, .004, .01), (PAINTED, paint, .25, .0002, .8, .02, .01), (METAL, 1300, .01, .0003, .7, .01, .006), (REST, rest, .003, .0004, .55, .01, .016)],
+            [(FINE, 260, .002, .0006, .5, .02, .03), (LAMP, 480, .002, .0004, .5, .01, .02), (PAINTED, far[0], .12, .0006, .8, .01, .04), (METAL, 420, .01, .0006, .5, .01, .02), (REST, far[1], .002, .0006, .4, .006, .05)]]
+def pipe(x, y, z, r, l=.16, n=28, tilt=0., C=(.55, .55, .56), wall=.003):
+    """tail pipe that opens backwards at z"""
+    p = wheels.lathe([(-l, r), (-.004, r), (0, r - .0015), (-.004, r - wall), (-l * .7, r - wall)], n, C, M=1., R=.16, sharp=50, flip=True); q = wheels.lathe([(-l * .69, r - wall), (-l * .7, 0)], n, (.01, .01, .01), R=.8, flip=True); p = join([p, q]); t = np.radians(tilt); B = np.array([[0, 0, 1.], [0, 1, 0], [-1, 0, 0]]); V = p['V'] @ B.T; N = p['N'] @ B.T; p['V'] = V + [x, y, z]; p['N'] = N; return p
+def pipes(P): return [join([pipe(*q, n=k) for q in P]) for k in (28, 10)]
+def two_tone(p, thr=.3, bright=(.5, .5, .51), dark=(.012, .012, .013), Rb=.25, Rd=.35, Mb=.9, Md=.1, soft=0):
+    """rim with polished faces: cut exactly along the edge of the picture's bright faces; soft = drop loose bright bits below so many triangles"""
+    p = strip(p); a, b = hot(p, p['C'].max(1), thr); o = []
+    for q, C, R, M in ((a, bright, Rb, Mb), (b, dark, Rd, Md)):
+        if len(q['F']): q['C'] = np.tile(np.array(C, float), (len(q['V']), 1)); q['R'][:] = R; q['M'][:] = M; o.append(q)
+    return join(o)
+def front_pieces(p, x, rmax=9):
+    """only the pieces of a wheel that lie wholly outside x (not the source's own brake, hub and tyre)"""
+    c = components(p['V'], p['F']); n = c.max() + 1; f = p['V'][p['F']]; lo = np.full(n, 9.); hi = np.zeros(n); np.minimum.at(lo, c, f[..., 0].min(1)); np.maximum.at(hi, c, np.hypot(f[..., 1], f[..., 2]).max(1)); return take(p, (lo[c] > x) & (hi[c] < rmax))
+def barrel(r, x0, x1, C=(.03, .03, .032), M=.6, R=.4, n=48):
+    """the drum of a rim, seen from outside; x0 back, x1 front"""
+    return wheels.lathe([(x1, r), (x1 - .012, r - .006), (x1 - .04, r - .012), (x0, r - .012)], n, C, M=M, R=R, sharp=50)
+def seat(o, y, rear, tilt=0, w=.52, h=.111, x=0., sink=0., gap=.002):
+    """where a plate at height y touches the car: (x, y, z). tilt as in plate()"""
+    V, F = o['V'], o['F']; rng = np.random.default_rng(0); T = V[F]; c = T.mean(1); T = T[(np.abs(c[:, 0] - x) < w) & (np.abs(c[:, 1] - y) < .3) & ((c[:, 2] < 0) == rear)]; u = rng.random((60, len(T), 2)); m = u.sum(2) > 1; u[m] = 1 - u[m]; Q = (T[None, :, 0] + (T[:, 1] - T[:, 0])[None] * u[..., :1] + (T[:, 2] - T[:, 0])[None] * u[..., 1:]).reshape(-1, 3); Q = np.vstack([Q, T.reshape(-1, 3)]); Q = Q[(np.abs(Q[:, 0] - x) < w / 2) & (np.abs(Q[:, 1] - y) < h / 2)]
+    s = -1 if rear else 1; z = (s * Q[:, 2] + np.tan(np.radians(tilt)) * (Q[:, 1] - y)).max(); print('    plate', 'rear' if rear else 'front', 'y', y, 'z', round(s * z, 3)); return (x, y, s * (z + gap - sink))
+def roundel(x, r, C=((.02, .16, .5), (.75, .76, .77)), n=32):
+    """blue and white badge in the middle of a wheel, black ring round it"""
+    o = [wheels.lathe([(x + .001, r * .60), (x + .0012, r * .92), (x - .001, r), (x - .012, r)], n, (.012, .012, .013), M=0, R=.2, sharp=50)]
+    for k in range(4): a = np.linspace(k, k + 1, max(n // 4, 2) + 1) * np.pi / 2; V = np.r_[[[x + .001, 0, 0]], np.c_[np.full(len(a), x + .001), np.cos(a) * r * .6, np.sin(a) * r * .6]]; F = [[0, i, i + 1] for i in range(1, len(a))]; o.append(part(V, F, np.tile([1., 0, 0], (len(V), 1)), C=C[k % 2], R=.25))
+    return join([strip(q) for q in o])
+def rings(f): return [f(32), f(12)]
