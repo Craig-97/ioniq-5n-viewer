@@ -140,13 +140,15 @@ def furnish(i,a0,a1,V):
 def chair(a,v):
     y=fl(a,v); gbox(a,v,.44,.42,y+.44,.03,'blackp'); gbox(a,v+.21,.44,.03,y+.58,.30,'blackp'); [gbar((a+x,v+z,y),(a+x,v+z,y+(.44 if z<0 else .86)),.022,'c_galv') for x in(-.2,.2) for z in(-.19,.21)]
 def trench():
-    for i in range(4):                                                         # steps from the back doors up to the paddock
-        a0,a1=bay(i); a=a1-1.2; y=fl(a,GW-.3); yt=base(*gp(a,11.3)); k=max(2,int(np.ceil((yt-y)/.2))) 
-        gbox(a,9.75,1.5,.02+.9,y-.3,.28,'steps',top='steps') 
-        for j in range(k): h=(yt-y)*(j+1)/k; gbox(a,9.62+.28*j,1.3,.30,y-.2,h+.2,'steps',top='steps')
-        for s in(-.68,.68): gbar((a+s,9.5,y),(a+s,9.5,y+1.0),.05,'c_white'); gbar((a+s,9.62+.28*k,yt),(a+s,9.62+.28*k,yt+1.0),.05,'c_white'); gbar((a+s,9.5,y+1.0),(a+s,9.62+.28*k,yt+1.0),.05,'c_white')
-    q=[(a,11.35) for a in np.arange(-.5,38.5,2.)]
-    railing([gp(*p) for p in q],1.1,[bay(i)[1]-1.2 for i in range(4)],[p[0] for p in q]); solid('rail behind the garages',1.1,[gp(-.5,11.35),gp(38.5,11.35)])
+    gaps=[]
+    for i in range(4):                                                         # steps in the trench, from the back doors up along the wall to the paddock
+        a=bay(i)[1]-1.2; y=fl(a,GW-.3); yt=base(*gp(a-2.4,10.6)); k=max(2,int(np.ceil((yt-y)/.19)))
+        gbox(a,9.24,1.3,.86,y-.3,.31,'steps',top='steps')
+        for j in range(k): h=(yt-y)*(j+1)/k; gbox(a-.79-.28*j,9.24,.285,.88,y-.2,h+.2,'steps',top='steps')
+        e=a-.65-.28*k; gbox(e-.55,9.24,1.1,.88,y-.2,yt-y+.2,'steps',top='steps'); gaps.append(e-.55)
+        gbar((a-.5,8.93,y+.95),(e,8.93,yt+.95),.05,'c_white'); [gbar((p,8.93,q),(p,8.93,q+.95),.045,'c_white') for p,q in((a-.5,y),(e,yt))]
+    q=[(a,10.12) for a in np.arange(-.5,38.5,1.5)]
+    railing([gp(*p) for p in q],1.1,gaps,[p[0] for p in q]); solid('rail behind the garages',1.1,[gp(-.5,10.12),gp(38.5,10.12)])
 def railing(P,h,gaps=(),key=(),cell='c_white'):
     Y=[base(*p) for p in P]
     for k in range(len(P)): bar([P[k][0],Y[k]-.15,P[k][1]],[P[k][0],Y[k]+h,P[k][1]],.07,cell)
@@ -192,32 +194,42 @@ def laneside():
     onpier(14.24,13.88,1.82,2.18,'lamp_off',.15); onpier(13.82,13.46,1.82,2.18,'lamp_g',.15)
 # ------------------------------------------------------------------ vehicles
 def frame_(x,z,yaw): a=np.array([np.cos(yaw),0,np.sin(yaw)]); b=np.array([-np.sin(yaw),0,np.cos(yaw)]); o=np.array([x,base(x,z),z]); return lambda f,s,y:o+a*f+b*s+np.array([0,y,0]),a,b          # f forwards, s to the right, y up
-def wheels(Q,b,xs,hw_,r,cell='wheel',w=.22):
+def wheels(Q,b,xs,hw_,r,cell='wheel',w=.22,m=12):
     for f in xs:
-        for s in(-1,1): cyl(Q(f,s*(hw_-w),r),b*s,r,w+.015,'rubberb',cell,11,both=False); 
-def loft(Q,S,body,glass='glassd',sill='blackp'):
+        for s in(-1,1): cyl(Q(f,s*(hw_-w),r),b*s,r,w+.015,'rubberb',cell,m,both=False)
+def skin(P,c,s=1):
+    """piece of bodywork: one colour, corners shared with its neighbours so that it shades round"""
+    SP.SM.add(SP.Q); raw(P if s>0 else [P[1],P[0],P[3],P[2]],[(.5,.5)]*4,c)
+def loft(Q,S,body,glass='glassd',sill='blackp',far=False):
     """S: stations from the nose: f, bottom, waist height, half width there, roof height, half width of the roof, side glass from here on, top glass from here on"""
+    R=[(1.-.030,.0),(1.,.16),(1.018,.40),(1.010,.68),(.985,.90),(.945,1.)]; R=[R[0],R[1],R[3],R[5]] if far else R; J=len(R)-1                       # section of the flank: share of the half width, share of the height
     for (f0,b0,h0,w0,r0,t0,sg,tg),(f1,b1,h1,w1,r1,t1,_,_) in zip(S[:-1],S[1:]):
+        p=lambda f,b_,h,w,k:(f,w*R[k][0],b_+(h-b_)*R[k][1])
         for s in(1,-1):
-            def q(P,c): raw(P if s>0 else [P[1],P[0],P[3],P[2]],[(.35,.35),(.65,.35),(.65,.65),(.35,.65)],c)
-            m0,m1=b0+(h0-b0)*.18,b1+(h1-b1)*.18; k0,k1=b0+(h0-b0)*.62,b1+(h1-b1)*.62
-            q([Q(f1,s*w1*.97,b1),Q(f0,s*w0*.97,b0),Q(f0,s*w0,m0),Q(f1,s*w1,m1)],sill); q([Q(f1,s*w1,m1),Q(f0,s*w0,m0),Q(f0,s*w0*1.02,k0),Q(f1,s*w1*1.02,k1)],body); q([Q(f1,s*w1*1.02,k1),Q(f0,s*w0*1.02,k0),Q(f0,s*w0*.97,h0),Q(f1,s*w1*.97,h1)],body)
-            if r0-h0>.02 or r1-h1>.02: q([Q(f1,s*w1*.97,h1),Q(f0,s*w0*.97,h0),Q(f0,s*t0,r0),Q(f1,s*t1,r1)],glass if sg else body)
-            q([Q(f1,s*t1,r1),Q(f0,s*t0,r0),Q(f0,0,r0+.02),Q(f1,0,r1+.02)],glass if tg else body)
+            q=lambda a,b,c,d,cell:skin([Q(a[0],s*a[1],a[2]),Q(b[0],s*b[1],b[2]),Q(c[0],s*c[1],c[2]),Q(d[0],s*d[1],d[2])],cell,s)
+            for k in range(J): q(p(f1,b1,h1,w1,k),p(f0,b0,h0,w0,k),p(f0,b0,h0,w0,k+1),p(f1,b1,h1,w1,k+1),sill if k==0 else body)
+            A,B=p(f0,b0,h0,w0,J),p(f1,b1,h1,w1,J); up=r0-h0>.02 or r1-h1>.02
+            if up: q(B,A,(f0,t0,r0-.05*(r0-h0>.02)),(f1,t1,r1-.05*(r1-h1>.02)),glass if sg else body)
+            e=lambda f,h,r,t,w:[(f,t,r-.05),(f,t*.90,r),(f,0,r+.025)] if r-h>.02 else [(f,t,r),(f,t*.62,r+.022),(f,0,r+.035)]
+            E0,E1=e(f0,h0,r0,t0,w0),e(f1,h1,r1,t1,w1)
+            if not up: E0[0],E1[0]=A,B
+            for k in(0,1): q(E1[k],E0[k],E0[k+1],E1[k+1],glass if tg and k==1 else body)
 RC=np.random.default_rng(77)
 def car(x,z,yaw,van=False):
     if van: return vanm(x,z,yaw)
-    Q,a,b=frame_(x,z,yaw); c=RC.choice(['c_silver','c_white','c_black','c_red','c_blue','c_navy','greyp','whitep','c_charcoal','greyp','bluep']); k=RC.random(); l=4.25+.35*k; hs=1.0 if k<.75 else 1.14; H=lambda f:l/2-f*l/4.3
-    t=lambda f,b_,h,w,r,tw,sg=0,tg=0:(H(f),b_,h,w,h if r is None else r*hs,w*.97 if r is None else tw,sg,tg); hatch=k>.35
-    S=[t(0,.30,.60,.62,None,0),t(.14,.22,.70,.80,None,0),t(.55,.20,.82,.87,None,0),t(1.15,.19,.95,.89,None,0,1,1),t(1.95,.19,.97,.90,1.42,.60,1,0),t(2.6,.19,.98,.90,1.47,.61,1,0),t(3.4,.20,1.0,.89,1.41,.58,1,1),t(3.98 if hatch else 3.8,.24,1.0,.87,None,0),t(4.2,.28,.94,.82,None,0),t(4.3,.34,.86,.70,None,0)]; loft(Q,S,c)
-    f0,f1=H(0),H(4.3); nose=lambda f,w,y0,y1,cell,s:raw([Q(f,w,y0),Q(f,-w,y0),Q(f,-w,y1),Q(f,w,y1)] if s>0 else [Q(f,-w,y0),Q(f,w,y0),Q(f,w,y1),Q(f,-w,y1)],[(.3,.3),(.7,.3),(.7,.7),(.3,.7)],cell)
-    raw([Q(f0,-.62,.30),Q(f0,.62,.30),Q(f0,.62,.60),Q(f0,-.62,.60)],[(.3,.3),(.7,.3),(.7,.7),(.3,.7)],'blackp'); raw([Q(f1,.70,.34),Q(f1,-.70,.34),Q(f1,-.70,.86),Q(f1,.70,.86)],[(.3,.3),(.7,.3),(.7,.7),(.3,.7)],c)
-    raw([Q(f1-.012,.26,.55),Q(f1-.012,-.26,.55),Q(f1-.012,-.26,.66),Q(f1-.012,.26,.66)],[(.3,.3),(.7,.3),(.7,.7),(.3,.7)],'yellowp'); raw([Q(f0+.012,-.26,.38),Q(f0+.012,.26,.38),Q(f0+.012,.26,.49),Q(f0+.012,-.26,.49)],[(.3,.3),(.7,.3),(.7,.7),(.3,.7)],'whitep')
+    Q,a,b=frame_(x,z,yaw); c=RC.choice(['c_silver','c_white','c_black','c_red','c_navy','greyp','whitep','c_charcoal','greyp','c_silver','bluep']); k=RC.random(); l=4.25+.35*k; hs=1.0 if k<.75 else 1.12; H=lambda f:l/2-f*l/4.3
+    t=lambda f,b_,h,w,r,tw,sg=0,tg=0:(H(f),b_,h,w,h if r is None else r*hs,w*.945 if r is None else tw,sg,tg); hatch=k>.35; e=3.98 if hatch else 3.72
+    S=[t(0,.30,.58,.58,None,0),t(.06,.24,.65,.72,None,0),t(.22,.21,.735,.82,None,0),t(.55,.20,.82,.875,None,0),t(.95,.19,.895,.895,None,0),t(1.18,.19,.945,.90,None,0,1,1),t(1.62,.19,.965,.90,1.27,.68,1,1),t(1.95,.19,.975,.90,1.415,.63,1,0),t(2.3,.19,.985,.90,1.465,.615,1,0),t(2.8,.19,.995,.90,1.465,.61,1,0),t(3.3,.20,1.01,.895,1.41,.595,1,1),t((e+3.3)/2,.21,1.02,.89,1.26 if hatch else 1.2,.62,1,1),t(e,.23,1.02,.875,None,0),t(4.12,.26,.985,.845,None,0),t(4.24,.30,.93,.79,None,0),t(4.3,.36,.86,.70,None,0)]; far=np.hypot(x+60,z+45)>95; S=[S[i] for i in(0,2,3,5,7,8,10,12,15)] if far else S; loft(Q,S,c,far=far)
+    f0,f1=H(0),H(4.3); B=lambda f,w0,w1,y0,y1,cell,s:skin([Q(f,w0*s,y0),Q(f,-w0*s,y0),Q(f,-w1*s,y1),Q(f,w1*s,y1)],cell)
+    B(f0,.56,.55,.30,.58,'blackp',1); B(f0+.006,.40,.44,.44,.57,'c_black',1); B(f1,.68,.66,.36,.86,c,-1); B(f1-.01,.60,.62,.36,.48,'blackp',-1); B(f1-.02,.26,.26,.60,.71,'yellowp',-1); B(f0+.014,.26,.26,.36,.47,'whitep',1)
     for s in(-1,1):
-        p=[Q(H(.03),s*.40,.585),Q(H(.16),s*.80,.60),Q(H(.30),s*.83,.745),Q(H(.13),s*.45,.705)]; p=[v+a*.02+[0,.006,0] for v in p]; raw(p if s>0 else [p[1],p[0],p[3],p[2]],[(.3,.3),(.7,.3),(.7,.7),(.3,.7)],'chrome')
-        p=[Q(H(4.21),s*.83,.70),Q(H(4.31),s*.42,.68),Q(H(4.28),s*.42,.84),Q(H(4.17),s*.835,.90)]; p=[v-a*.02 for v in p]; raw(p if s>0 else [p[1],p[0],p[3],p[2]],[(.3,.3),(.7,.3),(.7,.7),(.3,.7)],'redp')
-        bar(Q(H(2.68),s*.885,.97),Q(H(2.72),s*.615,1.45*hs),.07,'blackp'); SP.box(Q(H(1.42),s*.97,.96),(.12,.20,.12),yaw,c)
-    wheels(Q,b,(H(.80),H(3.42)),.90,.32); foot('parked car',1.4,x,z,yaw,l,1.8)
+        p=[Q(H(.02),s*.42,.575),Q(H(.17),s*.80,.60),Q(H(.33),s*.835,.73),Q(H(.13),s*.47,.695)]; skin([v+a*.03+[0,.010,0] for v in p],'chrome',-s)
+        p=[Q(H(4.17),s*.845,.72),Q(H(4.31),s*.44,.70),Q(H(4.28),s*.44,.86),Q(H(4.13),s*.845,.93)]; skin([v-a*.02+b*s*.01 for v in p],'redp',-s)
+        bar(Q(H(2.68),s*.885,.985),Q(H(2.72),s*.63,1.44*hs),.07,'blackp'); SP.box(Q(H(1.46),s*.98,.96),(.12,.20,.13),yaw,c)
+        for f in(.80,3.42): cyl(Q(H(f),s*.60,.34),b*s,.385,.325,'blackp','blackp',7 if far else 14,both=False)
+        if far: continue
+        bar(Q(H(1.42),s*.917,.22),Q(H(2.98),s*.917,.22),.05,'blackp'); [bar(Q(H(f),s*.915,.30),Q(H(f),s*.905,.93),.012,'blackp') for f in(1.36,2.60)]; [SP.box(Q(H(f),s*.915,.79),(.17,.03,.03),yaw,c) for f in(2.42,3.25)]
+    wheels(Q,b,(H(.80),H(3.42)),.925,.32,m=8 if far else 14); foot('parked car',1.4,x,z,yaw,l,1.8)
 def vanm(x,z,yaw):
     Q,a,b=frame_(x,z,yaw); H=lambda f:2.95-f; top=[(0,.98),(.35,1.12),(.95,1.36),(1.55,2.16),(2.0,2.36),(4.,2.38),(5.9,2.36)]; W=lambda y:1.0 if y<=1.36 else 1.0-.12*(y-1.36)
     for (f0,y0),(f1,y1) in zip(top[:-1],top[1:]):
@@ -229,7 +241,7 @@ def vanm(x,z,yaw):
                 if yb0-ya0<.001 and yb1-ya1<.001: continue
                 P=[Q(H(f1),s*n0(f1)*W(ya1),ya1),Q(H(f0),s*n0(f0)*W(ya0),ya0),Q(H(f0),s*n0(f0)*W(yb0),yb0),Q(H(f1),s*n0(f1)*W(yb1),yb1)]; U=[(f1/5.9,ya1/2.4),(f0/5.9,ya0/2.4),(f0/5.9,yb0/2.4),(f1/5.9,yb1/2.4)]; raw(P if s>0 else [P[1],P[0],P[3],P[2]],U if s>0 else [U[1],U[0],U[3],U[2]],'van')
         g='glassd' if abs(f0-.95)<.01 else 'whitep'; raw([Q(H(f0),n0(f0)*W(y0),y0),Q(H(f1),n0(f1)*W(y1),y1),Q(H(f1),-n0(f1)*W(y1),y1),Q(H(f0),-n0(f0)*W(y0),y0)][::-1],[(.3,.3),(.7,.3),(.7,.7),(.3,.7)],g)
-    raw([Q(H(0),-.86,.28),Q(H(0),.86,.28),Q(H(0),.86,.98),Q(H(0),-.86,.98)],[(.07,.12),(.93,.12),(.93,.41),(.07,.41)],'vanfront'); raw([Q(H(5.9),1.,.28),Q(H(5.9),-1.,.28),Q(H(5.9),-.88,2.36),Q(H(5.9),.88,2.36)],[(0,.12),(1,.12),(1,1),(0,1)],'vanrear')
+    raw([Q(H(0),.86,.28),Q(H(0),-.86,.28),Q(H(0),-.86,.98),Q(H(0),.86,.98)],[(.07,.12),(.93,.12),(.93,.41),(.07,.41)],'vanfront'); raw([Q(H(5.9),-1.,.28),Q(H(5.9),1.,.28),Q(H(5.9),.88,2.36),Q(H(5.9),-.88,2.36)],[(0,.12),(1,.12),(1,1),(0,1)],'vanrear')
     for s in(-1,1): SP.box(Q(H(1.25),s*1.13,1.32),(.14,.22,.32),yaw,'blackp')
     wheels(Q,b,(H(.98),H(4.55)),1.0,.35); foot('van',2.3,x,z,yaw,5.9,2.0)
 def truck(x,z,yaw,tent_=None):
@@ -245,7 +257,7 @@ def truck(x,z,yaw,tent_=None):
         P=[Q(g0,s*W,.7),Q(g1+.09,s*W,.7),Q(g1+.02,s*W,2.35),Q(g0,s*W,2.35)]; P=P if s>0 else [P[1],P[0],P[3],P[2]]; raw(P,[(.3,.3),(.7,.3),(.7,.7),(.3,.7)],c); P=[Q(g0,s*W,2.35),Q(7.95,s*W,2.35),Q(7.35,s*W,3.5),Q(g0,s*W,3.55)]; P=P if s>0 else [P[1],P[0],P[3],P[2]]; raw(P,[(.3,.3),(.7,.3),(.7,.7),(.3,.7)],c)
         P=[Q(6.75,s*(W+.01),1.85),Q(7.72,s*(W+.01),1.75),Q(7.62,s*(W+.01),2.75),Q(6.85,s*(W+.01),2.75)]; P=P if s>0 else [P[1],P[0],P[3],P[2]]; raw(P,[(.3,.3),(.7,.3),(.7,.7),(.3,.7)],'glassd')
         cyl(Q(7.25,s*(W-.3),.5),b*s,.5,.31,'rubberb','wheel',14,both=False); cyl(Q(4.4,s*(W-.4),.5),b*s,.5,.40,'rubberb','wheel',14,both=False); SP.box(Q(7.75,s*(W+.17),2.0),(.12,.24,.62),yaw,'blackp'); SP.box(Q(g1+.09,s*.92,.75),(.05,.42,.2),yaw,'chrome')
-    raw([Q(g0,W,.7),Q(g0,-W,.7),Q(g0,-W,3.55),Q(g0,W,3.55)],[(.3,.3),(.7,.3),(.7,.7),(.3,.7)],c); SP.box(Q(5.6,0,.55),(3.2,.9,.4),yaw,'blackp'); foot('transporter',4.,*(Q(-.2,0,0)[[0,2]]),yaw,16.6,2.55)
+    raw([Q(g0,-W,.7),Q(g0,W,.7),Q(g0,W,3.55),Q(g0,-W,3.55)],[(.3,.3),(.7,.3),(.7,.7),(.3,.7)],c); SP.box(Q(5.6,0,.55),(3.2,.9,.4),yaw,'blackp'); foot('transporter',4.,*(Q(-.2,0,0)[[0,2]]),yaw,16.6,2.55)
     if tent_:
         d=5.6; f=(-6.5,3.5); fl_=lambda f_,s_:base(*(Q(f_,s_,0)[[0,2]]))-Q(0,0,0)[1]
         flat([Q(f[0],w+d,2.55),Q(f[1],w+d,2.55),Q(f[1],w,3.5),Q(f[0],w,3.5)],'awning',6,3,2,1); flat([Q(f[1],w+d,2.50),Q(f[0],w+d,2.50),Q(f[0],w,3.45),Q(f[1],w,3.45)],'awning',6,3,2,1)
@@ -282,7 +294,7 @@ def paddock():
             m=max(1,int(np.hypot(*(np.subtract(q_,p)))/2.4)); 
             for j in range(m): a,b=np.array(p)+(np.subtract(q_,p))*j/m,np.array(p)+(np.subtract(q_,p))*(j+1)/m; ya,yb=base(*a)-.06,base(*b)-.06; u=(j%2*.5,j%2*.5+.5); [raw(R_,[(u[0],0),(u[1],0),(u[1],1),(u[0],1)],cell) for R_ in([[a[0],ya,a[1]],[b[0],yb,b[1]],[b[0],yb+h,b[1]],[a[0],ya+h,a[1]]],[[b[0],yb,b[1]],[a[0],ya,a[1]],[a[0],ya+h,a[1]],[b[0],yb+h,b[1]]])]; bar([a[0],ya+h,a[1]],[b[0],yb+h,b[1]],.08,'c_white' if cell=='bluewall' else 'wood2')
         solid(name,h,P)
-    lp=lambda s,l:tuple(at(s%L,l)); boards([lp(1912,40.),lp(1912,24.),lp(1936,23.),lp(1957,23.)],1.15,'bluewall',4.8,'yard wall'); boards([lp(1957,29.),lp(1957,40.),lp(1930,40.)],1.8,'timber',4.8,'yard fence')
+    lp=lambda s,l:tuple(at(s%L,l)); boards([lp(1912,40.),lp(1912,24.),lp(1936,23.),lp(1957,23.)],1.15,'bluewall',4.8,'yard wall'); boards([lp(1957,29.),lp(1957,39.6),lp(1950,39.6)],1.8,'timber',4.8,'yard fence')
     for s,l,k in((1917,31.,0),(1920.2,31.,1),(1923.4,31.3,0),(1929.8,31.,1),(1946.,34.5,0),(1949.3,34.4,0)): p=at(s,l); car(p[0],p[1],yawt(s)+np.pi/2+(np.pi if k else 0),van=bool(k and s<1925))
     p=at(2005.,41.); container(p[0],p[1],YAWG); p=at(2005.2,44.); container(p[0],p[1],YAWG+.02,'gwall')
     for s,l in((1908.,43.),(1962.,28.),(1995.,31.4),(2036.,45.),(1960.,62.),(2010.,62.),(1890.,62.),(1935.,86.),(1985.,86.)): p=at(s,l); lampost(p[0],p[1],yawt(s)-np.pi/2)

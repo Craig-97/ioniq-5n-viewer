@@ -45,12 +45,13 @@ What was built, what it rests on, and how to make it again. Pictures were only l
 
 - `circuit_road.jpg` is 3072 px wide: eight columns of 256 px for the lap, two of 512 px for the pit lane. `circuit_atlas.jpg` and `gl_atlasn.jpg` are 2048 x 4096: the old page above, the new one below. The loader needs no change.
 - The pit lane is part of the `road` meshes. Its `track` values: second one above 4000, fourth one the paint (0 asphalt, 4 light, 8 yellow, from 10 blue and white). `ground.js` takes anything above 9.5 for a kerb: where the second value is above 4000 it is flat paint.
+- `props` meshes have chunks 0 to 3 for the lap as before, 10 for the garages, 11 for the paddock.
 - Lamps in the garages are small, so `gi.py` adds their light directly (`lamps()`), and stores it with the rest.
 
 ## Making it again
 
     KH=<work folder>/ SITE=<repository>/game JOBS=2 sh game/src/knockhill/build.sh agtmi
 
-`KH` is a copy of `work/knockhill` and must end in a slash. The smoothed height of the lane is `data/pit_surface.npz`. To make it from the survey again, put `pit_points.npy` (58 MB, not kept here; `data/pit_points.py` cuts it out of tile NT0694) into `KH` and delete `KH/pit_surface.npz`. After `m` always run `i`. About six minutes.
+`KH` is a copy of `work/knockhill` and must end in a slash. The smoothed height of the lane is `data/pit_surface.npz`. To make it from the survey again, put `pit_points.npy` (58 MB, not kept here; `data/pit_points.py` cuts it out of tile NT0694) into `KH` and delete `KH/pit_surface.npz`. After `m` always run `i`. About six minutes with the machine to itself.
 
 Checks: `views.py OUT.jpg '<views>'` and `shots.cjs` draw views of `test.html` with the site's own loader; `cracks.cjs` looks for holes. `pit_check.py` counts holes, overlaps and steps in the surface.

@@ -37,7 +37,7 @@ def page():
         h,w=a.shape[:2]; y=((np.arange(h)+.5)/h)[:,None]; g=cub(h,w,6,max(6,w//60),2); st=np.clip(cub(h,w,2,w//8),0,2); f=1-amt*np.clip(.35+.4*g,0,1)-amt*.5*st*(1-.5*y); m=np.clip((y-.80+.05*g)*4,0,1)*foot; return a*f[...,None]*(1-m[...,None])+np.array([.36,.32,.26])*m[...,None]*.8
     # ---- fascia: dark anthracite boards 9.25 x 2.45 m, joints every 2.3 m, lettering as in the August 2026 still
     def fascia(n):
-        h,w=size(n); im=Image.new('RGB',(w,h),(43,49,53)); d=ImageDraw.Draw(im)
+        h,w=[3*v for v in size(n)]; im=Image.new('RGB',(w,h),(43,49,53)); d=ImageDraw.Draw(im)
         if n=='fas_bc':
             cx,cy,R=w*.135,h*.50,h*.30
             for r,c in((1.,(232,234,235)),(.74,(43,49,53)),(.52,(232,234,235)),(.26,(43,49,53))): d.ellipse((cx-R*r,cy-R*r,cx+R*r,cy+R*r),fill=c)
@@ -47,7 +47,7 @@ def page():
             for i in range(9): x=w*(.05+.034*i); d.polygon([(x,h*.34),(x+w*.013,h*.34),(x+w*.028,h*.50),(x+w*.013,h*.66),(x,h*.66),(x+w*.015,h*.50)],fill=(112,178,52))
             for i in range(9): x=w*(.95-.034*i); d.polygon([(x,h*.34),(x-w*.013,h*.34),(x-w*.028,h*.50),(x-w*.013,h*.66),(x,h*.66),(x-w*.015,h*.50)],fill=(112,178,52))
             badge(im,(w*.5,h*.5),h*.72)
-        a=np.asarray(im,'f4')/255.; X=np.arange(w)[None]; hh=np.zeros((h,w),'f4')+cub(h,w,2,9)*2.2
+        h,w=size(n); a=np.asarray(im.resize((w,h),Image.LANCZOS),'f4')/255.; X=np.arange(w)[None]; hh=np.zeros((h,w),'f4')+cub(h,w,2,9)*2.2
         for q in range(1,4): e=np.abs(X-w*q/4); a[:,int(w*q/4)-1:int(w*q/4)+1]*=.55; hh=hh-3*(e<2)
         for x in np.linspace(12,w-12,17): [cv2.circle(a,(int(x),int(y)),3,(.33,.35,.36),-1,cv2.LINE_AA) for y in(9,h-9)]
         put(n,grime(a,.13,.06),hh,.10,.50)
@@ -64,16 +64,16 @@ def page():
     # ---- roller shutter: 4.6 x 2.3 m, curved slats of 75 mm, dented and dusty galvanised steel
     h,w=size('shutter'); y=np.arange(h)[:,None]; p=h/30.; t=(y%p)/p; c=np.sin(np.pi*t)**.6; a=np.array([.60,.62,.63])*(.72+.30*c)[...,None]*np.ones((h,w,1)); a[(t<.10)[:,0]]*=.55; a*=(1+.05*cub(h,w,30,5)+.04*cub(h,w,5,7,3))[...,None]; put('shutter',grime(a,.16,.10),c*3.2+cub(h,w,3,8)*1.5,.55,.42)
     # ---- oriented strand board, 2 sheets of 2.44 x 1.22 m side by side in height: flakes in all directions, joints, screws
-    h,w=size('osb'); r=rng(); a=np.full((h,w,3),(.66,.50,.30),'f4'); hh=np.zeros((h,w),'f4')
-    for i in range(9000):
-        x,yy=r.uniform(-20,w+20),r.uniform(-20,h+20); an=r.normal(0,.9); l=r.uniform(8,26); wd=r.uniform(2,6); c=np.array([.70,.53,.31])*r.uniform(.72,1.22)*np.array([1,r.uniform(.94,1.04),r.uniform(.82,1.1)]); u=np.array([np.cos(an),np.sin(an)]); v=np.array([-u[1],u[0]]); q=np.array([[x,yy]])+np.array([u*l+v*wd,u*l-v*wd*.6,-u*l-v*wd,-u*l+v*wd*.7])*.5; q=np.round(q*8).astype(np.int32); cv2.fillPoly(a,[q],c.tolist(),cv2.LINE_AA,3); cv2.fillPoly(hh,[q],float(r.uniform(0,2)),cv2.LINE_AA,3)
+    h,w=size('osb'); r=rng(); a=np.full((h,w,3),(.60,.47,.31),'f4'); hh=np.zeros((h,w),'f4')
+    for i in range(24000):
+        x,yy=r.uniform(-20,w+20),r.uniform(-20,h+20); an=r.normal(0,.9); l=r.uniform(6,16); wd=r.uniform(1.6,4); c=np.array([.60,.47,.31])*r.uniform(.80,1.16)*np.array([1,r.uniform(.94,1.04),r.uniform(.82,1.1)]); u=np.array([np.cos(an),np.sin(an)]); v=np.array([-u[1],u[0]]); q=np.array([[x,yy]])+np.array([u*l+v*wd,u*l-v*wd*.6,-u*l-v*wd,-u*l+v*wd*.7])*.5; q=np.round(q*8).astype(np.int32); cv2.fillPoly(a,[q],c.tolist(),cv2.LINE_AA,3); cv2.fillPoly(hh,[q],float(r.uniform(0,2)),cv2.LINE_AA,3)
     a[h//2-1:h//2+1]*=.35; a[:,w-2:]*=.35; a[:,:1]*=.35
     for x in np.linspace(14,w-14,9): [cv2.circle(a,(int(x),int(v)),2,(.25,.24,.22),-1,cv2.LINE_AA) for v in(10,h*.25,h*.5-9,h*.5+9,h*.75,h-10)]
-    put('osb',grime(a*.92,.18,.22),hh,.35,.16)
+    put('osb',grime(a*1.12,.18,.22),hh,.35,.16)
     # ---- inside of the cladding and the roof: grey-green trapezoid sheet, seen in shade
     def ribs(n,col,pitch,amp,gl=.35,g=(.12,.2),flat=.55):
         h,w=size(n); x=np.arange(w)[None]; t=(x%pitch)/pitch; c=np.clip(np.minimum(t,1-t)/(.5-flat/2)*1.6,0,1)*np.ones((h,1)); a=np.array(col)*(.86+.14*c+.02*cub(h,w,8,20))[...,None]; e=np.minimum(np.abs(t-.06),np.abs(t-.94))<.03; a=np.where(np.broadcast_to(e,(h,w))[...,None],a*.72,a); put(n,grime(a,*g),c*amp,.5,gl)
-    ribs('ribin',(.42,.46,.44),32,5.); ribs('soffit',(.47,.50,.50),40,5.,g=(.10,0)); ribs('galvrib',(.62,.65,.66),21,4.,.45,(.14,.2)); ribs('rooftin',(.70,.72,.72),30,5.,.5,(.16,0)); ribs('gwall',(.27,.40,.31),24,4.,.45,(.12,.25))
+    ribs('ribin',(.60,.64,.62),32,5.); ribs('soffit',(.62,.65,.65),40,5.,g=(.10,0)); ribs('galvrib',(.62,.65,.66),21,4.,.45,(.14,.2)); ribs('rooftin',(.70,.72,.72),30,5.,.5,(.16,0)); ribs('gwall',(.27,.40,.31),24,4.,.45,(.12,.25))
     # ---- the pit side of the wall: blue painted boards with posts, scuffed; 4.8 x 1.05 m
     h,w=size('bluewall'); a=np.full((h,w,3),(.075,.27,.55),'f4')*(1+.05*cub(h,w,4,14,3))[...,None]; r=rng(); hh=np.zeros((h,w),'f4')
     for q in range(4): x=int(w*q/4); a[:,x:x+3]*=.35; hh[:,x:x+3]-=3
@@ -132,7 +132,7 @@ def page():
     sign('sixty',(206,208,208),six); sign('pitlim',(250,250,248),lambda im,d,w,h:(d.rectangle((4,4,w-5,h-5),outline=(16,16,18),width=5),txt(im,(w/2,h*.30),'PIT LANE','x',38,(16,16,18),'mm'),txt(im,(w/2,h*.66),'60 km/h MAX','x',34,(204,18,26),'mm')))
     sign('pitexit',(16,16,18),lambda im,d,w,h:(txt(im,(w/2,h*.33),'PIT EXIT','x',44,(250,205,20),'mm'),txt(im,(w/2,h*.72),'STOP ON RED','x',28,(250,250,250),'mm')))
     for i in range(1,7): sign(f'num{i}',(250,250,248),lambda im,d,w,h:(d.rectangle((2,2,w-3,h-3),outline=(16,16,18),width=3),txt(im,(w/2,h/2),str(i),'x',46,(16,16,18),'mm')))
-    for n,c in(('lamp_g',(60,255,170)),('lamp_r',(255,60,40)),('lamp_off',(46,22,20))):
+    for n,c in(('lamp_g',(10,255,110)),('lamp_r',(255,60,40)),('lamp_off',(46,22,20))):
         h,w=size(n); y,x=np.mgrid[0:h,0:w]; q=np.hypot(x-w/2+.5,y-h/2+.5)/(w/2); a=np.where((q<.86)[...,None],np.array(c)/255.*(1.05-.35*q*q)[...,None]+(.25*np.exp(-(q/.45)**2))[...,None]*(n!='lamp_off'),.03); put(n,a,None,0,.8)
     h,w=size('tube'); a=np.ones((h,w,3),'f4')*(.98,.99,1.); put('tube',a,None,0,.3); h,w=size('skyin'); a=np.ones((h,w,3),'f4')*(.86,.90,.88)*(1+.05*cub(h,w,4,20))[...,None]; put('skyin',np.minimum(a,1),None,0,.3)
     sign('jclark2',(22,23,26),lambda im,d,w,h:(d.rounded_rectangle((26,30,96,98),8,outline=(245,245,245),width=9),txt(im,(118,46),'John Clark','sb',44,(245,245,245)),txt(im,(118,88),'Motor Group','sb',44,(245,245,245))))
@@ -146,7 +146,7 @@ def page():
     # ---- what a parked hatchback shows above and below its waist: painted white here, the mesh takes its colour from plain cells
     h,w=size('carside'); im=Image.new('RGB',(w,h),(60,62,66)); put('carside',np.asarray(im),None,0,.8); put('carfront',np.zeros((*size('carfront'),3))+.2,None,0,.8); put('carrear',np.zeros((*size('carrear'),3))+.2,None,0,.8)
     # ---- race transporter 13.6 x 3.4 m: white box, blue sweep, lockers below
-    h,w=size('trailer'); im=Image.new('RGB',(w,h),(236,238,239)); d=ImageDraw.Draw(im); d.polygon([(0,h*.62),(w*.45,h*.30),(w,h*.12),(w,h*.34),(w*.48,h*.52),(0,h*.80)],fill=(24,84,170)); d.polygon([(0,h*.82),(w*.5,h*.55),(w,h*.38),(w,h*.42),(w*.5,h*.60),(0,h*.86)],fill=(208,30,36)); [d.line((w*i/8,0,w*i/8,h*.80),fill=(198,200,202),width=2) for i in range(1,8)]; d.rectangle((0,h*.80,w,h),fill=(46,48,52)); [d.rounded_rectangle((w*(.03+.115*i),h*.825,w*(.03+.115*i)+w*.105,h*.975),4,fill=(176,179,182),outline=(70,72,75)) for i in range(5)]; d.rounded_rectangle((w*.80,h*.10,w*.865,h*.80),6,outline=(120,122,125),width=3); d.rectangle((w*.812,h*.18,w*.853,h*.36),fill=(30,36,42)); put('trailer',grime(np.asarray(im,'f4')/255,.05,.10),None,0,.75)
+    h,w=[3*v for v in size('trailer')]; im=Image.new('RGB',(w,h),(236,238,239)); d=ImageDraw.Draw(im); d.polygon([(0,h*.62),(w*.45,h*.30),(w,h*.12),(w,h*.34),(w*.48,h*.52),(0,h*.80)],fill=(24,84,170)); d.polygon([(0,h*.82),(w*.5,h*.55),(w,h*.38),(w,h*.42),(w*.5,h*.60),(0,h*.86)],fill=(208,30,36)); [d.line((w*i/8,0,w*i/8,h*.80),fill=(198,200,202),width=6) for i in range(1,8)]; d.rectangle((0,h*.80,w,h),fill=(46,48,52)); [d.rounded_rectangle((w*(.03+.115*i),h*.825,w*(.03+.115*i)+w*.105,h*.975),12,fill=(176,179,182),outline=(70,72,75),width=3) for i in range(5)]; d.rounded_rectangle((w*.80,h*.10,w*.865,h*.80),18,outline=(120,122,125),width=8); d.rectangle((w*.812,h*.18,w*.853,h*.36),fill=(30,36,42)); put('trailer',grime(np.asarray(im,'f4')/255,.05,.10),None,0,.75)
     h,w=size('trailerrear'); im=Image.new('RGB',(w,h),(230,232,233)); d=ImageDraw.Draw(im); d.rectangle((6,6,w-7,h*.82),outline=(120,122,125),width=5); d.line((w/2,8,w/2,h*.82),fill=(120,122,125),width=4); d.rectangle((0,h*.86,w,h),fill=(40,42,45)); [d.rectangle((x,h*.885,x+34,h*.945),fill=(190,24,24)) for x in(8,w-43)]; put('trailerrear',grime(np.asarray(im,'f4')/255,.06,.1),None,0,.7)
     h,w=size('awning'); a=np.full((h,w,3),(.80,.81,.81),'f4')*(1+.05*cub(h,w,3,12,2))[...,None]; a[:,::w//4]*=.75; put('awning',grime(a,.08,.15),cub(h,w,3,14)*5,.25,.25)
     h,w=size('marquee'); a=np.full((h,w,3),(.90,.91,.91),'f4')*(1+.03*cub(h,w,2,18,2))[...,None]
