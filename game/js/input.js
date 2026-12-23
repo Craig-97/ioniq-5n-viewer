@@ -1,9 +1,9 @@
 // Keyboard, mouse, controller and steering wheel, all turned into the same few numbers for the car.
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
-export const KEYS = {left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], throttle: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'], handbrake: ['Space'], boost: ['ShiftLeft', 'ShiftRight', 'KeyN'], up: ['KeyE'], down: ['KeyQ'], camera: ['KeyC'], back: ['KeyB'], reset: ['KeyR'], pause: ['Escape', 'KeyP'], map: ['KeyM'], hud: ['KeyH'], ghost: ['KeyG'], mute: ['KeyU'], light: ['KeyL']};
+export const KEYS = {left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], throttle: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'], handbrake: ['Space'], boost: ['ShiftLeft', 'ShiftRight', 'KeyN'], up: ['KeyE'], down: ['KeyQ'], camera: ['KeyC'], back: ['KeyB'], reset: ['KeyR'], pause: ['Escape', 'KeyP'], map: ['KeyM'], hud: ['KeyH'], ghost: ['KeyG'], mute: ['KeyU'], eshift: ['KeyX'], sound: ['KeyZ'], esc: ['KeyO']};
 const BY = {}; for (const k in KEYS) for (const c of KEYS[k]) BY[c] = k;
 // standard layout of a controller
-const PAD = {handbrake: 0, boost: 2, back: 1, camera: 3, down: 4, up: 5, pause: 9, reset: 8, map: 13, hud: 12};
+const PAD = {handbrake: 0, boost: 2, back: 1, camera: 3, down: 4, up: 5, pause: 9, reset: 8, esc: 13, hud: 12, eshift: 14, sound: 15};
 export class Input {
   constructor(el, set) {
     this.el = el; this.set = set; this.down = {}; this.tapped = {}; this.steer = 0; this.thr = 0; this.brk = 0; this.device = 'keyboard'; this.mouse = {x: 0, l: false, r: false, dx: 0, dy: 0, drag: false}; this.look = {x: 0, y: 0}; this.padWas = []; this.on = false; this.tap = () => 0; this.menu = () => 0; this.repeat = 0; this.rumbleT = 0;
