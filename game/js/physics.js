@@ -12,7 +12,7 @@ const TAB = new Float32Array(1025); for (let i = 0; i <= 1024; i++) TAB[i] = raw
 // IONIQ 5 N. From Hyundai's data sheet (12/2023): length, width, wheelbase, tracks, power, torque of each motor, top speed, tyre size. Mass: 2,230 kg kerb weight and the driver.
 // Estimated: height of the centre of gravity, springs, dampers, bars, inertia, reduction ratio (that of the standard car). Grip, drag and losses are set so that measured tests and the owner's lap come out (see test/robot.mjs).
 export const IONIQ = {
-  id: 'ioniq', name: 'Hyundai IONIQ 5 N', mass: 2315, h: .53, wheelbase: 3.0, front: .495, trackF: 1.667, trackR: 1.672, radius: .356, length: 4.715, width: 1.94, height: 1.585,
+  id: 'ioniq', name: 'Hyundai IONIQ 5 N', mass: 2315, h: .53, wheelbase: 3.0, front: .495, trackF: 1.667, trackR: 1.672, radius: .3615, length: 4.715, width: 1.94, height: 1.585,
   inertia: [4050, 4750, 820],                  // about x (pitch), y (yaw), z (roll), kg m2
   unsprung: 58, spring: [62e3, 66e3], bump: [4200, 4500], rebound: [6200, 6600], bar: [44e3, 34e3], travel: [.085, .095], tyreRate: 330e3, tyreDamp: 900, antiRoll: [.10, .13], antiPitch: .22,
   mu: 1.26, muX: 1.24, load: 5700, sens: .11, peakA: .118, peakK: .092, relaxY: .42, relaxX: .20, wheelInertia: 2.3, trail: .034,
@@ -27,7 +27,7 @@ export function carFrom(c) {
     inertia: [m * (.205 * c.length * .92) ** 2 * 1.9, m * (.29 * c.length) ** 2, m * (.33 * c.width) ** 2 * .9], unsprung: 42, spring: [40e3, 40e3].map((x, i) => x * k * 1.55 * (i ? 2 * (1 - c.frontWeight) : 2 * c.frontWeight)), bump: [3100 * Math.sqrt(k) * 1.2, 3100 * Math.sqrt(k) * 1.2], rebound: [4700 * Math.sqrt(k) * 1.2, 4700 * Math.sqrt(k) * 1.2], bar: [30e3 * k * (c.drive === 'fwd' ? .7 : 1.1), 30e3 * k * (c.drive === 'fwd' ? 1.4 : .7)], tyreRate: 280e3, tyreDamp: 700,
     mu: c.mu || 1.36, muX: (c.mu || 1.36) * .96, load: m * G / 4, wheelInertia: 1.3, steerRatio: 13,
     drive: {kind: 'ice', layout: c.drive, eff: .87, power: c.powerKW * 1e3, torque: c.torqueNm, gears: c.gears, final: c.finalDrive, redline: c.redline, idle: c.idle || 800, split: c.drive === 'awd' ? .4 : c.drive === 'fwd' ? 1 : 0, lsd: 1100, inertia: .16, shift: c.shift || .09},
-    brake: {torque: 13800 * k * r / .356, bias: engineRear ? .57 : .65, regen: 0}, cdA: c.cdA || .68, clA: c.clA || [.02, .06], top: (c.topSpeedMph || 155) / 2.237};
+    brake: {torque: 13800 * k * r / .3615, bias: engineRear ? .57 : .65, regen: 0}, cdA: c.cdA || .68, clA: c.clA || [.02, .06], top: (c.topSpeedMph || 155) / 2.237};
 }
 export const ASSISTS = {
   easy: {abs: 1, tc: 2, esc: 2, steer: 1, brake: 1, line: 1}, normal: {abs: 1, tc: 1, esc: 1, steer: 1, brake: 0, line: 1}, real: {abs: 1, tc: 1, esc: 1, steer: 0, brake: 0, line: 0}, off: {abs: 0, tc: 0, esc: 0, steer: 0, brake: 0, line: 0},
