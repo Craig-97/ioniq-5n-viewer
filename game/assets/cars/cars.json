@@ -1,0 +1,70 @@
+[
+ {
+  "id": "ioniq5n",
+  "name": "Hyundai IONIQ 5 N",
+  "year": 2024,
+  "length": 4.715,
+  "width": 1.94,
+  "height": 1.585,
+  "wheelbase": 3.0,
+  "trackF": 1.64,
+  "trackR": 1.64,
+  "radiusF": 0.344,
+  "radiusR": 0.344,
+  "mass": 2235,
+  "powerKW": 448,
+  "boostKW": 478,
+  "torqueNm": 740,
+  "drive": "awd",
+  "frontWeight": 0.49,
+  "cdA": 0.88,
+  "cdANote": "estimated; the value the lap in the viewer was fitted with",
+  "topSpeedMph": 162,
+  "zeroTo60": 3.3,
+  "redline": 21000,
+  "idle": 0,
+  "cylinders": 0,
+  "layout": "electric, two motors",
+  "gears": [
+   1.0
+  ],
+  "finalDrive": 10.65,
+  "colours": [
+   {
+    "name": "Ecotronic Gray Pearl",
+    "hex": "#5e686f",
+    "metallic": true
+   },
+   {
+    "name": "Performance Blue Matte",
+    "hex": "#8fb4cf",
+    "metallic": false
+   },
+   {
+    "name": "Atlas White",
+    "hex": "#e9eaea",
+    "metallic": false
+   },
+   {
+    "name": "Abyss Black Pearl",
+    "hex": "#0d0f12",
+    "metallic": true
+   },
+   {
+    "name": "Cyber Gray Metallic",
+    "hex": "#8b9093",
+    "metallic": true
+   },
+   {
+    "name": "Soultronic Orange Pearl",
+    "hex": "#c8491f",
+    "metallic": true
+   }
+  ],
+  "sources": [
+   "web/src/car/REPORT.md (photographs and data sheet)",
+   "https://www.hyundai.news/eu/articles/press-releases/hyundai-ioniq-5-n.html"
+  ],
+  "notes": "frontWeight, redline and finalDrive estimated or from memory of the press sheet"
+ }
+]
