@@ -19,7 +19,7 @@ def main():
         if m in GL: glass.append(part(V - [0, GR, ZM], F, a['NORMAL'], C=(.004, .008, .006), A=GL[m], R=.02)); continue
         col, p, me, r, l = B[m]; q = part(V - ([.82, .079, 1.633] if nd == 'wheel_fl_mesh' else [0, GR, ZM]), F, a['NORMAL'], C=np.outer(c[:, 1], col) if m != 'x_paint' else col, P=p, M=me, R=r, L=l); q['A'] = c[:, 0]; q['m'] = m; (wheel if nd == 'wheel_fl_mesh' else body).append(q)
     # what cannot be seen from outside goes first
-    b = join(body); g = join(glass); s = seen(b['V'], b['F'], 160, .005, share=.02) | (b['L'] > 0)[b['F'][:, 0]]; print('seen', s.sum(), 'of', len(s)); b = take(b, s)
+    b = join(body); g = join(glass); s = seen(b['V'], b['F'], 160, .005, share=.02) | (b['L'] > 0)[b['F'][:, 0]]; g0 = b['P'][b['F'][:, 0]] > .5; s &= ~g0 | seen(b['V'], b['F'], 160, .005, share=.12); print('seen', s.sum(), 'of', len(s)); b = take(b, s)
     cab = cabin.make(hip=(.62, -.17), x=.38, wheel=(.985, .37), dash_=(1.02, .47), half=.70, rear=(.62, -1.06), trim=None, helmet=(.85, .85, .85))
     occ = trimesh.Trimesh(*(lambda j: (j['V'], j['F']))(join([b, g, cab])), process=False); bake(cab, occ, 64)
     # a dark tub under the glass, so that nothing shows through to the road
@@ -28,6 +28,7 @@ def main():
     disc = wheels.disc(.200, .03, -.02); lampy = lambda q: (q['L'] > 0) | (q['P'] > .5)
     def thin(b, n, wn, far):
         o = []
+        if far: b = take(b, seen(b['V'], b['F'], 90, .008, share=.12) | ((b['L'] > 0) | (b['P'] > .5))[b['F'][:, 0]])
         for i, g in enumerate((lambda q: q['P'] > .5, lambda q: q['L'] > 0, lambda q: q['C'].max(1) > .4 + 9 * (q['M'] > .5), lambda q: q['M'] > .5, lambda q: q['M'] < 9)):
             x, b = groups(b, g(b)); x = weld(x, (.001, .0025 if far else .0015, .001, .0002, .0002)[i], (.85, .5, .5, .3, .3)[i])
             if far: x = drop_small(x, (.12, .02, .10, .10, .12)[i])
@@ -41,8 +42,8 @@ def main():
             if np.ptp(g[:, 0]) < .05: continue
             (x0, y0, _), (x1, y1, _) = np.percentile(g, 2, 0), np.percentile(g, 98, 0); z0, z1 = [g[np.abs(g[:, 0] - x) < .03][:, 2].min() - .006 for x in (x0, x1)]; o.append(part([[x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]], [[0, 2, 1], [0, 3, 2]], C=(.3, .01, .006), R=.35, L=.4))
         return join(o + [mirror(x) for x in o])
-    for k, (nb, wn, nc, nw, ng, ty) in enumerate((((12000, 2000, 700, 2000, 8000), (.03, .002, .003, .002, .003), 4300, 5200, 700, tyre0), ((2900, 420, 220, 300, 1300), (.02, .001, .001, .001, .002), 900, 520, 220, tyre1))):
-        q = backs(thin(b, nb, wn, k), off=.006, n_max=(700, 200)[k]); c = simplify(cab, nc, wn=.01, wc=.02); w = simplify(weld(wb, (.0002, .001)[k], (.85, .3)[k]), nw, wn=.002, wc=.004, err=.03); w = sloppy(wb, nw) if len(w['F']) > nw * 1.5 else w; print('wheel', len(w['F']))
+    for k, (nb, wn, nc, nw, ng, ty) in enumerate((((13500, 2000, 700, 2000, 7500), (.04, .002, .003, .002, .003), 4300, 5200, 700, tyre0), ((5000, 420, 220, 300, 1300), (.02, .001, .001, .001, .002), 900, 520, 220, tyre1))):
+        q = compare(b, backs(compare(b, thin(b, nb, wn, k)), off=.012, n_max=(700, 200)[k])); c = simplify(cab, nc, wn=.01, wc=.02); w = simplify(weld(wb, (.0002, .001)[k], (.85, .3)[k]), nw, wn=.002, wc=.004, err=.03); w = sloppy(wb, nw) if len(w['F']) > nw * 1.5 else w; print('wheel', len(w['F']))
         out[f'body{k}'] = join([q, c] + ([tail_quads(b)] if k else [])); out[f'glass{k}'] = simplify(g, ng, wn=.02, wc=.02, wa=.05); out[f'wheel{k}_l'] = join([w, ty, disc] if k == 0 else [w, ty])
     print(glb.write(OUT, out), os.path.getsize(OUT) // 1024, 'kB')
 if __name__ == '__main__': main()

@@ -121,8 +121,18 @@ def backs(p, off=.004, n=90, res=.008, col=(.018, .018, .019), low=-.05, above=.
         h = ri.intersects_first(c + G[:, :1] * a + G[:, 1:] * b + d * R * 1.5, np.repeat(-d[None], len(G), 0)); h = np.unique(h[h >= 0]); hit[h[g[h] @ d < 0]] = True
     hit &= V[F].mean(1)[:, 1] > above
     if not hit.any(): return p
-    r = weld(take(p, hit), .01); r = simplify(r, n_max, wn=.0005, wc=0., err=.03); r['V'] = r['V'] - r['N'] * off; r['N'] = -r['N']; r['F'] = r['F'][:, ::-1]; r['C'][:] = col; r['P'][:] = 0; r['M'][:] = 0; r['R'][:] = .8; r['L'][:] = 0; r['A'] = np.minimum(r['A'], .5); return join([p, r])
+    r = weld(take(p, hit), .01); r = simplify(r, n_max, wn=.0005, wc=0., err=.012); r['V'] = r['V'] - r['N'] * off; r['N'] = -r['N']; r['F'] = r['F'][:, ::-1]; r['C'][:] = col; r['P'][:] = 0; r['M'][:] = 0; r['R'][:] = .8; r['L'][:] = 0; r['A'] = np.minimum(r['A'], .5); return join([p, r])
 
 def groups(p, sel):
     """split a part by a yes/no per corner"""
     m = sel[p['F'][:, 0]]; return take(p, m), take(p, ~m)
+
+def compare(p, q, n=110, res=.008, low=-.1, repair=True):
+    """look at the thinned part q and the original p along the same rays: normal error in degrees on paint, and faces of q that show where p shows something else (dropped when repair)"""
+    A, B = [RI(trimesh.Trimesh(x['V'], x['F'], process=False)) for x in (p, q)]; bad = np.zeros(len(q['F'])); al = np.zeros(len(q['F'])); err = []; V = p['V']; c = (V.max(0) + V.min(0)) / 2; R = np.linalg.norm(np.ptp(V, 0)) / 2; rng = np.random.default_rng(9)
+    def at(x, k, P, key): f = x['F'][k]; a, b, c_ = [x['V'][f[:, i]] for i in range(3)]; m = np.cross(b - a, c_ - a); d = np.maximum((m * m).sum(1), 1e-20); u = (np.cross(c_ - b, P - b) * m).sum(1) / d; v = (np.cross(a - c_, P - c_) * m).sum(1) / d; w = np.stack([u, v, 1 - u - v], 1); return np.einsum('ij,ijk->ik', w, x[key][f])
+    for d in fib(n, low, 1.):
+        a = nz(np.cross(d, [0, 1, 0])); b = np.cross(d, a); g = (V - c) @ np.stack([a, b], 1); lo, hi = g.min(0), g.max(0); G = np.stack(np.meshgrid(np.arange(lo[0], hi[0], res), np.arange(lo[1], hi[1], res)), -1).reshape(-1, 2) + rng.random(2) * res; o = c + G[:, :1] * a + G[:, 1:] * b + d * R * 1.5; D = np.repeat(-d[None], len(o), 0)
+        la, ra, ka = A.intersects_location(o, D, multiple_hits=False); lb, rb, kb = B.intersects_location(o, D, multiple_hits=False); r, i, j = np.intersect1d(ra, rb, return_indices=True); la, ka, lb, kb = la[i], ka[i], lb[j], kb[j]; pa, pb = p['P'][p['F'][ka, 0]] > .5, q['P'][q['F'][kb, 0]] > .5; np.add.at(al, kb, 1); np.add.at(bad, kb[pa & ~pb], 1)
+        m = pa & pb & (np.linalg.norm(la - lb, axis=1) < .02); err.append(np.degrees(np.arccos(np.clip((nz(at(p, ka[m], la[m], 'N')) * nz(at(q, kb[m], lb[m], 'N'))).sum(1), -1, 1))))
+    e = np.concatenate(err); drop = (bad > np.where(q['L'][q['F'][:, 0]] > 0, .5, .12) * al) & (bad > 2); print('paint normals off by', np.percentile(e, [50, 90, 97]).round(1), 'deg; stray faces', drop.sum()); return take(q, ~drop) if repair else q
