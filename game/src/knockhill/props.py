@@ -2,7 +2,7 @@
 from mesh import *
 import mesh
 class Soup:
-    def __init__(s): s.P=[];s.U=[];s.N=[];s.AO=[];s.Q=0;s.SM=set()
+    def __init__(s): s.P=[];s.U=[];s.N=[];s.AO=[];s.Q=0;s.SM=set();s.CAR=set()
     def quad(s,p,cell,u=(0,1),v=(0,1),ao=(1,1),n=None):
         """p: bottom-left, bottom-right, top-right, top-left as seen from the front; v 0 bottom .. 1 top of the cell"""
         p=np.asarray(p,float); x0,y0,x1,y1=UVA[cell]; e=.75; X=lambda t:(x0+e+(x1-x0-2*e)*t)/1024; Y=lambda t:(y1-e-(y1-y0-2*e)*t)/UVA['_h'][3]; n_=np.cross(p[1]-p[0],p[3]-p[0]) if n is None else np.asarray(n,float); n_=n_/(np.linalg.norm(n_)+1e-9)
@@ -239,10 +239,10 @@ pit_props.finish_(); print('buildings',nb,'vehicles',nv,'quads',SP.Q)
 # bodywork (SP.SM) is smooth: its corners are shared whatever light falls on them
 def finish():
     P,U,N,AO=SP.done(); m=len(P); q=P.reshape(-1,3); nn=N.reshape(-1,3); ao=AO.reshape(-1); vis=np.concatenate([sunvis(q[i:i+100000]+nn[i:i+100000]*.35,self_=.05,trees=True) for i in range(0,len(q),100000)]); lit=vlight(q,nn,ao=ao*.92,vis=vis); lc=np.sqrt(np.clip(lit/LG,0,1)); q=snap(q)
-    deg=(np.abs(q.reshape(m,4,3)[:,2]-q.reshape(m,4,3)[:,3]).max(1)<1e-6); i=np.arange(m)*4; F=np.concatenate([np.stack([i,i+1,i+2],1),np.stack([i,i+2,i+3],1)[~deg]]); pc=P.mean(1)[:,[0,2]]; c=chunk_p(pc); r_=pc-pit.GA; a_,v_=r_@pit.GE,r_@pit.GO; c=np.where((a_>-1)&(a_<pit.GL+1)&(v_>-1)&(v_<11.5),10,np.where((np.abs(a_-20)<100)&(v_>11.5)&(v_<120),11,c)); cf=np.r_[c,c[~deg]]
+    deg=(np.abs(q.reshape(m,4,3)[:,2]-q.reshape(m,4,3)[:,3]).max(1)<1e-6); i=np.arange(m)*4; F=np.concatenate([np.stack([i,i+1,i+2],1),np.stack([i,i+2,i+3],1)[~deg]]); pc=P.mean(1)[:,[0,2]]; c=chunk_p(pc); r_=pc-pit.GA; a_,v_=r_@pit.GE,r_@pit.GO; c=np.where((a_>-1)&(a_<pit.GL+1)&(v_>-1)&(v_<11.5),10,np.where((np.abs(a_-20)<100)&(v_>11.5)&(v_<120),11,c)); c=np.where(np.isin(np.arange(m),list(SP.CAR)),9,c); cf=np.r_[c,c[~deg]]
     # weld equal corners
     sm_=np.repeat(np.isin(np.arange(m),list(SP.SM)),4); key=np.round(np.c_[q*400,U.reshape(-1,2)*8192,np.where(sm_[:,None],-1,lc*255)]).astype(np.int64); _,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); inv=inv.ravel(); F=inv[F]; q,u_,lc=q[first],U.reshape(-1,2)[first],lc[first]
-    for k_ in(0,1,2,3,10,11): emit('props',k_,q,F[cf==k_],uv=u_.astype(np.float32),light=lc)
+    for k_ in(0,1,2,3,9,10,11): emit('props',k_,q,F[cf==k_],uv=u_.astype(np.float32),light=lc)
 # ------------------------------------------------------------------ fences: flat strips, the wire and posts are drawn in the shader
 def fence_mesh():
     V=[];A=[];F=[];b=0
@@ -252,7 +252,7 @@ def fence_mesh():
     V=snap(np.concatenate(V)); emit('fence',8,V,np.concatenate(F),fence=np.concatenate(A).astype(np.float32))
 # ------------------------------------------------------------------ write
 def write(path):
-    T_=np.load(KH+'trees.npz')['T']; g_=mesh.GROUND_Y(T_[:,:2]); g_=np.where(shapely.contains_xy(pit.region(),T_[:,0],T_[:,1]),np.nan,g_); T_[:,6]=np.where(np.isnan(g_)|(np.abs(T_[:,:2]-[45,150]).max(1)>511),T_[:,6],g_); r=np.hypot(T_[:,0]-45,T_[:,1]-150); ch=np.where(r>640,4,chunk_p(T_[:,:2])); blob=bytearray(); H=dict(q=dict(lo=QLO.tolist(),ext=QX.tolist()),meshes=[],trees=[],sun=SUN.round(5).tolist(),lg=LG,sunc=SUNC.tolist(),skyc=SKYC.tolist(),length=L,near=[NX0,NZ0,NW],land=[LX0,LZ0,LW*LR],names=NAMES)
+    T_=np.load(KH+'trees.npz')['T']; g_=mesh.GROUND_Y(T_[:,:2]); g_=np.where(shapely.contains_xy(pit.region(),T_[:,0],T_[:,1]),np.nan,g_); T_[:,6]=np.where(np.isnan(g_)|(np.abs(T_[:,:2]-[45,150]).max(1)>511),T_[:,6],g_); r=np.hypot(T_[:,0]-45,T_[:,1]-150); ch=np.where(r>640,4,chunk_p(T_[:,:2])); blob=bytearray(); H=dict(q=dict(lo=QLO.tolist(),ext=QX.tolist()),meshes=[],trees=[],parked=pit_props.PARK,sun=SUN.round(5).tolist(),lg=LG,sunc=SUNC.tolist(),skyc=SKYC.tolist(),length=L,near=[NX0,NZ0,NW],land=[LX0,LZ0,LW*LR],names=NAMES)
     def put(a): 
         while len(blob)%4: blob.append(0)
         o=len(blob); blob.extend(a.tobytes()); return [o,int(a.size)]

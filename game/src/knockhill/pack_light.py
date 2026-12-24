@@ -7,6 +7,13 @@ def put(raw,count):
     while len(new)%4: new.append(0)
     o=len(new); new.extend(raw); return [o,int(count)]
 u1=lambda x: np.round(np.clip(x,0,1)*255).astype('u1'); i0=0
+# parked vehicles: the stand-in shapes gave shade and caught light; only their places and the light on them go into the file
+qlo,qx=np.array(H['q']['lo']),np.array(H['q']['ext'])
+for m in [m for m in H['meshes'] if m['mat']=='props' and m['chunk']==9]:
+    V=np.frombuffer(old(2,m['pos']),'<u2').reshape(-1,3)/65535*qx+qlo; up=P['props9_n'][:,1]>.45
+    for c in H['parked']:
+        k=(np.hypot(V[:,0]-c[2],V[:,2]-c[4])<1.7)&(V[:,1]>c[3]+.75)&(V[:,1]<c[3]+3)&up; k=k if k.any() else np.hypot(V[:,0]-c[2],V[:,2]-c[4])<2.5; c+=[round(float(P['props9_s'][k].mean()),3)]+[round(float(v),4) for v in P['props9_e'][k].mean(0)]
+H['meshes']=[m for m in H['meshes'] if not(m['mat']=='props' and m['chunk']==9)]
 for m in H['meshes']:
     k=m['mat']+str(m['chunk'])
     if m['mat']=='props': m['light']=put(np.c_[u1(np.sqrt(np.clip(P[k+'_e']/W,0,1))),u1(P[k+'_s'])].tobytes(),len(P[k+'_s'])*4); m['nrm']=put(np.c_[np.round(P[k+'_n']*127),np.zeros(len(P[k+'_n']))].astype('i1').tobytes(),len(P[k+'_n'])*4)

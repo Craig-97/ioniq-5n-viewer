@@ -27,4 +27,4 @@
 <li>Body of the driver: <a href="http://www.makehumancommunity.org">MakeHuman</a> mesh and shapes, CC0.</li>
 <li>Lettering: Figtree (<a href="assets/fonts/LICENSE-figtree.txt">licence</a>) and Saira (<a href="assets/fonts/LICENSE-saira.txt">licence</a>), SIL Open Font License.</li>
 </ul>
-</main><script type="module">import {makers} from './js/credits.js'; document.getElementById('makers').innerHTML = makers(await (await fetch('assets/cars/cars.json')).json());</script></body></html>
+</main><script type="module">import {makers} from './js/credits.js'; document.getElementById('makers').innerHTML = makers((await Promise.all(['cars/cars', 'standing'].map(async n => (await fetch(`assets/${n}.json`)).json()))).flat());</script></body></html>

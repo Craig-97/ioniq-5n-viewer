@@ -1,0 +1,132 @@
+[
+ {
+  "id": "citroen-c3",
+  "name": "Citroën C3 (parked)",
+  "credit": {
+   "author": "tonielpro520",
+   "link": "https://sketchfab.com/3d-models/2015-citroen-c3-0761dead5baf4775ac929ec0bf4c8708",
+   "licence": "CC BY 4.0",
+   "changes": "scaled, recoloured, plates replaced, thinned to four levels of detail, shade baked"
+  }
+ },
+ {
+  "id": "ford-escort",
+  "name": "Ford Escort XR3 (parked)",
+  "credit": {
+   "author": "Ezo",
+   "link": "https://sketchfab.com/3d-models/1986-ford-escort-xr3-69eb711566834234b5dfbde3c6d4ee0a",
+   "licence": "CC BY 4.0",
+   "changes": "scaled, recoloured, plates replaced, thinned to four levels of detail, shade baked"
+  }
+ },
+ {
+  "id": "ford-focus",
+  "name": "Ford Focus (parked)",
+  "credit": {
+   "author": "BHP3D",
+   "link": "https://sketchfab.com/3d-models/ford-focus-sedan-9bc5e9e5edd5487f97d8501a22c3c8b5",
+   "licence": "CC BY 4.0",
+   "changes": "scaled, recoloured, plates replaced, thinned to four levels of detail, shade baked"
+  }
+ },
+ {
+  "id": "hyundai-tucson",
+  "name": "Hyundai Tucson (parked)",
+  "credit": {
+   "author": "razor24",
+   "link": "https://sketchfab.com/3d-models/2015-hyundai-tucson-7674a3bd168a451daf73fc0a33d39589",
+   "licence": "CC BY 4.0",
+   "changes": "scaled, recoloured, plates replaced, thinned to four levels of detail, shade baked"
+  }
+ },
+ {
+  "id": "kia-sportage",
+  "name": "Kia Sportage (parked)",
+  "credit": {
+   "author": "karaman.arman",
+   "link": "https://sketchfab.com/3d-models/kia-sportage-98a84407998a4bc6b4dee912b289f15b",
+   "licence": "CC BY 4.0",
+   "changes": "scaled, recoloured, plates replaced, thinned to four levels of detail, shade baked"
+  }
+ },
+ {
+  "id": "mercedes-sprinter",
+  "name": "Mercedes-Benz Sprinter (parked)",
+  "credit": {
+   "author": "Max",
+   "link": "https://sketchfab.com/3d-models/mercedes-benz-sprinter-2006-f69de1315bb049c8946d57f6006acd73",
+   "licence": "CC BY 4.0",
+   "changes": "scaled, recoloured, plates replaced, thinned to four levels of detail, shade baked"
+  }
+ },
+ {
+  "id": "peugeot-3008",
+  "name": "Peugeot 3008 (parked)",
+  "credit": {
+   "author": "iSteven",
+   "link": "https://sketchfab.com/3d-models/peugeot-3008-4f7c7318a29d4e16a6047c2d58bba28d",
+   "licence": "CC BY-NC 4.0",
+   "changes": "scaled, recoloured, plates replaced, thinned to four levels of detail, shade baked"
+  }
+ },
+ {
+  "id": "renault-captur",
+  "name": "Renault Captur (parked)",
+  "credit": {
+   "author": "tonielpro520",
+   "link": "https://sketchfab.com/3d-models/2025-renault-captur-3fe3f58932cf46bd8cfb4437187b287f",
+   "licence": "CC BY 4.0",
+   "changes": "scaled, recoloured, plates replaced, thinned to four levels of detail, shade baked"
+  }
+ },
+ {
+  "id": "renault-duster",
+  "name": "Renault Duster (parked)",
+  "credit": {
+   "author": "razor24",
+   "link": "https://sketchfab.com/3d-models/2011-dacia-renault-duster-30bc2e09de66426bb67be72c95fa2476",
+   "licence": "CC BY 4.0",
+   "changes": "scaled, recoloured, plates replaced, thinned to four levels of detail, shade baked"
+  }
+ },
+ {
+  "id": "volvo-v40",
+  "name": "Volvo V40 (parked)",
+  "credit": {
+   "author": "tonielpro520",
+   "link": "https://sketchfab.com/3d-models/2018-volvo-v40-299852c2ebde4209a4007dbf2e2165e3",
+   "licence": "CC BY 4.0",
+   "changes": "scaled, recoloured, plates replaced, thinned to four levels of detail, shade baked"
+  }
+ },
+ {
+  "id": "vw-amarok",
+  "name": "VW Amarok (parked)",
+  "credit": {
+   "author": "007",
+   "link": "https://sketchfab.com/3d-models/2017-volkswagen-amarok-v6-aaad6346e4ef4c8e84102045018053c1",
+   "licence": "CC BY 4.0",
+   "changes": "scaled, recoloured, plates replaced, thinned to four levels of detail, shade baked"
+  }
+ },
+ {
+  "id": "vw-polo",
+  "name": "VW Polo (parked)",
+  "credit": {
+   "author": "BHP3D",
+   "link": "https://sketchfab.com/3d-models/2016-volkswagen-polo-bab77902c638427bb85e68b6762a481f",
+   "licence": "CC BY 4.0",
+   "changes": "scaled, recoloured, plates replaced, thinned to four levels of detail, shade baked"
+  }
+ },
+ {
+  "id": "vw-up",
+  "name": "VW up! (parked)",
+  "credit": {
+   "author": "esprit3d.website",
+   "link": "https://sketchfab.com/3d-models/volkswagen-up-65d0be2f60fe49e6bb7a016efc8e5cb3",
+   "licence": "CC BY 4.0",
+   "changes": "scaled, recoloured, plates replaced, thinned to four levels of detail, shade baked"
+  }
+ }
+]

@@ -246,9 +246,17 @@ def loft(Q,S,body,glass='glassd',sill='blackp',far=False):
             E0,E1=e(f0,h0,r0,t0,w0),e(f1,h1,r1,t1,w1)
             if not up: E0[0],E1[0]=A,B
             for k in(0,1): q(E1[k],E0[k],E0[k+1],E1[k+1],glass if tg and k==1 else body)
-RC=np.random.default_rng(77)
+RC=np.random.default_rng(77); RK=np.random.default_rng(2024); PARK=[]
+# what stands there is drawn from finished models (src/cars/parked.py); the shapes here only throw the shadows and catch the light, see pack_light.py
+DAILY=['citroen-c3','kia-sportage','peugeot-3008','renault-duster','hyundai-tucson','volvo-v40','vw-amarok','vw-polo','vw-up','ford-focus','renault-captur','vw-polo','ford-focus','volvo-v40','fiestazetecs','minicooper']
+FAST=['bmwe36m3','bmwe46m3','bmwm2','bmwm3e30','civicek9','cliors182','fiestast8','golfgti75','gryaris','gt3','meganers250','peugeot205gti','ford-escort','minicooper']
+SHADE=['#0b0c0e']*5+['#4d5257']*5+['#e9eaea']*5+['#8f9498']*3+['#2a2e33']*3+['#12305e']*3+['#7d1216']*2+['#b0141a','#1d5fa8','#16382b','#5b4a3c','#c9ccd0']
+def parked(kind,colour,x,z,yaw,wb,tr):
+    """one parked vehicle: place on the ground under its wheels and the way it leans"""
+    a,b=np.array([np.cos(yaw),np.sin(yaw)]),np.array([-np.sin(yaw),np.cos(yaw)]); h=[base(*(np.array([x,z])+a*f*wb/2+b*s*tr/2)) for f in(1,-1) for s in(1,-1)]; PARK.append([kind,colour,*np.round([x,np.mean(h),z,yaw,np.arctan2(h[0]+h[1]-h[2]-h[3],2*wb),np.arctan2(h[0]+h[2]-h[1]-h[3],2*tr)],4).tolist()])
 def car(x,z,yaw,van=False):
     if van: return vanm(x,z,yaw)
+    q0=SP.Q; parked(str(RK.choice(FAST if RK.random()<.34 else DAILY)),str(RK.choice(SHADE)),x,z,yaw,2.6,1.5)
     Q,a,b=frame_(x,z,yaw); c=RC.choice(['c_silver','c_white','c_black','c_red','c_navy','greyp','whitep','c_charcoal','greyp','c_silver','bluep']); k=RC.random(); l=4.25+.35*k; hs=1.0 if k<.75 else 1.12; H=lambda f:l/2-f*l/4.3
     t=lambda f,b_,h,w,r,tw,sg=0,tg=0:(H(f),b_,h,w,h if r is None else r*hs,w*.945 if r is None else tw,sg,tg); hatch=k>.35; e=3.98 if hatch else 3.72
     S=[t(0,.30,.58,.58,None,0),t(.06,.24,.65,.72,None,0),t(.22,.21,.735,.82,None,0),t(.55,.20,.82,.875,None,0),t(.95,.19,.895,.895,None,0),t(1.18,.19,.945,.90,None,0,1,1),t(1.62,.19,.965,.90,1.27,.68,1,1),t(1.95,.19,.975,.90,1.415,.63,1,0),t(2.3,.19,.985,.90,1.465,.615,1,0),t(2.8,.19,.995,.90,1.465,.61,1,0),t(3.3,.20,1.01,.895,1.41,.595,1,1),t((e+3.3)/2,.21,1.02,.89,1.26 if hatch else 1.2,.62,1,1),t(e,.23,1.02,.875,None,0),t(4.12,.26,.985,.845,None,0),t(4.24,.30,.93,.79,None,0),t(4.3,.36,.86,.70,None,0)]; far=np.hypot(x+60,z+45)>95; S=[S[i] for i in(0,2,3,5,7,8,10,12,15)] if far else S; loft(Q,S,c,far=far)
@@ -261,8 +269,9 @@ def car(x,z,yaw,van=False):
         for f in(.80,3.42): cyl(Q(H(f),s*.60,.34),b*s,.385,.325,'blackp','blackp',7 if far else 14,both=False)
         if far: continue
         bar(Q(H(1.42),s*.917,.22),Q(H(2.98),s*.917,.22),.05,'blackp'); [bar(Q(H(f),s*.915,.30),Q(H(f),s*.905,.93),.012,'blackp') for f in(1.36,2.60)]; [SP.box(Q(H(f),s*.915,.79),(.17,.03,.03),yaw,c) for f in(2.42,3.25)]
-    wheels(Q,b,(H(.80),H(3.42)),.925,.32,m=8 if far else 14); foot('parked car',1.4,x,z,yaw,l,1.8)
+    wheels(Q,b,(H(.80),H(3.42)),.925,.32,m=8 if far else 14); foot('parked car',1.4,x,z,yaw,l,1.8); SP.CAR.update(range(q0,SP.Q))
 def vanm(x,z,yaw):
+    q0=SP.Q; parked('mercedes-sprinter',str(RK.choice(['#e9eaea']*7+['#8f9498','#2a2e33','#12305e'])),x,z,yaw,3.66,1.7)
     Q,a,b=frame_(x,z,yaw); H=lambda f:2.95-f; top=[(0,.98),(.35,1.12),(.95,1.36),(1.55,2.16),(2.0,2.36),(4.,2.38),(5.9,2.36)]; W=lambda y:1.0 if y<=1.36 else 1.0-.12*(y-1.36)
     for (f0,y0),(f1,y1) in zip(top[:-1],top[1:]):
         n0=lambda f:.86 if f<.01 else .97 if f<.4 else 1.
@@ -275,7 +284,7 @@ def vanm(x,z,yaw):
         g='glassd' if abs(f0-.95)<.01 else 'whitep'; raw([Q(H(f0),n0(f0)*W(y0),y0),Q(H(f1),n0(f1)*W(y1),y1),Q(H(f1),-n0(f1)*W(y1),y1),Q(H(f0),-n0(f0)*W(y0),y0)][::-1],[(.3,.3),(.7,.3),(.7,.7),(.3,.7)],g)
     raw([Q(H(0),.86,.28),Q(H(0),-.86,.28),Q(H(0),-.86,.98),Q(H(0),.86,.98)],[(.07,.12),(.93,.12),(.93,.41),(.07,.41)],'vanfront'); raw([Q(H(5.9),-1.,.28),Q(H(5.9),1.,.28),Q(H(5.9),.88,2.36),Q(H(5.9),-.88,2.36)],[(0,.12),(1,.12),(1,1),(0,1)],'vanrear')
     for s in(-1,1): SP.box(Q(H(1.25),s*1.13,1.32),(.14,.22,.32),yaw,'blackp')
-    wheels(Q,b,(H(.98),H(4.55)),1.0,.35); foot('van',2.3,x,z,yaw,5.9,2.0)
+    wheels(Q,b,(H(.98),H(4.55)),1.0,.35); foot('van',2.3,x,z,yaw,5.9,2.0); SP.CAR.update(range(q0,SP.Q))
 def truck(x,z,yaw,tent_=None):
     """tractor unit with a race trailer of 13.6 m, some with an awning along the right-hand side"""
     Q,a,b=frame_(x,z,yaw); c=RC.choice(['c_navy','c_red','c_white','bluep','c_charcoal']); sc=RC.choice(['trailer','trailer','whitep','c_silver','blackp','c_navy','whitep']); f1,f0=5.1,-8.5; h0,h1=.42,4.0; w=1.27

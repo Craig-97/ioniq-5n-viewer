@@ -72,7 +72,7 @@ export function buildOthers(uni, sky, parent, casters, skin) {
     show(v) { this.root.visible = this.patch.visible = this.cast.visible = v; }
     dispose() { parent.remove(this.root, this.patch); casters.remove(this.cast); for (const m of this.mats) m.dispose(); this.patch.material.dispose(); list.splice(list.indexOf(this), 1); }
   }
-  return {Other, list, shared, dark, models};
+  return {Other, list, shared, dark, models, FRAG};
 }
 const ZERO = new T.Vector3(), UP = new T.Vector3(0, 1, 0), F = new T.Vector3(), X = new T.Vector3();
 // Rubber on the road: one long ring of strips
