@@ -91,6 +91,7 @@ node test/robot.mjs                       # laps driven by a robot
 node test/contacts.mjs race 5 11 130 1    # a race of robots: contacts, trips off the road
 node test/roster.mjs                      # the other cars against published figures
 node test/pit.mjs                         # out of the garage and on to the track
+- `node test/pack.mjs`: packs the large files again. Run it after any change to a `.glb` or `.bin` file, because the game loads the packed `.gz` copy first. `node test/pack.mjs check` says whether they all match.
 node test/sound.mjs                       # levels and tones
 node test/play.cjs pad                    # the page with a made-up controller (also: mouse, race); needs Playwright
 ```
