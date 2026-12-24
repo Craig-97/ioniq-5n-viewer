@@ -122,7 +122,7 @@ def simple(src, cfg, M={}, I={}, default=None, tweak=None):
         for q in (tweak(p) or [p]) if tweak else [p]:
             if not len(q['F']): continue
             z = {2: 'l', 3: 'b'}.get(q['P'].max(), 'b' if k in 'pbf' else k); w = q['P'].max() > 1.5
-            if w: q['P'][:] = 0; q['A'][:] = .42 if z == 'l' else 1
+            if w: q['P'][:] = 0; q['A'][:] = .42 if z == 'l' else np.minimum(q['A'], 1)
             o[z].append(strip(q))
     return [join(x) if x else part(np.zeros((3, 3)), [[0, 1, 2]]) for x in (o['b'], o['g'], o['l'])]
 def prepare(id, parts, spec, tyre, low=.35, two=True):

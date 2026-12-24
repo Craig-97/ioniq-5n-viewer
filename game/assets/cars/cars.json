@@ -285,6 +285,84 @@
   "notes": "Six-speed manual, unladen weight to DIN. Overboost torque 500 Nm (465 without). Tracks, gear ratios, redline and idle from memory of BMW's data sheet, not found again on the web; frontWeight, cdA and the screen values of the paints estimated. Tyres 245/35 R19 and 265/35 R19."
  },
  {
+  "id": "fiestazetecs",
+  "name": "Ford Fiesta Zetec S",
+  "year": 2009,
+  "length": 3.95,
+  "width": 1.722,
+  "height": 1.481,
+  "wheelbase": 2.489,
+  "trackF": 1.493,
+  "trackR": 1.48,
+  "radiusF": 0.291,
+  "radiusR": 0.291,
+  "mass": 1045,
+  "powerKW": 88,
+  "torqueNm": 152,
+  "drive": "fwd",
+  "frontWeight": 0.61,
+  "cdA": 0.7,
+  "cdANote": "estimated (cd about 0.33, 2.1 m2)",
+  "topSpeedMph": 120,
+  "zeroTo60": 9.4,
+  "redline": 6700,
+  "idle": 750,
+  "cylinders": 4,
+  "layout": "1.6 litre inline four, front, crossways",
+  "gears": [
+   3.583,
+   1.926,
+   1.281,
+   0.951,
+   0.756
+  ],
+  "finalDrive": 4.25,
+  "colours": [
+   {
+    "name": "Vision Blue",
+    "hex": "#1668c1",
+    "metallic": true
+   },
+   {
+    "name": "Squeeze",
+    "hex": "#a9c23c",
+    "metallic": true
+   },
+   {
+    "name": "Hot Magenta",
+    "hex": "#a3174f",
+    "metallic": true
+   },
+   {
+    "name": "Frozen White",
+    "hex": "#eef0f0",
+    "metallic": false
+   },
+   {
+    "name": "Panther Black",
+    "hex": "#121316",
+    "metallic": true
+   },
+   {
+    "name": "Colorado Red",
+    "hex": "#b5121b",
+    "metallic": false
+   }
+  ],
+  "sources": [
+   "https://www.auto-data.net/en/ford-fiesta-vii-mk7-3-door-1.6-ti-vct-120hp-8034",
+   "https://www.encycarpedia.com",
+   "https://www.carsguide.com.au/ford/fiesta/price/2009/zetec"
+  ],
+  "credit": {
+   "author": "Ddiaz Design",
+   "licence": "CC BY-NC-SA 4.0",
+   "link": "https://sketchfab.com/3d-models/2009-ford-fiesta-zetec-s-5f56074036414cdcb5f1f851b1222a61",
+   "changes": "scaled to the published size, windows and lamps made clear, textures baked into vertex colour, cabin, tyres, brakes, plates and driver added, right-hand drive"
+  },
+  "notes": "1.6 Ti-VCT 120 PS, not the ST. Sources give 966 to 1119 kg; 1045 is the maker's unladen figure. Final drive, redline, idle, weight distribution, cdA and the names and screen values of the paints from memory or estimated. Tyres 195/45 R16."
+ },
+ {
   "id": "civicek9",
   "name": "Honda Civic Type R (EK9)",
   "year": 1998,
