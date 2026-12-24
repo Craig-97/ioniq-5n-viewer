@@ -174,10 +174,10 @@ def body_normals(nodes): return nodes
 def crease(p, a=.6):
     """normals from the faces, kept apart where the surface bends sharply"""
     F = p['F']; r = {k: p[k][F.ravel()] for k in p if k != 'F' and hasattr(p[k], 'copy')}; V = r['V']; n = nz(np.cross(V[1::3] - V[0::3], V[2::3] - V[0::3])); r['N'] = np.repeat(n, 3, 0); r['F'] = np.arange(len(V)).reshape(-1, 3); return tidy(r, corner=a)
-def thin(p, k, big=False):
+def thin(p, k, big=False, pw=(.05, .035)):
     """thin one piece by what it is: paint by its reflections, dark parts by shape only. k = level"""
     P = p['P'] > .5; L = (p['L'] > .02) | (p['M'] > .85); dk = ~P & ~L & (p['C'].max(1) < .03); o = []; s = (1, 4)[k]
-    for sel, err, wn in ((P, (.0009, .006)[k], (.05, .035)[k]), (L & ~P, .0016 * s, (.004, .001)[k]), (dk, (.003, .014)[k], (.0025, .002)[k]), (~P & ~L & ~dk, .0018 * s, (.005, .001)[k])):
+    for sel, err, wn in ((P, (.0009, .006)[k], pw[k]), (L & ~P, .0016 * s, (.004, .001)[k]), (dk, (.003, .014)[k], (.0025, .002)[k]), (~P & ~L & ~dk, .0018 * s, (.005, .001)[k])):
         if not sel.any(): continue
         q, _ = groups(p, sel); mt = (q['R'] >= .5) | (k == 1 and not P.any()) if sel is dk else np.zeros(len(q['V']), bool)
         for r, flat in ((groups(q, mt)[0], True), (groups(q, mt)[1], False)):      # matt black: no seams from its normals, they are made again afterwards
@@ -186,8 +186,8 @@ def thin(p, k, big=False):
             else: r = simplify(r, target=8, err=err, wn=wn, wc=.02)
             o.append(r)
     return join(o)
-def finish(car, path, cab, wheel, wheelr=None, spec=None, warp=None, cabn=(6500, 900), log=True, keep=()):
-    """mirror, thin, shade, write"""
+def finish(car, path, cab, wheel, wheelr=None, spec=None, warp=None, cabn=(6500, 900), log=True, keep=(), pw=(.05, .035)):
+    """mirror, thin, shade, write. keep: single parts that stay whole at level 0 (small letters); pw: how closely thinned paint follows its normals (metres per unit), for each level"""
     if warp:
         for q in [car.skin] + car.half + car.one + car.glass + car.oneglass: q['V'][:, 2] = warp(q['V'][:, 2])
     if os.environ.get('DUMP'): import pickle; pickle.dump(dict(skin=car.skin, half=car.half, one=car.one, glass=car.glass, oneglass=car.oneglass, cab=cab), open(os.environ['DUMP'], 'wb'))
@@ -195,7 +195,7 @@ def finish(car, path, cab, wheel, wheelr=None, spec=None, warp=None, cabn=(6500,
     def visible(p, k):       # inner faces go, after thinning: ragged edges could not be thinned any more
         w = join([p, mirror(p)] + car.one + [gm]); m = len(p['F']); see = np.zeros(len(w['F']), bool); see[-len(gm['F']):] = True; v = seen(w['V'], w['F'], see=see, n=(150, 90)[k], res=(.006, .009)[k]); return take(p, v[:m] | v[m:2 * m] | (p['P'][p['F']].min(1) > .5))
     for k in (0, 1):
-        c = cab if len(cab['F']) < cabn[k] * 1.1 else simplify(cab, target=cabn[k], wn=.004, wc=.03); pk = visible(join([q for q in [thin(q, k) for q in h] if len(q['F'])]), k); one = [thin(q, 0) if k == 0 else simplify(q, target=8, err=.004, wn=.002, wc=.02) for q in car.one]; b = join([pk, mirror(pk)]); W = [trimesh.creation.cylinder(spec['radius' + e], .2, transform=trimesh.transformations.translation_matrix([x * (spec['track' + e] / 2 - .02), spec['radius' + e], z]) @ trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0])) for e, z in (('F', spec['wheelbase'] / 2), ('R', -spec['wheelbase'] / 2)) for x in (1, -1)]
+        c = cab if len(cab['F']) < cabn[k] * 1.1 else simplify(cab, target=cabn[k], wn=.004, wc=.03); pk = visible(join([q for q in [thin(q, k, pw=pw) for q in h] if len(q['F'])]), k); one = [(q if any(q is x for x in keep) else thin(q, 0)) if k == 0 else simplify(q, target=8, err=.004, wn=.002, wc=.02) for q in car.one]; b = join([pk, mirror(pk)]); W = [trimesh.creation.cylinder(spec['radius' + e], .2, transform=trimesh.transformations.translation_matrix([x * (spec['track' + e] / 2 - .02), spec['radius' + e], z]) @ trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0])) for e, z in (('F', spec['wheelbase'] / 2), ('R', -spec['wheelbase'] / 2)) for x in (1, -1)]
         T = lambda *q: trimesh.util.concatenate([trimesh.Trimesh(x['V'], x['F'], process=False) for x in q] + W); u = groups(b, b['P'] > .5); bake(u[0], T(b, c), (110, 60)[k]); o1 = join(one); [bake(q, T(b, c, o1), (110, 60)[k]) for q in (u[1], o1, c)]; u[0]['A'] = np.clip(u[0]['A'], .25, 1); b = join([u[0], u[1], o1]); b = compare(join([half, mirror(half)] + car.one), backs(b, off=.012, n_max=900, above=.75), n=60) if k == 0 else b
         nodes[f'body{k}'] = join([b, c]); nodes[f'glass{k}'] = simplify(gm, target=8, err=(.0012, .005)[k], wn=(.03, .01)[k], wc=.05); nodes[f'wheel{k}_l'] = wheel[k]
         if wheelr: nodes[f'wheelr{k}_l'] = wheelr[k]
