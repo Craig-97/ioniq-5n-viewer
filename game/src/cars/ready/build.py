@@ -119,7 +119,11 @@ def simple(src, cfg, M={}, I={}, default=None, tweak=None):
         if k == 'f': p['A'][:] = -1
         if k in 'gl': p['A'][:] = .42
         p['U'] = np.zeros((len(p['V']), 2)); p['U'][:, 0] = p['i'] / 1000
-        for q in (tweak(p) or [p]) if tweak else [p]: o['b' if k in 'pbf' else k].append(strip(q))
+        for q in (tweak(p) or [p]) if tweak else [p]:
+            if not len(q['F']): continue
+            z = {2: 'l', 3: 'b'}.get(q['P'].max(), 'b' if k in 'pbf' else k); w = q['P'].max() > 1.5
+            if w: q['P'][:] = 0; q['A'][:] = .42 if z == 'l' else 1
+            o[z].append(strip(q))
     return [join(x) if x else part(np.zeros((3, 3)), [[0, 1, 2]]) for x in (o['b'], o['g'], o['l'])]
 def prepare(id, parts, spec, tyre, low=.35, two=True):
     """step 1: what is seen, kept in a file"""
@@ -169,7 +173,7 @@ def std(cab=None, **k):
 def flat_rim(w, tol=.0035, small=2.5e-5, nx=.25, dark=.12):
     """rim for the far level: what one sees of it from the side, traced as flat shapes in their real depth. Clean spokes with few triangles"""
     import shapely; from shapely.ops import unary_union; from scipy.spatial import cKDTree; from plate import tri
-    V, F = w['V'], w['F']; g = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); n = nz(g); c = V[F].mean(1); m = trimesh.Trimesh(V, F, process=False); o = c + [.0015, 0, 0]; free = ~m.ray.intersects_any(o, np.tile([1., 0, 0], (len(o), 1))); s = (n[:, 0] > nx) & free; lum = w['C'][F].mean((1, 2)); out = []; r = np.hypot(c[:, 1], c[:, 2]).max()
+    w = fine(w, .010); V, F = w['V'], w['F']; g = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); n = nz(g); c = V[F].mean(1); m = trimesh.Trimesh(V, F, process=False); o = c + [.0015, 0, 0]; free = ~m.ray.intersects_any(o, np.tile([1., 0, 0], (len(o), 1))); s = (n[:, 0] > nx) & free; lum = w['C'][F].mean((1, 2)); out = []; r = np.hypot(c[:, 1], c[:, 2]).max()
     for k in ((lum <= dark), (lum > dark)):
         q = np.flatnonzero(s & k & (c[:, 0] > -.01))
         if not len(q): continue
@@ -178,3 +182,20 @@ def flat_rim(w, tol=.0035, small=2.5e-5, nx=.25, dark=.12):
         for a in u:
             t = tri(shapely.segmentize(a, .06)).reshape(-1, 2); d, i = tr.query(t, k=6); W = 1 / (d + .002); W /= W.sum(1, keepdims=True); i = idx[i]; x = np.median(V[i][..., 0], axis=1); N = np.einsum('ij,ijk->ik', W, w['N'][i]); N = nz(N * [1, .5, .5] + [.25, 0, 0]); G = np.arange(len(t)).reshape(-1, 3); Q = np.c_[x, t]; h = np.cross(Q[G[:, 1]] - Q[G[:, 0]], Q[G[:, 2]] - Q[G[:, 0]])[:, 0]; G[h < 0] = G[h < 0][:, ::-1]; p = part(Q, G, N); p['C'] = np.tile(np.median(w['C'][i[:, 0]], axis=0), (len(t), 1)); p['M'][:] = np.median(w['M'][i[:, 0]]); p['R'][:] = max(np.median(w['R'][i[:, 0]]), .3); out.append(strip(p))
     return tidy(join(out), corner=.6)
+def lean(t, n=900):
+    """what of the source's own inside stays (pillars, edges of the roof), thinned by itself so that seats and driver keep their share"""
+    t = drop_small(strip(t), .06)
+    if len(t['F']) <= n: return t
+    y = simplify(weld(t, .001, .5), n, wn=.004, wc=.01, err=.03); y = sloppy(t, n) if len(y['F']) > 1.4 * n else y; return strip(y)
+def outward(p, d):
+    """faces turned so that they look the way d(centre) says"""
+    V, F = p['V'], p['F']; n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); b = (n * d(V[F].mean(1))).sum(1) < 0; q = split_corners(p); F = q['F'].copy(); F[b] = F[b][:, ::-1]; q['F'] = F; g = np.cross(q['V'][F[:, 1]] - q['V'][F[:, 0]], q['V'][F[:, 2]] - q['V'][F[:, 0]]); m = (np.einsum('ij,ikj->ik', g, q['N'][F]) < 0); v = F[m]; q['N'][v] *= -1; return q
+def split_corners(p): i = p['F'].ravel(); return {k: (np.arange(len(i)).reshape(-1, 3) if k == 'F' else (v[i].copy() if isinstance(v, np.ndarray) and len(v) == len(p['V']) else v)) for k, v in p.items()}
+def fine(p, h):
+    """no edge longer than h"""
+    p = strip(p); K = [k for k in p if k != 'F']
+    for _ in range(8):
+        V, F = p['V'], p['F']; L = np.stack([np.linalg.norm(V[F[:, i]] - V[F[:, (i + 1) % 3]], axis=1) for i in range(3)], 1); m = L > h
+        if not m.any(): break
+        V, F, a = split_edges(V, F, m, [p[k] for k in K if k != 'V']); p = dict(zip([k for k in K if k != 'V'], a), V=V, F=F)
+    return p
