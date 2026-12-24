@@ -11,7 +11,7 @@ CELL={'gclad':(0,0,256,128),'gsheet':(256,0,256,128),'brick':(512,0,256,128),'ha
  's_kart':(0,400,256,88),'s_kartred':(256,400,256,64),'s_checker':(512,408,256,96),'s_social':(768,408,256,48),'s_merch':(768,456,160,64),'s_scrut':(928,456,96,48),
  's_office':(0,488,192,40),'s_media':(192,488,192,32),'s_toilets':(384,504,128,32),'s_ladies':(512,504,96,32),'s_gents':(608,504,96,32),'s_time':(704,504,64,32),
  's_break':(0,528,192,64),'s_hot':(192,536,192,64),'s_lic':(384,536,192,64),'s_medic':(576,536,160,32),'s_recep':(576,568,96,24),'s_noentry':(736,536,64,80),'s_helmet':(672,568,64,24),
- 's_gsg':(0,600,512,56),'s_wheels':(512,600,192,56),'s_steel':(800,520,224,64),'s_way':(704,616,96,88),'s_asm':(800,584,160,32),'greenchk':(800,616,128,64),'teal':(960,584,64,32),'s_wc':(928,616,96,32),'s_k':(928,648,48,48),'olive2':(976,648,48,48),'s_pad1':(0,656,48,48)}
+ 's_gsg':(0,600,512,56),'s_wheels':(512,600,192,56),'oldwood':(800,520,224,64),'s_way':(704,616,96,88),'s_asm':(800,584,160,32),'greenchk':(800,616,128,64),'teal':(960,584,64,32),'s_wc':(928,616,96,32),'s_k':(928,648,48,48),'olive2':(976,648,48,48),'s_pad1':(0,656,48,48)}
 def page():
     A=np.full((H,W,3),.5,'f4'); N=np.zeros((H,W,3),'f4'); N[...,2]=.3
     def put(n,a,hh=None,k=.2,gl=.3):
@@ -41,6 +41,7 @@ def page():
     # pierced screen blocks 290 mm square, four petals round a ring: the holes are painted dark
     h,w=size('breeze'); y,x=np.mgrid[0:h,0:w].astype('f4'); p=w/4; u,v=(x%p)/p*2-1,(y%p)/p*2-1; c=[np.hypot(u-a_,v-b_) for a_,b_ in((-1,-1),(1,-1),(1,1),(-1,1))]; band=lambda d,r0,t:np.clip((t-np.abs(d-r0))*p/3,0,1); solid=np.maximum.reduce([band(d,1.,.21) for d in c]+[np.clip((np.maximum(np.abs(u),np.abs(v))-.90)*p/3,0,1)]); sh=1-.25*np.clip(np.roll(1-solid,4,0),0,1)
     a=np.where(solid[...,None]>.5,np.array([.66,.61,.52])*sh[...,None]*(1+.05*cub(h,w,40,40))[...,None],np.array([.055,.06,.055])*(1+1.2*v[...,None])); put('breeze',worn(a.astype('f4'),.10),cv2.GaussianBlur(solid.astype('f4'),(0,0),1.2)*7,.6,.1)
+    h,w=size('oldwood'); r=np.random.default_rng(21); g=cv2.GaussianBlur(r.normal(0,1,(h,w)).astype('f4'),(0,0),sigmaX=34,sigmaY=.9); g/=g.std(); g2=cv2.GaussianBlur(r.normal(0,1,(h,w)).astype('f4'),(0,0),sigmaX=60,sigmaY=6); g2/=g2.std(); a=np.array([.43,.40,.35],'f4')*(1+.13*g[...,None]+.10*g2[...,None]); a=np.where((g<-1.7)[...,None],a*.55,a); put('oldwood',np.clip(a,0,1),g*1.2,.3,.3)          # plank left out in the weather, grain along it
     h,w=size('greenchk'); a=np.zeros((h,w,3),'f4'); y,x=np.mgrid[0:h,0:w]; m=((x//(w//4)+y//(h//2))%2)==0; a[:]=np.where(m[...,None],(.10,.105,.11),(.40,.46,.33)); put('greenchk',worn(a,.1),((x%16)<3)*3.,.4,.35)
     # ---- signs
     WH=(244,245,244); DK=(34,37,41); SL=(66,71,80); GOLD=(250,190,20); RED=(196,26,32)
@@ -79,7 +80,7 @@ def page():
     sign('s_time',(24,25,27),T('TIMEKEEPERS','b',.28)); sign('s_break',SL,many(T('BREAKFAST','sb',.32,y=.32),T('& LUNCH','sb',.32,y=.68))); sign('s_hot',SL,many(T('HOT & COLD FOOD','sb',.27,y=.32),T('SIT IN & TAKEAWAY','sb',.27,y=.68))); sign('s_lic',SL,many(T('LICENCED','sb',.32,y=.32),T('BAR','sb',.32,y=.68)))
     sign('s_noentry',(246,246,244),many(box(0,0,1,.05,RED),box(0,.95,1,1,RED),box(0,0,.05,1,RED),box(.95,0,1,1,RED),T('STRICTLY','x',.13,RED,y=.18),T('NO','x',.17,RED,y=.36),T('ENTRY','x',.17,RED,y=.54),T('AUTHORISED','b',.075,DK,y=.74),T('PERSONS ONLY','b',.075,DK,y=.84)))
     def gsg(im,d,w,h): [d.rectangle((x+i*h/4,j*h/4,x+(i+1)*h/4,(j+1)*h/4),fill=WH if (i+j)%2 else DK) for x in(0,w-h*1.5) for i in range(6) for j in range(4)]; txt(im,(w*.27,h*.5),'GSG','xi',h*.86,(240,130,20),'mm'); txt(im,(w*.37,h*.33),'MOTORCYCLE','x',h*.33,WH); txt(im,(w*.37,h*.70),'PERFORMANCE','x',h*.33,WH)
-    sign('s_gsg',DK,gsg); sign('s_wheels',(244,244,244),many(T('wheels','xi',.42,RED,y=.30,x=.45),T('around','xi',.42,DK,y=.68,x=.52))); sign('s_steel',(246,246,244),many(T('J & D PIERCE (Contracts) Ltd','b',.22,RED,y=.30),T('STRUCTURAL STEELWORK','b',.22,(40,52,78),y=.66)))
+    sign('s_gsg',DK,gsg); sign('s_wheels',(244,244,244),many(T('wheels','xi',.42,RED,y=.30,x=.45),T('around','xi',.42,DK,y=.68,x=.52)));
     sign('s_way',(24,25,27),many(badge(.5,.20,.34),T('RACE CONTROL','b',.10,y=.50),T('PITLANE','b',.10,y=.68),T('CIRCUIT OFFICE','b',.10,y=.86))); sign('s_asm',(246,246,244),T('ASSEMBLY AREA','x',.52,RED))
     def wc(im,d,w,h):
         for x,s in((.2,0),(.5,1),(.8,2)): d.ellipse((x*w-h*.09,h*.10,x*w+h*.09,h*.28),fill=WH); d.polygon([(x*w-h*(.06 if s!=2 else .10),h*.32),(x*w+h*(.06 if s!=2 else .10),h*.32),(x*w+h*(.12 if s!=2 else .22),h*.66),(x*w-h*(.12 if s!=2 else .22),h*.66)],fill=WH); d.rectangle((x*w-h*.08,h*.64,x*w+h*.08,h*.90),fill=WH)

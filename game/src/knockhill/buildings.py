@@ -247,3 +247,21 @@ def own(b):
     for k,ps in(('entry',((-193,-140),)),('cabin',((32,-54),)),('box',((89,-89),(86,-99),(64,-100),(54,-101))),('bridge',((103,-8),(96,51)))):
         if any(at(*p) for p in ps): small(b,k); return True
     return False
+
+def bank(clear):
+    """rows of plank benches on the grass bank beside the main straight, and the guard rail along the edge of the paddock (drone picture of 2024). clear(x,z): neither a building nor hard ground"""
+    L=np.array([(-202,-37),(-193,-36),(-185,-35),(-172,-35),(-160,-34),(-143,-34),(-134,-33),(-126,-32),(-118,-30),(-110,-28.4)],float); r=np.random.default_rng(9); n=0; l=np.r_[0,np.cumsum(np.hypot(*np.diff(L,axis=0).T))]
+    for k in range(5):
+        for t in np.arange(1.5+.4*k,l[-1]-1,3.35):
+            p=np.array([np.interp(t,l,L[:,i]) for i in(0,1)]); q=np.array([np.interp(t+1,l,L[:,i]) for i in(0,1)]); e=(q-p)/np.hypot(*(q-p)); o=np.array([e[1],-e[0]]); p=p+o*(2.0+1.75*k); a,b=p-e*1.2,p+e*1.2
+            if r.random()<.03 or not all(clear(*c) for c in(a,b,p+o*.4,p-o*.4)): continue
+            ya,yb=base(*a),base(*b); y=max(ya,yb)+.36; w=np.arctan2(e[1],e[0])+r.normal(0,.012); SP.box([p[0],y,p[1]],(2.4,.27,.085),w,'oldwood',skip=('top',)); d_=o*.135; SP.quad([[a[0]-d_[0],y+.085,a[1]-d_[1]],[b[0]-d_[0],y+.085,b[1]-d_[1]],[b[0]+d_[0],y+.085,b[1]+d_[1]],[a[0]+d_[0],y+.085,a[1]+d_[1]]],'oldwood')
+            for s_ in(-.85,.85): c=p+e*s_; g=base(*c)-.15; SP.box([c[0],g,c[1]],(.16,.24,y-g),w,'oldwood',skip=('top',))
+            solid('bench',.45,[a,b],False); n+=1
+    R=[np.array(v,float) for v in((-163.2,-58.4),(-170,-59.0),(-178,-59.9),(-186,-61.0))]
+    for a,b in zip(R[:-1],R[1:]):
+        d=b-a; m=np.hypot(*d); e=d/m; o=np.array([-e[1],e[0]])
+        for j in range(int(m//2)+1): c=a+e*min(m,j*2.); g=base(*c); SP.box([c[0],g-.2,c[1]],(.10,.14,.92),np.arctan2(e[1],e[0]),'c_galv')
+        A,B=a+o*.10,b+o*.10; ya,yb=base(*a)+.42,base(*b)+.42; pr=((0,.0),(.09,.045),(.155,.0),(.22,.045),(.31,.0)); Q=lambda P,y,h,z:[P[0]+o[0]*z,y+h,P[1]+o[1]*z]
+        for (h0,z0),(h1,z1) in zip(pr[:-1],pr[1:]): SP.quad([Q(A,ya,h0,z0),Q(B,yb,h0,z0),Q(B,yb,h1,z1),Q(A,ya,h1,z1)],'c_galv'); SP.quad([Q(B,yb,h0,z0),Q(A,ya,h0,z0),Q(A,ya,h1,z1),Q(B,yb,h1,z1)],'c_galv',ao=(.7,.7))
+    solid('guard rail',.75,R,False); print('benches on the bank',n)

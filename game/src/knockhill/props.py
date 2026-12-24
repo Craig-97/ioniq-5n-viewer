@@ -273,7 +273,7 @@ for s0,s1,l0,l1 in((1165,1330,42,58),(1350,1480,44,54),(130,205,37,47)):
             if free(x,z,1.2): car(x,z,yawt(s)+np.pi/2+(np.pi if rv.random()<.5 else 0)+rv.normal(0,.05),van=rv.random()<.1); nv+=1
 for s_,l_,k_ in((2075.,27.6,0),(2082.,27.8,0),(2118.,27.5,0)):
     x,z=at(s_%L,l_); y=base(x,z); yw=yawt(s_%L)+.05; pit_props.vanm(x,z,yw); continue; SP.box([x,y+.35,z],(k_,2.3,2.55),yw,'c_white'); SP.box([x,y+1.55,z],(k_*.8,2.34,.55),yw,'c_darkglass',skip=('top',)); SP.box([x,y+.02,z],(k_*.7,1.9,.5),yw,'c_black',skip=('top',))
-import roam_props; roam_props.setup(globals()); roam_props.everything(free)
+buildings.bank(lambda x,z: not(BU.distance(Point(x,z))<1.2 or PADD[0].distance(Point(x,z))<.5)); import roam_props; roam_props.setup(globals()); roam_props.everything(free)
 pit_props.finish_(); print('windows and doors',len(FIX),'buildings',nb,'vehicles',nv,'quads',SP.Q)
 # bodywork (SP.SM) is smooth: its corners are shared whatever light falls on them
 def finish():
