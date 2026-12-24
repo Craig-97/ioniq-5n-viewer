@@ -89,6 +89,7 @@ The mouse looks round, or steers if you choose that under Controls (left button 
 node test/tests.mjs                       # speeds, braking and grip against published figures
 node test/robot.mjs                       # laps driven by a robot
 node test/contacts.mjs race 5 11 130 1    # a race of robots: contacts, trips off the road
+node test/keys.mjs                        # laps with keys that are only on or off, reacting late: can a person drive it?
 node test/roster.mjs                      # the other cars against published figures
 node test/pit.mjs                         # out of the garage and on to the track
 node test/pack.mjs                        # pack the .glb and .bin files again; run after changing any of them (add "check" to only compare)

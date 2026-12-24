@@ -1,9 +1,10 @@
 // What the tyres touch: height, slope and kind of surface at any point, read from the same triangles that are drawn. No graphics library needed, so it also runs in Node.
 export const KIND = {asphalt: 0, kerb: 1, paint: 2, grass: 3, gravel: 4, hard: 5, none: 6};
 // grip as a share of dry asphalt; roll: extra rolling resistance (share of the load); rough: height of the bumps, metres
+// grip: against dry asphalt; roll: resistance on the wheel; dig: how hard loose ground holds the car, in g. Loose gravel beds slowed cars by .45 g at 40 mph (Laker, road research tests); grass is an estimate
 export const SURFACE = [
   {name: 'asphalt', grip: 1, roll: 0, rough: .0006}, {name: 'kerb', grip: .95, roll: .002, rough: .0045}, {name: 'paint', grip: .90, roll: 0, rough: .001},
-  {name: 'grass', grip: .46, roll: .07, rough: .011}, {name: 'gravel', grip: .52, roll: .26, rough: .013}, {name: 'hard', grip: .93, roll: .004, rough: .003}, {name: 'none', grip: .4, roll: .1, rough: .01},
+  {name: 'grass', grip: .42, roll: .03, dig: .055, rough: .011}, {name: 'gravel', grip: .44, roll: .03, dig: .42, rough: .013}, {name: 'hard', grip: .93, roll: .004, rough: .003}, {name: 'none', grip: .4, roll: .1, rough: .01},
 ];
 export function readCircuit(buf) {
   const dv = new DataView(buf), jl = dv.getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 12, jl))), base = 12 + jl;
