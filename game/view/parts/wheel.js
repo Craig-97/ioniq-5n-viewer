@@ -13,7 +13,7 @@ export default kit => {
   const m = {
     pod_frame: std({color: lin(.040, .041, .044), metalness: .85, roughness: .34}), spoke: std({color: lin(.070, .071, .075), metalness: .9, roughness: .36}), paddle: std({color: lin(.16, .163, .17), metalness: 1, roughness: .30}),
     roller: k(.004, .20), badge_bar: k(.012, .3), button: std({color: lin(.050, .051, .054), metalness: .75, roughness: .34}), gear_box: k(.006, .24), knob: std({color: lin(.40, .41, .43), metalness: 1, roughness: .27}), stalk: k(.017, .46),
-    wheel_perf: k(.022, .52, {...dots, normalScale: n2(1)}), wheel_lea: k(.022, .5, hide(44, .45)), hub: k(.0205, .56, {...pebble, normalScale: n2(.5)}), wheel_back: k(.007, .5), tab_drive: std({color: lin(.20, .35, .70), roughness: .38}), tab_ngb: std({color: lin(.70, .070, .014), roughness: .36}), thread_lace: std({color: lin(.32, .47, .62), roughness: .6}),
+    wheel_perf: k(.022, .52, {...dots, normalScale: n2(1)}), wheel_lea: k(.022, .5, hide(44, .45)), hub: k(.0205, .56, {...pebble, normalScale: n2(.5)}), wheel_back: k(.007, .5), tab_drive: std({color: lin(.20, .35, .70), roughness: .38}), tab_ngb: std({color: lin(.60, .015, .022), roughness: .36}), thread_lace: std({color: lin(.32, .47, .62), roughness: .6}),
     dec_airbag: print(b.air, .8), dec_wpadL: print(b.padL), dec_wpadR: print(b.padR), dec_wtabL: print(b.tabL), dec_wtabR: print(b.tabR), dec_wbtnL: print(b.btnL), dec_wbtnR: print(b.btnR),
     dec_wpdlL: print(b.pdL, .8), dec_wpdlR: print(b.pdR, .8), dec_stalkL: print(b.stL, .85), dec_stalkR: print(b.stR, .85), dec_stkendL: print(b.seL, .8), dec_stkendR: print(b.seR, .8), dec_gear: print(b.gear, 1), dec_gearring: print(b.ring, .8), dec_gearp: print(b.gp, .8),
   };
