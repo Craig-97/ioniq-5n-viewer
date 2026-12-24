@@ -74,3 +74,7 @@ Set `KH` to a work folder ending in a slash. Fetched files are untrusted: keep s
 4. `build.sh lagptmi` makes everything else, stores the light and copies the result to `web/site/assets` (`SITE=` names another site folder). Letters: l lap from the survey (`line.py` edges, walls and start line, `track.py` heights, `raceline.py` racing line over the kerbs and speed; also refreshes `data/track.npz` and `data/origin.npy`), a atlas (boards, buildings), g ground, p plants, t maps, m mesh, i stored light (`gi.py`). Kerbs and gravel stand in `layout.py`: after a change there run at least `tmi`.
 
 Checks: `views.py OUT.jpg fwd|back` for pictures round the lap, `cracks.cjs` for holes in the surface, `test.html` to look by hand. They use port 8133 or `$PORT`. `measure.py CIRCUIT.BIN` compares the finished road with the raw survey points, `floating.py CIRCUIT.BIN` looks for walls, fences and plants that hang in the air.
+
+## Buildings of the paddock
+
+`buildings.py` builds them one by one. Footprints, roof steps and heights: the Scottish public laser survey. Cladding, bands, porches, signs, windows and doors: read off photographs of 2022 to 2026 on knockhill.com and on a paddock walk-round at ukcircuits (looked at only; none is in a texture, `bld_atlas.py` draws every sign and surface). Estimated: sides no picture shows (backs of the cafe, the bistro and the garage row), exact window sizes, and everything indoors is left out.

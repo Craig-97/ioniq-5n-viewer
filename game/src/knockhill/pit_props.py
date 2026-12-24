@@ -348,7 +348,7 @@ def paddock():
         solid(name,h,P)
     lp=lambda s,l:tuple(at(s%L,l)); boards([lp(1912,40.),lp(1912,24.),lp(1936,23.),lp(1957,23.)],1.15,'bluewall',4.8,'yard wall'); boards([lp(1957,29.),lp(1957,39.6),lp(1950,39.6)],1.8,'timber',4.8,'yard fence')
     for s,l,k in((1917,31.,0),(1920.2,31.,1),(1923.4,31.3,0),(1929.8,31.,1),(1946.,34.5,0),(1949.3,34.4,0)): p=at(s,l); car(p[0],p[1],yawt(s)+np.pi/2+(np.pi if k else 0),van=bool(k and s<1925))
-    p=at(2005.,41.); container(p[0],p[1],YAWG); p=at(2005.2,44.); container(p[0],p[1],YAWG+.02,'gwall')
+    container(-61.6,-38.95,.131,'bluep'); container(-55.0,-38.1,.131)
     for s,l in((1908.,43.),(1962.,28.),(1995.,31.4),(2036.,45.),(1960.,62.),(2010.,62.),(1890.,62.),(1935.,86.),(1985.,86.)): p=at(s,l); lampost(p[0],p[1],yawt(s)-np.pi/2)
     for s in(1964.,): p=at(s,20.2); y=base(*p); a,b=at(s,20.8),at(s,19.6); bar([p[0],y-.1,p[1]],[p[0],y+1.5,p[1]],.07,'c_galv'); sign(a,b,y+1.0,.5,'paddockA'); 
 def finish_():

@@ -112,13 +112,10 @@ def carpark(free):
             trailer(x,z,yw,k); n[1]+=1; f=np.array([np.cos(yw),np.sin(yw)])*7.1
             if r.random()<.75 and free(*(np.array([x,z])+f),2.2): vanm(*(np.array([x,z])+f),yw)
     # outside the restaurant and the clubhouse
-    for x,z,c in((21.5,-55.,'c_red'),(24.5,-56.5,None),(21.5,-59.5,'c_red'),(24.8,-61.,'c_navy'),(21.8,-64.,None),(-214.,-85.,None),(-214.5,-89.,'c_navy')):
+    for x,z,c in((21.5,-55.,'c_red'),(24.5,-56.5,None),(21.5,-59.5,'c_red'),(24.8,-61.,'c_navy'),(21.8,-64.,None),(-190.2,-92.,None),(-189.8,-95.2,None),(-191.0,-87.5,None),(6.3,-70.9,None),(9.8,-70.3,None),(18.3,-68.9,None)):
         if free(x,z,1.0): table(x,z,.2,c); n[2]+=1
     print('car park: cars, trailers, tables',n)
 def site(free):
-    for nm,to,cell,w,h,up in(('Kinnairds Restaurant',np.array([40.,-60.]),'kinnairds',7.6,.98,2.6),('Champions',np.array([-190.,-94.]),'cafe',4.4,1.05,2.6)):
-        for b in BLD:
-            if nm in(b['name'] or ''): board(b['g'],to,cell,w,h,up); break
     # board at the mouth of the drive and one at the gate; closed roads where our survey ends
     for p,to in((np.array([41.,-311.]),np.array([70.,-300.])),(np.array([66.,-326.5]),np.array([40.,-345.]))): pass
     A_=roads.A823; D_=roads.DRIVE; i=int(np.argmin(np.hypot(*(A_.C-D_.C[0]).T)))

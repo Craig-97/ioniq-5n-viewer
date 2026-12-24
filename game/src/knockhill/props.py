@@ -166,11 +166,13 @@ def stand(b):
         for f_ in(0,.33,.67): q=Q(t0+(t1-t0)*f_,d0+(d1-d0)*f_,0); y=base(q[0],q[2]); bar([q[0],y-.1,q[2]],[q[0],y+1.08,q[2]],.07,'c_white')
     hx,hz=-383.2,-54.3; y=base(hx,hz)-.2; SP.box([hx,y,hz],(4.1,2.4,2.6),-.49,'concrete',top='c_roof'); SP.box([hx,y+2.6,hz],(4.3,2.6,.12),-.49,'c_silver')
 import pit_props; pit_props.setup(globals())
+import buildings; buildings.setup(globals()); buildings.paddock()
 nb=0
 for b in BLD:
     if not near(b['g'],545): continue
     c=np.array(b['g'].exterior.coords); s,l,d=frenet(c); nb+=1; nm=b['name'] or ''; near_pit=np.hypot(b['g'].centroid.x+20,b['g'].centroid.y+60)<150; a=b['area']; h=height_of(b); cx=b['g'].centroid
-    if b['cls']!='garages' and nm!='Scrutineering' and not (a<24 and d.min()<34): pit_props.solid(nm or 'building',h,ring_ccw(b['g'].simplify(.35)),True)
+    if b['cls']!='garages' and buildings.own(b): continue
+    if b['cls']!='garages' and not (a<24 and d.min()<34): pit_props.solid(nm or 'building',h,ring_ccw(b['g'].simplify(.35)),True)
     if b['cls']=='shelter': stand(b) if b['area']>250 else shelter(b,['c_greenp'])
     elif nm=='Race Control': building(b,['green','greenwin'],h,front=['greenwin','glass'])
     elif nm=='Circuit Office': building(b,['greenwin','greenwin'],h,front=['greenwin','greenwin'])
@@ -183,7 +185,6 @@ for b in BLD:
     elif nm=='Commentary Tower': building(b,['green','glass'],h)
     elif nm=='Timekeepers': building(b,'glass',h,fascia=None)
     elif a>200: building(b,'grey' if nb%2 else 'green',h,'gable')
-    elif a<24 and near_pit and l.min()>20 and np.median(np.where(s<1000,s+L,s))>1960: pit_props.container(cx.x,cx.y,pit_props.YAWG)          # rusty container by the marquee (drone, 2025)
     elif a<24 and d.min()<34:                                                                             # marshals' posts: small orange-topped huts on their mapped spots
         pit_props.marshal(cx.x,cx.y,b['g'])
     else: building(b,['white','grey','green','whitewin'][nb%4],h,'gable' if a>60 else 'flat')
@@ -249,15 +250,19 @@ a,b=np.array([31.75,299.4]),np.array([34.55,308.4]); a,b=[p+np.array([.95,-.30])
 rv=np.random.default_rng(12)
 pit_props.setup(globals()); from pit_props import truck,tent,car
 BU=unary_union([b['g'].buffer(1.5) for b in BLD if near(b['g'],545)]); used=[]
-def free(x,z,r): 
+def flat_(x,z): h=[base(x+a,z+b) for a in(-1.5,1.5) for b in(-1.5,1.5)]; return max(h)-min(h)<.42
+def free(x,z,r):
+    return flat_(x,z) and free_(x,z,r)
+def free_(x,z,r): 
     if BU.distance(Point(x,z))<r*.6 or any(np.hypot(x-a,z-b)<r+c for a,b,c in used): return False
-    if np.hypot(x+345,z+75)<48: return False
+    if np.hypot(x+345,z+75)<48 or np.hypot(x+187.5,z+111)<8.5: return False
     used.append((x,z,r)); return True
 ax=np.arctan2(T[int(1950/ds)][1],T[int(1950/ds)][0]); nv=0
 for s in np.arange(1722,2041,8.5):
     for l_,kind in((52,'c'),(66,'t'),(80,'t'),(92,'c'),(112,'v'),(122,'c')):
         x,z=(lambda a,b:at(a,b))(*old((s+rv.normal(0,1))%2041.8,l_+rv.normal(0,.6))); 
         if rv.random()<.30 or not PADD[0].contains(Point(x,z)): continue
+        if kind=='t' and any(b['g'].distance(Point(x,z))<(24 if 'Office' not in b['name'] else 17) for b in BLD if (b['name'] or '')[:5] in('Champ','Kinna','Circu')): continue          # room in front of the cafe, the bistro and the office
         if kind=='t' and free(x,z,8.4): (truck(x,z,ax+rv.choice([0,np.pi])+rv.normal(0,.03),rv.random()<.6) if rv.random()<.75 else tent(x,z,ax+rv.normal(0,.04))); nv+=1
         elif kind!='t' and free(x,z,2.6): car(x,z,ax+np.pi/2+rv.normal(0,.06),van=kind=='v' or rv.random()<.25); nv+=1
 for s0,s1,l0,l1 in((1165,1330,42,58),(1350,1480,44,54),(130,205,37,47)):

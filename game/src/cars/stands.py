@@ -184,7 +184,7 @@ def ph(name, h=None, k=1., n=9000, tol=.10, small=.012, tint=None):
     p = join(o); p['V'] = p['V'] * ([.8, 1, .62] if 'picnic' in name else 1); p['V'] -= [np.mean([p['V'][:, 0].min(), p['V'][:, 0].max()]), p['V'][:, 1].min(), np.mean([p['V'][:, 2].min(), p['V'][:, 2].max()])]; return p
 # parts of buildings: one metre wide and high, stretched to size where they are used (props.py); z = out of the wall
 def fitting(kind, l):
-    GLASS = m_((.36, .40, .43), M=.42, R=.05)
+    GLASS = m_((.44, .48, .51), M=1, R=.05)
     bx = (lambda a, b, **k: rbox(a, b, .008, **k)) if l == 0 else (lambda a, b, **k: slab(a, b, **k)); w = m_(WHITE, R=.35); dk = m_((.055, .057, .06), R=.4); f = dk if kind.startswith('wind') else w; o = []
     pane = lambda a, b, z, **k: quads([[(a[0], a[1], z), (b[0], a[1], z), (b[0], b[1], z), (a[0], b[1], z)]], **k)
     if kind[:3] == 'win' or kind == 'glaz':
