@@ -10,7 +10,8 @@ import {tyreGeometry, tyreMaps, tyreState, AXIS} from '../view/tyre.js';
 import {plate} from '../view/plate.js';
 import {buildDriver} from '../view/parts/driver.js';
 import {buildLight, buildPicture, lightState, twin, outdoors} from '../view/light.js';
-import {buildOthers, buildMarks, buildSmoke} from '../view/others.js';
+import {dentable, dentShadow, dentUni, outline, showDents} from '../view/damage.js';
+import {buildOthers, buildMarks, buildSmoke, DRAPE, drapeUni, layOn} from '../view/others.js';
 import {IONIQ} from './physics.js';
 const A = new URL('../assets/', import.meta.url).href, LIVE = 2, GLASS = 3, GRASS = 4, HAND = -1, SEAT = .371, GROUND = -.265;
 const CG = new T.Vector3(HAND * SEAT, GROUND + IONIQ.h - .017, 1.63 - IONIQ.wheelbase * (1 - IONIQ.front));      // centre of gravity in the car's scene
@@ -68,9 +69,12 @@ export class Stage {
   body(scene, aniso) {
     const mat = this.mat, part = this.part; for (const [k, rear] of [['x_plate_f', 0], ['x_plate_r', 1]]) if (mat[k]) { mat[k].map = plate(rear, aniso); mat[k].color.setScalar(1); } this.dress(scene, mat); const g = this.ext = new T.Group(); for (const n of [...scene.children]) { g.add(n); part['x_' + n.name] = n; } this.doorGlass = [];
     // on the road under the car only the sky it hides; the sun's shadow is drawn with everybody else's
-    const under = new T.ShaderMaterial({transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8, vertexColors: true, vertexShader: 'varying float s;void main(){s=color.r;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float s;void main(){gl_FragColor=vec4(0.,0.,0.,(1.-s)*.86);}'});
+    const under = new T.ShaderMaterial({uniforms: this.underU = drapeUni(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8, vertexColors: true, vertexShader: 'varying float s;' + DRAPE + 'void main(){s=color.r;vec4 w=modelMatrix*vec4(position,1.);w.y=drape(w.xz);gl_Position=onRoad(viewMatrix*w);}', fragmentShader: 'varying float s;void main(){gl_FragColor=vec4(0.,0.,0.,(1.-s)*.86);}'});
     g.traverse(n => { if (!n.isMesh) return; n.userData.x = 1; n.receiveShadow = !n.material.userData.noShadow; if (n.material === mat.x_shade) { n.material = under; n.castShadow = n.receiveShadow = false; } if (n.material === mat.x_mirror) { n.material = n.userData.live = this.door; n.castShadow = false; n.layers.enable(GLASS); this.mirrors.push(n); n.updateWorldMatrix(true, false); n.userData.m = n.matrixWorld.clone(); this.doorGlass.push(n); } });
-    g.updateMatrixWorld(true); this.upper = []; part.x_shell.traverse(n => n.isMesh && n.material !== mat.x_void && this.topFirst(n)); this.car.add(g); part.rear?.traverse(n => { if (n.isMesh && n.material === mat.glass) n.visible = false; }); this.wheels(part); this.shadeBase = part.x_shade.position.clone();
+    g.updateMatrixWorld(true); this.upper = []; part.x_shell.traverse(n => n.isMesh && n.material !== mat.x_void && this.topFirst(n)); this.car.add(g); part.rear?.traverse(n => { if (n.isMesh && n.material === mat.glass) n.visible = false; });
+    // everything but the wheels can be dented
+    this.bent = dentUni(); const deep = dentShadow(this.bent), done = new Set(); for (const [k, n] of Object.entries(part)) if (/^x_/.test(k) && !/wheel|shade/.test(k) && n.traverse) n.traverse(o => { if (!o.isMesh || !o.material.isMeshStandardMaterial) return; if (o.castShadow) o.customDepthMaterial = deep; if (!done.has(o.material)) { done.add(o.material); dentable(o.material, this.bent, o.material === mat.x_paint, /plate/.test(k) || o.material === mat.x_plate_f || o.material === mat.x_plate_r); } });
+    this.wheels(part);
   }
   topFirst(o) { const g = o.geometry, p = g.attributes.position, i = g.index.array, a = [], b = [], v = V(), h = k => v.fromBufferAttribute(p, k).applyMatrix4(o.matrixWorld).y; for (let t = 0; t < i.length; t += 3) (Math.max(h(i[t]), h(i[t + 1]), h(i[t + 2])) > .45 ? a : b).push(i[t], i[t + 1], i[t + 2]); const n = a.length; for (const q of b) a.push(q); g.setIndex(a); this.upper.push([g, n]); }
   // each wheel has its own turning tyre, so that one of them can lock
@@ -88,6 +92,7 @@ export class Stage {
   }
   setHand() {
     const h = HAND, p = this.part; this.shell.scale.x = h; this.mat.hand(true); const w = p.x_wipers; if (w) { w.position.x *= h; w.scale.x *= h; } this.car.position.set(h * SEAT, 0, 0); p.wheel.position.x = p.wheel.userData.x + h * .3716; this.spin.position.set(h * .3716, .716, .645); this.seats[1].position.set(h * 2 * SEAT - h * SEAT, 0, .17); this.figure.side(h); this.bend(0); this.aim(h); this.scene.updateMatrixWorld(true); this.aimInner(h); this.lamp.place(this.car.position);
+    const b = new T.Box3().setFromObject(p.x_shade); this.underU.box.value.set(b.min.x, b.min.z, b.max.x - b.min.x, b.max.z - b.min.z); const L = []; p.x_shell.traverse(n => { if (n.isMesh && n.material === this.mat.x_paint) L.push([n.geometry, n.matrixWorld]); }); this.edge = outline(L, GROUND + .30, GROUND + .82);
   }
   aim(h) { const eye = V(h * .371, 1.05, .215), v = V(), c = [V(), V()], N = [V(), V()], n = [0, 0]; for (const o of this.doorGlass) { const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.userData.m); v.x *= h; const s = v.x > 0 ? 0 : 1; c[s].add(v); n[s]++; } } for (const s of [0, 1]) { c[s].divideScalar(n[s] || 1); N[s].set(s ? -.10 : .10, -.045, -1).normalize().sub(v.copy(c[s]).sub(eye).normalize()).normalize(); } for (const o of this.doorGlass) { const p = o.geometry.attributes.position, a = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.userData.m); v.x *= h; const s = v.x > 0 ? 0 : 1; v.sub(c[s]).multiplyScalar(1 / 1.5).add(N[s]).normalize(); v.x *= h; v.toArray(a, i * 3); } o.geometry.setAttribute('normal', new T.BufferAttribute(a, 3)); } }
   // the middle mirror is turned until the driver sees the rear window in it
@@ -101,7 +106,7 @@ export class Stage {
   castAll(at) { const c = this.shadeCam, u = this.circuit.uni, n = this.shade.width, s = 80 / n; c.up.set(0, 0, -1); const L = this.sl ||= (() => { const m = new T.Matrix4().lookAt(SUN, V(), V(0, 1, 0)); return {x: V().setFromMatrixColumn(m, 0), y: V().setFromMatrixColumn(m, 1), m}; })(); const a = Math.round(at.dot(L.x) / s) * s - at.dot(L.x), b = Math.round(at.dot(L.y) / s) * s - at.dot(L.y); c.position.copy(at).addScaledVector(L.x, a).addScaledVector(L.y, b).addScaledVector(SUN, 45); c.quaternion.setFromRotationMatrix(L.m); c.updateMatrixWorld(true); this.r.setRenderTarget(this.shade); this.r.clear(); this.r.render(this.casters, c); this.r.setRenderTarget(null); u.mCars.value.makeTranslation(.5, .5, .5).multiply(MS.makeScale(.5, .5, .5)).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); }
   // ---- cars of this session
   field(world, cars) {
-    for (const o of this.others) o?.dispose(); this.others = []; this.marks.clear(); this.smoke.clear(); this.chase = null; this.w = world; const me = this.models.ioniq5n, info = cars.find(c => c.id === 'ioniq5n');
+    for (const o of this.others) o?.dispose(); this.others = []; this.marks.clear(); this.smoke.clear(); this.chase = null; this.w = world; this.dentN = -1; const me = this.models.ioniq5n, info = cars.find(c => c.id === 'ioniq5n');
     world.cars.forEach((e, i) => { const id = i ? (e.spec.id === 'ioniq' ? 'ioniq5n' : e.spec.id) : 'ioniq5n', c = i ? e.colour : null; const o = new this.kit.Other((this.models[id] || me).scene, {length: e.spec.length, width: e.spec.width, ...(cars.find(c => c.id === id) || info)}, c); this.others[i] = o; if (!i) { o.root.visible = o.patch.visible = false; } });
   }
   // models of other cars, fetched when a session needs them
@@ -135,7 +140,8 @@ export class Stage {
     lp(me, this.m); this.inv.copy(this.m).invert(); this.place.matrix.makeTranslation(CG.x, CG.y, CG.z).multiply(this.inv); this.place.matrixWorldNeedsUpdate = true; const rot = Q2.setFromRotationMatrix(this.inv); this.circuit.sky.quaternion.copy(rot); this.outside.sun.copy(SUN).applyQuaternion(rot).normalize(); this.at = V().setFromMatrixPosition(this.m);
     // own wheels and the dark patch under the car
     const hs = [], S = car.spec; this.wheel.forEach((o, i) => { const c = car.wheels[i]; o.n.position.copy(o.p); o.n.position.y += c.travel; o.n.quaternion.setFromAxisAngle(UP, c.steer).multiply(Q1.setFromAxisAngle(o.axis, c.turn)); o.tyre.quaternion.copy(Q1).invert(); o.turn.value = c.turn / (Math.PI * 2); const f = Math.abs(c.om) * S.radius > 9 && this.blurOn; if (f !== o.on) { o.on = f; o.blur.visible = f; o.fast.value = f ? 1 : 0; for (const q of o.sharp) q.visible = !f; } hs[i] = car.p[1] - c.gy; void hs; });
-    { const W = car.wheels, y = W.map(q => q.travel), sh = this.part.x_shade, pitch = -((y[0] + y[1]) - (y[2] + y[3])) / 2 / S.wheelbase, roll = ((y[0] + y[2]) - (y[1] + y[3])) / 2 / S.trackF; sh.position.copy(this.shadeBase); sh.position.y += (y[0] + y[1] + y[2] + y[3]) / 4 + .006; sh.rotation.set(pitch, 0, roll); }
+    { const n = (car.dentN || 0) + (this.damage === false ? .5 : 0); if (this.dentN !== n) { this.dentN = n; showDents(this.bent, car, this.edge, GROUND, this.damage !== false); } }
+    if (this.outsideView) this.part.x_shade.userData.on = layOn(this.underU, M1.copy(this.place.matrix).invert(), car.ground, GROUND);
     if (this.guide) { this.guide.visible = !!car.assists.line && !this.noGuide; const u = this.guideM.uniforms; u.me.value = me.f.s || 0; u.v.value = car.speed; u.all.value = car.assists.line > 1 ? 1 : 0; }
     const st = car.steer * S.steerRatio; this.wheelTurn = ease(this.wheelTurn || 0, 1.75 * Math.tanh(st / 1.75), Math.min(1, dt * 18)); this.bend(this.wheelTurn);
     // all cars: for the shadows, and to look at
@@ -171,7 +177,7 @@ export class Stage {
   draw(a, dt, opt = {}) {
     if (this.lost || !this.w) return; const r = this.r; this.frames++; r.info.reset(); this.sync(a, dt); if (dt > 0) this.effects(dt); this.aimCamera(Math.max(dt, .001)); const out = this.outsideView; this.casting(out);
     if (this.others.length) { const f = P2.set(this.m.elements[8], 0, this.m.elements[10]).multiplyScalar(out && this.view === 'tv' ? 0 : 20).add(this.at); this.castAll(f); }
-    const p = this.part; for (const k of ['roof', 'mirror']) p[k].visible = true; this.figure.show(this.view !== 'driver' || !opt.noDriver, this.view === 'driver'); this.ext.visible = true; for (const [g, n] of this.upper) g.setDrawRange(0, out ? Infinity : n); p.x_lamps.visible = out; p.x_shade.visible = out; for (const w of this.wheel) w.n.visible = out; if (this.frames % 4 === 0 || out) this.shine();
+    const p = this.part; for (const k of ['roof', 'mirror']) p[k].visible = true; this.figure.show(this.view !== 'driver' || !opt.noDriver, this.view === 'driver'); this.ext.visible = true; for (const [g, n] of this.upper) g.setDrawRange(0, out ? Infinity : n); p.x_lamps.visible = out; p.x_shade.visible = out && p.x_shade.userData.on !== false; for (const w of this.wheel) w.n.visible = out; if (this.frames % 4 === 0 || out) this.shine();
     if (this.frames % this.q.env === 0) this.lamp.go(this.outside, HAND, Math.max(dt, .001) * this.q.env, false); if (this.stale) { this.stale = false; this.relight(); }
     if (!out && this.frames % this.q.mirror === 0 || out && this.frames % 4 === 0) { const b = this.back; b.position.set(CG.x, .98, -1.2); b.rotation.set(0, 0, 0); b.updateMatrixWorld(); r.setRenderTarget(this.rear); r.clear(); r.render(this.outside.scene, b); r.setRenderTarget(null); }
     const k = r.getPixelRatio(); r.setViewport(0, 0, this.W, this.H); this.pic.film.time.value = this.frames * .01; this.pic.begin(this.W * k, this.H * k, this.q.msaa);

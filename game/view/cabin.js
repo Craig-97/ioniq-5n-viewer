@@ -75,7 +75,7 @@ function navStill(c, w, h) {
   c.fillStyle = '#dfe7ee'; for (let i = 0; i < 4; i++) c.fillRect(1238 + i * 7, 104 - i * 4, 4, 6 + i * 4);
 }
 // live values, set by the game
-export const LIVE = {speed: 0, front: 46, rear: 48, batt: 35, gx: 0, gz: 0, power: 0, gear: 'D', ngb: 0, charge: 84, lap: '00:00.00', lapNo: 0, best: '', void: false, clock: '15:36', thr: 0, brk: 0, split: 50, torque: 0, pedal: true, drift: false, track: null, at: [0, 0], miles: 0, range: 220, shift: false, rpm: 0, gearNo: 1, esc: 2, escOn: false, absOn: false};
+export const LIVE = {speed: 0, front: 46, rear: 48, batt: 35, gx: 0, gz: 0, power: 0, gear: 'D', ngb: 0, charge: 84, lap: '00:00.00', lapNo: 0, best: '', void: false, clock: '15:36', thr: 0, brk: 0, split: 50, torque: 0, pedal: true, drift: false, track: null, at: [0, 0], miles: 0, range: 220, shift: false, rpm: 0, gearNo: 1, regen: 0, coast: 1, esc: 2, escOn: false, absOn: false};
 function gaugeStill(c, w, h, uk, E) {
   c.fillStyle = '#04060a'; c.fillRect(0, 0, w, h); const Q = w / 1490 * 1.336; c.setTransform(Q, 0, 0, Q, -147 * Q, -670 * Q); const R = (s, x, y, px, f = '#fff', al = 'center') => text(c, s, x, y, px, f, 700, al, RACE, 'italic');
   // the dial
@@ -91,6 +91,8 @@ function gauge(c, w, h, uk) {
   const X = 704, Y = 982, a0 = Math.PI * 1.085, a1 = -Math.PI * .085, at = k => a0 + (a1 - a0) * Math.max(0, Math.min(1.02, k)), E = LIVE.shift;
   c.fillStyle = '#ff3322'; const a = at(E ? LIVE.rpm / 9000 : uk ? LIVE.speed / 180 : LIVE.speed / 300), n = [-Math.sin(a), -Math.cos(a)]; line(c, [[X + 222 * Math.cos(a) + n[0] * 5, Y - 222 * Math.sin(a) + n[1] * 5], [X + 112 * Math.cos(a) + n[0], Y - 112 * Math.sin(a) + n[1]], [X + 112 * Math.cos(a) - n[0], Y - 112 * Math.sin(a) - n[1]], [X + 222 * Math.cos(a) - n[0] * 5, Y - 222 * Math.sin(a) - n[1] * 5]], true); c.fill();
   if (LIVE.ngb > 0) { c.fillStyle = '#ff3322'; c.beginPath(); c.roundRect(X - 52, 874, 104, 30, 6); c.fill(); } text(c, LIVE.ngb > 0 ? 'NGB ' + Math.ceil(LIVE.ngb) : E ? 'GEAR ' + LIVE.gearNo : 'N', X, 890, LIVE.ngb > 0 || E ? 23 : 20, E && LIVE.rpm > 7500 && !(LIVE.ngb > 0) ? '#ff4433' : '#fff', 600, 'center', RACE); R(String(Math.round(LIVE.speed)), X, 946, 74); text(c, uk ? 'mph' : 'km/h', X, 985, 21, '#9fb0bf', 400, 'center', FONT, 'italic');
+  // how strongly it slows off the pedal, and what flows back to the battery
+  text(c, LIVE.regen > 2 ? 'REGEN ' + LIVE.regen + ' kW' : E ? 'REGEN AUTO' : 'REGEN ' + LIVE.coast, X, 1024, 23, LIVE.regen > 2 ? '#5fd35f' : '#9fb0bf', 600); c.fillStyle = '#1b2a22'; c.fillRect(X - 75, 1042, 150, 7); c.fillStyle = '#5fd35f'; c.fillRect(X - 75, 1042, 150 * Math.min(1, LIVE.regen / 210), 7);
   // traction, steering and lane marks, then the g meter
   c.strokeStyle = '#8ea0b0'; c.lineWidth = 2.4; line(c, [[508, 778], [517, 760]]); c.stroke(); line(c, [[542, 778], [533, 760]]); c.stroke(); c.beginPath(); c.roundRect(516, 765, 18, 11, 3); c.stroke(); c.strokeStyle = '#1c2a36'; line(c, [[210, 795], [560, 795]]); c.stroke(); line(c, [[850, 797], [1230, 797]]); c.stroke();
   c.strokeStyle = '#e8eef4'; c.lineWidth = 3; c.beginPath(); c.roundRect(907, 764, 22, 15, 3); c.stroke(); ring(c, 1034, 768, 10); c.stroke(); c.strokeStyle = '#ff4433'; c.lineWidth = 5; for (const [x, k] of [[948, 4], [1058, 3]]) for (let i = 0; i < k; i++) { line(c, [[x + i * 13, 779], [x + 6 + i * 13, 763]]); c.stroke(); }

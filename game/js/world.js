@@ -24,7 +24,7 @@ export class Walls {
   }
   bounce(c, rx, rz, nx, nz, deep, s) {
     const m = Math.min(deep, .25); c.p[0] += nx * m; c.p[2] += nz * m; const vn = c.pointV(rx, rz, nx, nz); if (vn >= 0) return; const J = -(1 + s.soft) * vn / c.soft(rx, rz, nx, nz), tx = -nz, tz = nx, vt = c.pointV(rx, rz, tx, tz), Jt = clamp(-vt / c.soft(rx, rz, tx, tz), -(s.hard ? .22 : .42) * J, (s.hard ? .22 : .42) * J);
-    c.kick(rx, -.15, rz, nx * J + tx * Jt, 0, nz * J + tz * Jt); c.hit = Math.max(c.hit, -vn); c.hitAt = [rx, rz]; if (Math.abs(vt) > 3) c.rub = Math.max(c.rub || 0, Math.abs(vt));
+    c.kick(rx, -.15, rz, nx * J + tx * Jt, 0, nz * J + tz * Jt); c.hit = Math.max(c.hit, -vn); c.hitAt = [rx, rz]; c.dent(rx, rz, nx, nz, -vn, s.hard ? 1 : .7); if (Math.abs(vt) > 3) c.rub = Math.max(c.rub || 0, Math.abs(vt));
   }
 }
 const NONE = [];
@@ -37,7 +37,7 @@ export function collide(a, b) {
   if (n) { cx /= n; cz /= n; } else { cx = (a.p[0] + b.p[0]) / 2; cz = (a.p[2] + b.p[2]) / 2; }
   const k = B.mass / (A.mass + B.mass), m = Math.min(best, .2) * .6; a.p[0] -= nx * m * k; a.p[2] -= nz * m * k; b.p[0] += nx * m * (1 - k); b.p[2] += nz * m * (1 - k);
   const ra = [cx - a.p[0], cz - a.p[2]], rb = [cx - b.p[0], cz - b.p[2]], vn = b.pointV(...rb, nx, nz) - a.pointV(...ra, nx, nz); if (vn >= 0) return true; const J = -1.12 * vn / (a.soft(...ra, nx, nz) + b.soft(...rb, nx, nz)), tx = -nz, tz = nx, vt = b.pointV(...rb, tx, tz) - a.pointV(...ra, tx, tz), Jt = clamp(-vt / (a.soft(...ra, tx, tz) + b.soft(...rb, tx, tz)), -.25 * J, .25 * J);
-  b.kick(rb[0], 0, rb[1], nx * J + tx * Jt, 0, nz * J + tz * Jt); a.kick(ra[0], 0, ra[1], -nx * J - tx * Jt, 0, -nz * J - tz * Jt); a.hit = Math.max(a.hit, -vn); b.hit = Math.max(b.hit, -vn); a.hitAt = ra; b.hitAt = rb; return true;
+  b.kick(rb[0], 0, rb[1], nx * J + tx * Jt, 0, nz * J + tz * Jt); a.kick(ra[0], 0, ra[1], -nx * J - tx * Jt, 0, -nz * J - tz * Jt); a.hit = Math.max(a.hit, -vn); b.hit = Math.max(b.hit, -vn); a.hitAt = ra; b.hitAt = rb; a.dent(ra[0], ra[1], -nx, -nz, -vn * k * 1.4, 1); b.dent(rb[0], rb[1], nx, nz, -vn * (1 - k) * 1.4, 1); return true;
 }
 // Laps of one car
 export class Timer {
