@@ -251,9 +251,13 @@ RC=np.random.default_rng(77); RK=np.random.default_rng(2024); PARK=[]
 DAILY=['citroen-c3','kia-sportage','peugeot-3008','renault-duster','hyundai-tucson','volvo-v40','vw-amarok','vw-polo','vw-up','ford-focus','renault-captur','vw-polo','ford-focus','volvo-v40','fiestazetecs','minicooper']
 FAST=['bmwe36m3','bmwe46m3','bmwm2','bmwm3e30','civicek9','cliors182','fiestast8','golfgti75','gryaris','gt3','meganers250','peugeot205gti','ford-escort','minicooper']
 SHADE=['#0b0c0e']*5+['#4d5257']*5+['#e9eaea']*5+['#8f9498']*3+['#2a2e33']*3+['#12305e']*3+['#7d1216']*2+['#b0141a','#1d5fa8','#16382b','#5b4a3c','#c9ccd0']
-def parked(kind,colour,x,z,yaw,wb,tr):
-    """one parked vehicle: place on the ground under its wheels and the way it leans"""
-    a,b=np.array([np.cos(yaw),np.sin(yaw)]),np.array([-np.sin(yaw),np.cos(yaw)]); h=[base(*(np.array([x,z])+a*f*wb/2+b*s*tr/2)) for f in(1,-1) for s in(1,-1)]; PARK.append([kind,colour,*np.round([x,np.mean(h),z,yaw,np.arctan2(h[0]+h[1]-h[2]-h[3],2*wb),np.arctan2(h[0]+h[2]-h[1]-h[3],2*tr)],4).tolist()])
+def parked(kind,colour,x,z,yaw,wb,tr,lat=None):
+    """one thing that stands there: place on the ground under it and the way it leans. lat: how far it reaches to the left and right (m, right is plus)"""
+    a,b=np.array([np.cos(yaw),np.sin(yaw)]),np.array([-np.sin(yaw),np.cos(yaw)]); lo,hi=lat or (-tr/2,tr/2); h=[base(*(np.array([x,z])+a*f*wb/2+b*s)) for f in(1,-1) for s in(hi,lo)]; R_,L_=h[0]+h[2],h[1]+h[3]; PARK.append([kind,str(colour),*np.round([x,(L_+(R_-L_)*-lo/(hi-lo))/2,z,yaw,np.arctan2(h[0]+h[1]-h[2]-h[3],2*wb),np.arctan2(R_-L_,2*(hi-lo))],4).tolist()])
+def small(kind,x,z,yaw,l,w,h,colour='#ffffff',solid_=True):
+    """a small thing: its stand-in is a box"""
+    q=SP.Q; SP.box([x,base(x,z)-.03,z],(l,w,h),yaw,'greyp'); SP.CAR.update(range(q,SP.Q)); parked(kind,colour,x,z,yaw,l*.8,w*.8)
+    if solid_: foot(kind,h,x,z,yaw,l,w)
 def car(x,z,yaw,van=False):
     if van: return vanm(x,z,yaw)
     q0=SP.Q; parked(str(RK.choice(FAST if RK.random()<.34 else DAILY)),str(RK.choice(SHADE)),x,z,yaw,2.6,1.5)
@@ -287,7 +291,7 @@ def vanm(x,z,yaw):
     wheels(Q,b,(H(.98),H(4.55)),1.0,.35); foot('van',2.3,x,z,yaw,5.9,2.0); SP.CAR.update(range(q0,SP.Q))
 def truck(x,z,yaw,tent_=None):
     """tractor unit with a race trailer of 13.6 m, some with an awning along the right-hand side"""
-    Q,a,b=frame_(x,z,yaw); c=RC.choice(['c_navy','c_red','c_white','bluep','c_charcoal']); sc=RC.choice(['trailer','trailer','whitep','c_silver','blackp','c_navy','whitep']); f1,f0=5.1,-8.5; h0,h1=.42,4.0; w=1.27
+    Q,a,b=frame_(x,z,yaw); c=RC.choice(['c_navy','c_red','c_white','bluep','c_charcoal']); sc=RC.choice(['trailer','trailer','whitep','c_silver','blackp','c_navy','whitep']); q0=SP.Q; hue=str(RK.choice(['#12305e','#a3121a','#1d5fa8','#1c1e21','#16382b','#c8501a','#5a1f6b','#0d6b72'])); parked('lorry-'+str(RK.choice(list('abc'))),hue,x,z,yaw,10.,2.); f1,f0=5.1,-8.5; h0,h1=.42,4.0; w=1.27
     raw([Q(f0,w,h0),Q(f1,w,h0),Q(f1,w,h1),Q(f0,w,h1)],[(0,0),(1,0),(1,1),(0,1)],sc); raw([Q(f1,-w,h0),Q(f0,-w,h0),Q(f0,-w,h1),Q(f1,-w,h1)],[(1,0),(0,0),(0,1),(1,1)],sc); raw([Q(f0,-w,h0),Q(f0,w,h0),Q(f0,w,h1),Q(f0,-w,h1)],[(0,0),(1,0),(1,1),(0,1)],'trailerrear'); raw([Q(f1,w,h0),Q(f1,-w,h0),Q(f1,-w,h1),Q(f1,w,h1)],[(.2,.4),(.6,.4),(.6,.7),(.2,.7)],'whitep'); flat([Q(f0,w,h1),Q(f1,w,h1),Q(f1,-w,h1),Q(f0,-w,h1)],'whitep',4,1)
     if sc!='trailer': [SP.box(Q(f_,0,h0-.0),(l_,2*w+.02,.55),yaw,'greyp',skip=('top',)) for f_,l_ in((-7.6,1.6),(1.,5.))]; [bar(Q(f0+j*2.27,s*(w+.012),h0+.56),Q(f0+j*2.27,s*(w+.012),h1),.03,'greyp') for j in range(7) for s in(-1,1)]
     for s in(1,-1): cyl(Q(-4.2,s*(w-.32),.5),b*s,.5,.33,'rubberb','wheel',14,both=False); cyl(Q(-5.45,s*(w-.32),.5),b*s,.5,.33,'rubberb','wheel',14,both=False); cyl(Q(-2.95,s*(w-.32),.5),b*s,.5,.33,'rubberb','wheel',14,both=False)
@@ -298,21 +302,25 @@ def truck(x,z,yaw,tent_=None):
         P=[Q(g0,s*W,.7),Q(g1+.09,s*W,.7),Q(g1+.02,s*W,2.35),Q(g0,s*W,2.35)]; P=P if s>0 else [P[1],P[0],P[3],P[2]]; raw(P,[(.3,.3),(.7,.3),(.7,.7),(.3,.7)],c); P=[Q(g0,s*W,2.35),Q(7.95,s*W,2.35),Q(7.35,s*W,3.5),Q(g0,s*W,3.55)]; P=P if s>0 else [P[1],P[0],P[3],P[2]]; raw(P,[(.3,.3),(.7,.3),(.7,.7),(.3,.7)],c)
         P=[Q(6.75,s*(W+.01),1.85),Q(7.72,s*(W+.01),1.75),Q(7.62,s*(W+.01),2.75),Q(6.85,s*(W+.01),2.75)]; P=P if s>0 else [P[1],P[0],P[3],P[2]]; raw(P,[(.3,.3),(.7,.3),(.7,.7),(.3,.7)],'glassd')
         cyl(Q(7.25,s*(W-.3),.5),b*s,.5,.31,'rubberb','wheel',14,both=False); cyl(Q(4.4,s*(W-.4),.5),b*s,.5,.40,'rubberb','wheel',14,both=False); SP.box(Q(7.75,s*(W+.17),2.0),(.12,.24,.62),yaw,'blackp'); SP.box(Q(g1+.09,s*.92,.75),(.05,.42,.2),yaw,'chrome')
-    raw([Q(g0,-W,.7),Q(g0,W,.7),Q(g0,W,3.55),Q(g0,-W,3.55)],[(.3,.3),(.7,.3),(.7,.7),(.3,.7)],c); SP.box(Q(5.6,0,.55),(3.2,.9,.4),yaw,'blackp'); foot('transporter',4.,*(Q(-.2,0,0)[[0,2]]),yaw,16.6,2.55)
+    raw([Q(g0,-W,.7),Q(g0,W,.7),Q(g0,W,3.55),Q(g0,-W,3.55)],[(.3,.3),(.7,.3),(.7,.7),(.3,.7)],c); SP.box(Q(5.6,0,.55),(3.2,.9,.4),yaw,'blackp'); foot('transporter',4.,*(Q(-.2,0,0)[[0,2]]),yaw,16.6,2.55); SP.CAR.update(range(q0,SP.Q))
     if tent_:
+        m_=Q(-1.5,1.275,0); parked('awning',hue,m_[0],m_[2],yaw+np.pi,8.,0,(-5.6,0.)); q0=SP.Q
+        for k_,f_,s_,t_,l_,w_,h_ in(('generator',-8.2,2.3,.3,.58,.80,.58),('chair',.2,4.6,2.6,.62,.64,.85),('chair',1.1,4.9,2.2,.62,.64,.85),('chest',2.9,5.9,3.2,.41,.69,.64)):
+            if RK.random()<.7: q_=Q(f_,s_,0); small(k_,q_[0],q_[2],yaw+t_,l_,w_,h_)
         d=5.6; f=(-6.5,3.5); fl_=lambda f_,s_:base(*(Q(f_,s_,0)[[0,2]]))-Q(0,0,0)[1]
         flat([Q(f[0],w+d,2.55),Q(f[1],w+d,2.55),Q(f[1],w,3.5),Q(f[0],w,3.5)],'awning',6,3,2,1); flat([Q(f[1],w+d,2.50),Q(f[0],w+d,2.50),Q(f[0],w,3.45),Q(f[1],w,3.45)],'awning',6,3,2,1)
         for e,s in((f[0],1),(f[1],-1)):
             for o in(0,1): P=[Q(e,w,.05),Q(e,w+d,fl_(e,w+d)),Q(e,w+d,2.55),Q(e,w,3.5)]; P=P if (s>0)^bool(o) else [P[1],P[0],P[3],P[2]]; flat(P,'awning',2,2)
         P=[Q(f[0],w+d,fl_(f[0],w+d)),Q(f[0]+3.3,w+d,fl_(f[0],w+d)),Q(f[0]+3.3,w+d,2.55),Q(f[0],w+d,2.55)]; flat(P,'awning',2,2); flat([P[1],P[0],P[3],P[2]],'awning',2,2)
         for f_ in(f[0],f[0]+3.33,f[0]+6.66,f[1]): bar(Q(f_,w+d,fl_(f_,w+d)),Q(f_,w+d,2.55),.08,'alu')
-        bar(Q(f[0],w+d,2.52),Q(f[1],w+d,2.52),.08,'alu'); p=Q(f[0],w+d/2,0); foot('awning',2.5,*(Q((f[0]+f[1])/2,w+d/2,0)[[0,2]]),yaw,10.,d)
+        bar(Q(f[0],w+d,2.52),Q(f[1],w+d,2.52),.08,'alu'); p=Q(f[0],w+d/2,0); foot('awning',2.5,*(Q((f[0]+f[1])/2,w+d/2,0)[[0,2]]),yaw,10.,d); SP.CAR.update(range(q0,SP.Q))
 def tent(x,z,yaw,l=6.,w=4.5,h=2.3):
     """pop-up shelter: four legs, valance, one side wall"""
+    q0=SP.Q; parked('shelter',RK.choice(['#e9eaea','#12305e','#a3121a','#1c1e21','#1d5fa8']),x,z,yaw+np.pi/2,4.,5.5)
     Q,a,b=frame_(x,z,yaw); c=RC.choice(['c_canvas','c_canvas','bluep','c_red','blackp']); K=[(-l/2,w/2),(l/2,w/2),(l/2,-w/2),(-l/2,-w/2)]; tp=Q(0,0,h+1.0); fy=lambda f,s:base(*(Q(f,s,0)[[0,2]]))-Q(0,0,0)[1]
     for i in range(4):
         p,q=K[i],K[(i+1)%4]; P,q3=Q(*p,h),Q(*q,h); raw([P,q3,tp,tp],[(.2,.2),(.8,.2),(.5,.8),(.5,.8)],c); raw([q3,P,tp,tp],[(.2,.2),(.8,.2),(.5,.8),(.5,.8)],c); raw([Q(*p,h-.28),Q(*q,h-.28),q3,P],[(.2,.2),(.8,.2),(.8,.4),(.2,.4)],c); raw([Q(*q,h-.28),Q(*p,h-.28),P,q3],[(.2,.2),(.8,.2),(.8,.4),(.2,.4)],c); bar(Q(*p,fy(*p)-.05),P,.05,'alu')
-    p,q=K[2],K[3]; flat([Q(*p,fy(*p)),Q(*q,fy(*q)),Q(*q,h),Q(*p,h)],'awning',2,2); flat([Q(*q,fy(*q)),Q(*p,fy(*p)),Q(*p,h),Q(*q,h)],'awning',2,2); SP.box(Q(-1.3,-.9,.0),(1.8,.7,.75),yaw,'bench'); SP.box(Q(1.2,-1.3,0),(.9,.55,.62),yaw,'crate',top='blackp'); foot('shelter',2.3,x,z,yaw,l,w)
+    p,q=K[2],K[3]; flat([Q(*p,fy(*p)),Q(*q,fy(*q)),Q(*q,h),Q(*p,h)],'awning',2,2); flat([Q(*q,fy(*q)),Q(*p,fy(*p)),Q(*p,h),Q(*q,h)],'awning',2,2); SP.box(Q(-1.3,-.9,.0),(1.8,.7,.75),yaw,'bench'); SP.box(Q(1.2,-1.3,0),(.9,.55,.62),yaw,'crate',top='blackp'); foot('shelter',2.3,x,z,yaw,l,w); SP.CAR.update(range(q0,SP.Q))
 # ------------------------------------------------------------------ paddock
 def lampost(x,z,yaw,h=7.5): y=base(x,z); cyl([x,y-.1,z],(0,1,0),.07,h,'c_galv',None,8,r2=.045); e=np.array([np.cos(yaw),0,np.sin(yaw)]); bar([x,y+h-.1,z],np.array([x,y+h+.15,z])+e*.9,.05,'c_galv'); SP.box(np.array([x,y+h+.08,z])+e*1.1,(.55,.22,.10),yaw,'greyp')
 def container(x,z,yaw,cell='rust',l=6.06,w=2.44,h=2.59): y=base(x,z)-.05; Q,a,b=frame_(x,z,yaw); SP.box([x,y,z],(l,w,h),yaw,cell,top='greyp'); [SP.box(Q(sx*(l/2-.06),sy*(w/2-.06),-.05),(.16,.16,h+.03),yaw,cell) for sx in(-1,1) for sy in(-1,1)]; foot('container',h,x,z,yaw,l,w)

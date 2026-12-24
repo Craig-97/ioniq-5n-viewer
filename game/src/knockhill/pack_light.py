@@ -12,7 +12,10 @@ qlo,qx=np.array(H['q']['lo']),np.array(H['q']['ext'])
 for m in [m for m in H['meshes'] if m['mat']=='props' and m['chunk']==9]:
     V=np.frombuffer(old(2,m['pos']),'<u2').reshape(-1,3)/65535*qx+qlo; up=P['props9_n'][:,1]>.45
     for c in H['parked']:
-        k=(np.hypot(V[:,0]-c[2],V[:,2]-c[4])<1.7)&(V[:,1]>c[3]+.75)&(V[:,1]<c[3]+3)&up; k=k if k.any() else np.hypot(V[:,0]-c[2],V[:,2]-c[4])<2.5; c+=[round(float(P['props9_s'][k].mean()),3)]+[round(float(v),4) for v in P['props9_e'][k].mean(0)]
+        k=(np.hypot(V[:,0]-c[2],V[:,2]-c[4])<1.7)&(V[:,1]>c[3]+.45)&(V[:,1]<c[3]+4.3)&up; k=k if k.any() else np.hypot(V[:,0]-c[2],V[:,2]-c[4])<4; assert k.any(),c; c+=[round(float(P['props9_s'][k].mean()),3)]+[round(float(v),4) for v in P['props9_e'][k].mean(0)]
+    N9=P['props9_n']
+    for c in H['fixed']:
+        o=np.array([np.cos(c[5]),0,np.sin(c[5])]); d=V-np.array(c[2:5]); k=(np.hypot(d[:,0],d[:,2])<c[6]/2+.12)&(d[:,1]>-.1)&(d[:,1]<c[7]+.1)&(N9@o>.8); assert k.any(),c; c+=[round(float(P['props9_s'][k].mean()),3)]+[round(float(v),4) for v in P['props9_e'][k].mean(0)]
 H['meshes']=[m for m in H['meshes'] if not(m['mat']=='props' and m['chunk']==9)]
 for m in H['meshes']:
     k=m['mat']+str(m['chunk'])

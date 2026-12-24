@@ -112,7 +112,7 @@ def look(ids, out, l=0):
     ims += [ims[0] * 0] * (-len(ims) % 4); cv2.imwrite(out, np.vstack([np.hstack(ims[i:i + 4]) for i in range(0, len(ims), 4)]))
 def pack():
     hi, lo, info = {}, {}, {}
-    for id in [*CFG, *OWN]:
+    for id in [*CFG, *OWN, 'lorry-a', 'lorry-b', 'lorry-c', 'awning', 'cartrailer', 'boxtrailer', 'shelter', 'booth', 'picnic', 'generator', 'chest', 'chair', 'winw', 'winwb', 'wind', 'windb', 'glaz', 'door', 'steeldoor', 'roller']:
         d = pickle.load(open(OUT + id + '.pkl', 'rb')); info[id] = dict(l=round(d['L'], 3), w=round(d['w'], 3), h=round(d['h'], 3))
         for l, x in enumerate(d['lods']): (hi if l < 2 else lo)[f'{id}~{l}'] = x
     print(sum(glb.write(AST + 'parked_hi.glb', hi).values()), sum(glb.write(AST + 'parked_lo.glb', lo).values()), os.path.getsize(AST + 'parked_hi.glb'), os.path.getsize(AST + 'parked_lo.glb')); json.dump(info, open(H + '/data_parked.json', 'w'))

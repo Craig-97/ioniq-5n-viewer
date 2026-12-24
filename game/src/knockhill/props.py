@@ -72,9 +72,31 @@ def bar(a,b,w,cell):
 # ------------------------------------------------------------------ buildings
 def rect(g):
     r=np.array(g.minimum_rotated_rectangle.exterior.coords)[:4]; r=r if np.hypot(*(r[1]-r[0]))>=np.hypot(*(r[2]-r[1])) else np.roll(r,-1,0); a=np.cross(r[1]-r[0],r[2]-r[1]); return r if a>0 else r[::-1][[1,2,3,0]] if False else (r if a>0 else r[[1,0,3,2]])
+# windows and doors stand proud of the wall's picture: the parts are models (src/cars/stands.py), here only their places. From the wall's left end: from, to, bottom, top as shares of one cell
+FIX=[]; WINS=dict(greenwin=('winw',[(.069,.254),(.296,.481),(.522,.707),(.749,.934)],.306,.703),whitewin=('wind',[(.070,.230),(.305,.465),(.539,.699),(.774,.934)],.322,.686),glass=('glaz',[(.0085+i*.1639,.1755+i*.1639) for i in range(6)],.231,.844),olive=('winw',[(.143,.401),(.625,.885)],.417,.814))
+HUES=['#7d1216','#12305e','#e9eaea','#2a2e33','#16382b']
+def fix(kind,m,e,w,y0,h,hue='#e9eaea'):
+    o=np.array([-e[1],e[0]]); a,b=m-e*w/2+o*.03,m+e*w/2+o*.03; q=SP.Q; SP.quad([[a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y0+h,b[1]],[a[0],y0+h,a[1]]],'c_white'); SP.CAR.add(q); FIX.append([kind,hue,*np.round([m[0]+o[0]*.004,y0,m[1]+o[1]*.004,np.arctan2(o[1],o[0]),w,h],4).tolist()])
+def fixes(p,e,l,m,y0,hh,cell,px,py,v):
+    if v is not None or hh<1.9: return
+    k=max(int(np.ceil(hh/py-.35)),1); w=l/m; U=min(1.,w/px); r=np.random.default_rng(int(abs(p[0]*31+p[1]*17))); hue=HUES[int(abs(p[0]+p[1])/9)%5]; gap=lambda f:float(base(*(p+e*f)))-y0
+    for j in range(k):
+        c=cell[min(j,len(cell)-1)] if isinstance(cell,list) else cell
+        if c in WINS:
+            kd,L_,v0,v1=WINS[c]
+            for i in range(m):
+                for n_,(a,b) in enumerate(L_):
+                    if b>U+.01: continue
+                    f=(i+(a+b)/2/U)*w; W=(b-a)/U*w; y=y0+hh*(j+v0)/k; t=y0+hh*(j+v1)/k
+                    if j==0 and kd!='glaz' and l>6 and n_==1 and i%4==0 and 1.95<t-y0-gap(f)<3.3: g=gap(f); fix('door',p+e*f,e,W,y0+g,t-y0-g,hue)
+                    else: fix(kd+('b' if kd!='glaz' and r.random()<.4 else ''),p+e*f,e,W,y,t-y)
+        elif j==0 and c in('green','grey','white') and l>5.5 and hh>3.2 and py==4.:
+            f=l/2; g=gap(f)
+            if l<16 and r.random()<.7 and hh-g>2.9: fix('roller',p+e*f,e,min(3.2,l*.5),y0+g,min(3.2,hh-g-.35),hue)
+            elif hh-g>2.4: fix('steeldoor',p+e*(l*.22),e,1.0,y0+gap(l*.22),2.1,hue)
 def wall(p,q,y0,y1,cell,px=8.,py=4.,ao=.6,v=None,flip=False):
     """vertical wall from p to q (x,z), seen with p on the left; repeats the cell every px metres"""
-    l=np.hypot(*(q-p)); m=max(1,int(round(l/px))); hh=y1-y0
+    l=np.hypot(*(q-p)); m=max(1,int(round(l/px))); hh=y1-y0; e_=(q-p)/max(l,1e-6); fixes(p,e_,l,m,y0,hh,cell,px,py,v)
     for i in range(m):
         a=p+(q-p)*i/m; b=p+(q-p)*(i+1)/m; k=int(np.ceil(hh/py-.35)) if v is None else 1; k=max(k,1)
         for j in range(k): z0=y0+hh*j/k; z1=y0+hh*(j+1)/k; c=cell[min(j,len(cell)-1)] if isinstance(cell,list) else cell; SP.quad([[a[0],z0,a[1]],[b[0],z0,b[1]],[b[0],z1,b[1]],[a[0],z1,a[1]]],c,u=(0,min(1.,l/m/px)),v=v or (0,1),ao=(ao if j==0 else 1,1))
@@ -89,7 +111,13 @@ def building(b,cells,h,roof='flat',front=None,roofcell='c_roof',fascia=None,fh=1
         r=np.array(g.minimum_rotated_rectangle.exterior.coords)[:4]; r=ring_ccw(Polygon(r)); 
         if np.hypot(*(r[1]-r[0]))<np.hypot(*(r[2]-r[1])): r=np.roll(r,-1,0)
         c=r; w=np.hypot(*(r[2]-r[1])); top=top-w*.085 if 'top' in b else top; rd=top+w*.17; m1=(r[1]+r[2])/2; m2=(r[3]+r[0])/2; ov=(r[1]-r[0])/np.hypot(*(r[1]-r[0]))*.25; Y3=lambda p,yy_:[p[0],yy_,p[1]]
-        SP.quad([Y3(r[0]-ov,top-.05),Y3(r[1]+ov,top-.05),Y3(m1+ov,rd),Y3(m2-ov,rd)],roofcell); SP.quad([Y3(r[2]+ov,top-.05),Y3(r[3]-ov,top-.05),Y3(m2-ov,rd),Y3(m1+ov,rd)],roofcell)
+        rc='grey' if roofcell=='c_roof' else roofcell; side=(r[2]-r[1])/w
+        for a_,b_,c_,d_,sg in((r[0]-ov,r[1]+ov,m1+ov,m2-ov,-1),(r[2]+ov,r[3]-ov,m2-ov,m1+ov,1)):          # ribbed sheets from eaves to ridge
+            a_,b_=a_+side*sg*.12,b_+side*sg*.12; n_=max(1,int(round(np.hypot(*(b_-a_))/8)))
+            for i in range(n_): f0,f1=i/n_,(i+1)/n_; SP.quad([Y3(a_+(b_-a_)*f0,top-.07),Y3(a_+(b_-a_)*f1,top-.07),Y3(d_+(c_-d_)*f1,rd),Y3(d_+(c_-d_)*f0,rd)],rc,v=(.12,.95),ao=(.95,1))
+            l_=np.hypot(*(b_-a_)); mm=(a_+b_)/2+side*sg*.05; yw=np.arctan2(*(b_-a_)[::-1]); SP.box([mm[0],top-.17,mm[1]],(l_,.12,.10),yw,'c_silver')          # gutter, pipes down to the ground
+            for f in(.02,.98): q_=a_+(b_-a_)*f-side*sg*.05; g_=base(*q_); SP.box([q_[0],g_-.1,q_[1]],(.08,.08,top-.1-g_),yw,'c_silver',skip=('top',))
+        mr=(m1+m2)/2; SP.box([mr[0],rd-.07,mr[1]],(np.hypot(*(m1-m2))+.5,.34,.10),np.arctan2(*(m1-m2)[::-1]),rc if rc!='grey' else 'c_silver')
         ce=cells[0] if isinstance(cells,list) else cells
         for p,q,m in((r[1],r[2],m1),(r[3],r[0],m2)): SP.quad([Y3(p,top),Y3(q,top),Y3(m,rd),Y3(m,rd)],ce,v=(0,.4))
     else:
@@ -97,6 +125,7 @@ def building(b,cells,h,roof='flat',front=None,roofcell='c_roof',fascia=None,fh=1
         for t in f:
             p=[[c[j][0],top,c[j][1]] for j in t]; n_=np.cross(np.subtract(p[1],p[0]),np.subtract(p[2],p[0])); p=p if n_[1]>0 else p[::-1]; SP.quad([p[0],p[1],p[2],p[2]],roofcell,n=(0,1,0),ao=(.9,.9))
         for i in range(len(c)): p,q=c[i],c[(i+1)%len(c)]; e=(q-p)/np.hypot(*(q-p)); SP.quad([[p[0],top,p[1]],[q[0],top,q[1]],[q[0],top+ph,q[1]],[p[0],top+ph,p[1]]],'c_charcoal'); SP.quad([[q[0],top,q[1]],[p[0],top,p[1]],[p[0],top+ph,p[1]],[q[0],top+ph,q[1]]],'c_charcoal')
+    for p in c: SP.box([p[0],y,p[1]],(.16,.16,top-y),np.arctan2(*(c[1]-c[0])[::-1]),'c_white' if 'white' in str(cells) else 'c_charcoal' if 'grey' in str(cells) else 'c_silver',skip=('top',))          # corner trims
     for i in range(len(c)):
         p,q=c[i],c[(i+1)%len(c)]; tt=toward_track(p,q); l=np.hypot(*(q-p)); ce=front if (front and tt>.6 and l>4) else cells; wall(p,q,y,top,ce if l>3.5 or not isinstance(ce,list) else ['green' if 'green' in ce[0] else 'grey'])
         if fascia and tt>.6 and l>5: e=(q-p)/l; o=np.array([-e[1],e[0]])*.12; w_=min(l*.86,fh*10.6); m=(p+q)/2; a,bb=m-e*w_/2+o,m+e*w_/2+o; SP.quad([[a[0],top-fh+.1,a[1]],[bb[0],top-fh+.1,bb[1]],[bb[0],top+.1,bb[1]],[a[0],top+.1,a[1]]],fascia)
@@ -235,7 +264,7 @@ for s0,s1,l0,l1 in((1165,1330,42,58),(1350,1480,44,54),(130,205,37,47)):
 for s_,l_,k_ in((2075.,27.6,0),(2082.,27.8,0),(2118.,27.5,0)):
     x,z=at(s_%L,l_); y=base(x,z); yw=yawt(s_%L)+.05; pit_props.vanm(x,z,yw); continue; SP.box([x,y+.35,z],(k_,2.3,2.55),yw,'c_white'); SP.box([x,y+1.55,z],(k_*.8,2.34,.55),yw,'c_darkglass',skip=('top',)); SP.box([x,y+.02,z],(k_*.7,1.9,.5),yw,'c_black',skip=('top',))
 import roam_props; roam_props.setup(globals()); roam_props.everything(free)
-pit_props.finish_(); print('buildings',nb,'vehicles',nv,'quads',SP.Q)
+pit_props.finish_(); print('windows and doors',len(FIX),'buildings',nb,'vehicles',nv,'quads',SP.Q)
 # bodywork (SP.SM) is smooth: its corners are shared whatever light falls on them
 def finish():
     P,U,N,AO=SP.done(); m=len(P); q=P.reshape(-1,3); nn=N.reshape(-1,3); ao=AO.reshape(-1); vis=np.concatenate([sunvis(q[i:i+100000]+nn[i:i+100000]*.35,self_=.05,trees=True) for i in range(0,len(q),100000)]); lit=vlight(q,nn,ao=ao*.92,vis=vis); lc=np.sqrt(np.clip(lit/LG,0,1)); q=snap(q)
@@ -252,7 +281,7 @@ def fence_mesh():
     V=snap(np.concatenate(V)); emit('fence',8,V,np.concatenate(F),fence=np.concatenate(A).astype(np.float32))
 # ------------------------------------------------------------------ write
 def write(path):
-    T_=np.load(KH+'trees.npz')['T']; g_=mesh.GROUND_Y(T_[:,:2]); g_=np.where(shapely.contains_xy(pit.region(),T_[:,0],T_[:,1]),np.nan,g_); T_[:,6]=np.where(np.isnan(g_)|(np.abs(T_[:,:2]-[45,150]).max(1)>511),T_[:,6],g_); r=np.hypot(T_[:,0]-45,T_[:,1]-150); ch=np.where(r>640,4,chunk_p(T_[:,:2])); blob=bytearray(); H=dict(q=dict(lo=QLO.tolist(),ext=QX.tolist()),meshes=[],trees=[],parked=pit_props.PARK,sun=SUN.round(5).tolist(),lg=LG,sunc=SUNC.tolist(),skyc=SKYC.tolist(),length=L,near=[NX0,NZ0,NW],land=[LX0,LZ0,LW*LR],names=NAMES)
+    T_=np.load(KH+'trees.npz')['T']; g_=mesh.GROUND_Y(T_[:,:2]); g_=np.where(shapely.contains_xy(pit.region(),T_[:,0],T_[:,1]),np.nan,g_); T_[:,6]=np.where(np.isnan(g_)|(np.abs(T_[:,:2]-[45,150]).max(1)>511),T_[:,6],g_); r=np.hypot(T_[:,0]-45,T_[:,1]-150); ch=np.where(r>640,4,chunk_p(T_[:,:2])); blob=bytearray(); H=dict(q=dict(lo=QLO.tolist(),ext=QX.tolist()),meshes=[],trees=[],parked=pit_props.PARK,fixed=FIX,sun=SUN.round(5).tolist(),lg=LG,sunc=SUNC.tolist(),skyc=SKYC.tolist(),length=L,near=[NX0,NZ0,NW],land=[LX0,LZ0,LW*LR],names=NAMES)
     def put(a): 
         while len(blob)%4: blob.append(0)
         o=len(blob); blob.extend(a.tobytes()); return [o,int(a.size)]

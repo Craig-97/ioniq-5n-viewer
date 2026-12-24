@@ -84,7 +84,7 @@ def board(g,to,cell,w,h,up):
     _,m,e,o,l=best; w=min(w,l*.9); r=np.array([-o[1],o[0]]); a,b=m-r*w/2+o*.1,m+r*w/2+o*.1; e_=b-a; q=[a,b] if e_[1]*-o[0]+e_[0]*o[1]>0 else [b,a]          # seen from outside, z down: the text runs to the reader's right; y=max(base(*(m+o*1.)),base(*m)); sign(q[0],q[1],y+up,h,cell)
 def trailer(x,z,yaw,kind=0):
     """kind 0: open car trailer, 1: closed box trailer"""
-    Q,a,b=frame_(x,z,yaw)
+    q0=SP.Q; pit_props.parked('boxtrailer' if kind else 'cartrailer',['#1d5fa8','#a3121a','#1c1e21'][int(abs(x))%3],x,z,yaw,3.,2.); Q,a,b=frame_(x,z,yaw)
     if kind: SP.box(Q(0,0,.42),(4.6,2.1,2.15),yaw,'whitep',top='greyp'); raw([Q(-2.31,-1.0,.5),Q(-2.31,1.0,.5),Q(-2.31,1.0,2.5),Q(-2.31,-1.0,2.5)],[(0,0),(1,0),(1,1),(0,1)],'trailerrear')
     else:
         for s in(-1,1): SP.box(Q(0,s*.72,.44),(4.5,.44,.07),yaw,'galvrib'); SP.box(Q(-2.7,s*.72,.24),(1.1,.40,.05),yaw,'galvrib')
@@ -92,9 +92,9 @@ def trailer(x,z,yaw,kind=0):
     for s in(-1,1):
         for f in(-.42,.36): SP.box(Q(f,s*1.13,.02),(.60,.20,.60),yaw,'rubberb')
         SP.box(Q(-.03,s*1.13,.66),(1.6,.26,.05),yaw,'blackp')
-    bar(Q(2.2,.6,.44),Q(3.5,0,.44),.09,'alu'); bar(Q(2.2,-.6,.44),Q(3.5,0,.44),.09,'alu'); bar(Q(3.3,.0,.0),Q(3.3,0,.6),.06,'alu'); foot('trailer',1. if not kind else 2.5,x,z,yaw,5.0 if not kind else 4.8,2.3)
+    bar(Q(2.2,.6,.44),Q(3.5,0,.44),.09,'alu'); bar(Q(2.2,-.6,.44),Q(3.5,0,.44),.09,'alu'); bar(Q(3.3,.0,.0),Q(3.3,0,.6),.06,'alu'); foot('trailer',1. if not kind else 2.5,x,z,yaw,5.0 if not kind else 4.8,2.3); SP.CAR.update(range(q0,SP.Q))
 def table(x,z,yaw,para=None):
-    Q,a,b=frame_(x,z,yaw); SP.box(Q(0,0,.70),(1.8,.75,.06),yaw,'wood2'); [SP.box(Q(0,s*.68,.42),(1.8,.26,.05),yaw,'wood2') for s in(-1,1)]; [bar(Q(f,s*.66,-.02),Q(f,-s*.1,.70),.07,'wood2') for f in(-.62,.62) for s in(-1,1)]
+    q0=SP.Q; pit_props.parked('picnic','#ffffff',x,z,yaw,1.6,1.2); Q,a,b=frame_(x,z,yaw); SP.box(Q(0,0,.70),(1.8,.75,.06),yaw,'wood2'); [SP.box(Q(0,s*.68,.42),(1.8,.26,.05),yaw,'wood2') for s in(-1,1)]; [bar(Q(f,s*.66,-.02),Q(f,-s*.1,.70),.07,'wood2') for f in(-.62,.62) for s in(-1,1)]; SP.CAR.update(range(q0,SP.Q))
     if para:
         bar(Q(0,0,.7),Q(0,0,2.35),.05,'alu'); t=Q(0,0,2.55); c=[Q(1.35*np.cos(k*np.pi/3),1.35*np.sin(k*np.pi/3),2.1) for k in range(6)]
         for k in range(6): p,q=c[k],c[(k+1)%6]; [raw(R_,[(.2,.2),(.8,.2),(.5,.8),(.5,.8)],para) for R_ in([p,q,t,t],[q,p,t,t])]
@@ -127,6 +127,6 @@ def site(free):
     for k in(5,len(A_.C)-6):
         a,b=A_.C[k]-A_.N[k]*(A_.hw[k]+2.6),A_.C[k]+A_.N[k]*(A_.hw[k]+2.6); blocks([a,b],'road closed',h=1.0,w=.5,st=1.9); f=A_.T[k]*(.27 if k<20 else -.27); m=A_.C[k]+f; e=A_.N[k]; q=[m-e*1.5,m+e*1.5]; y=float(A_.Y[k])+.30; sign(q[0],q[1],y+.8,1.4,'closed',back='c_charcoal'); sign(q[1],q[0],y+.8,1.4,'closed',back=None)
     # booths at the gate, lamps along the drive's last bend and the car park
-    for x,z in((-181.5,-150.),(-181.8,-146.4)): SP.box([x,base(x,z)-.1,z],(2.0,2.2,2.4),0.,'c_red',skip=('top',)); SP.box([x,base(x,z)+1.05,z],(2.05,1.5,.85),0.,'c_darkglass',skip=('top',)); SP.box([x,base(x,z)+2.3,z],(2.7,2.9,.16),0.,'c_white',top='c_roof'); SP.box([x-1.15,base(x,z)+.95,z],(.3,1.5,.06),0.,'alu'); foot('pay booth',2.4,x,z,0,2.,2.2)
+    for x,z in((-181.5,-150.),(-181.8,-146.4)): q0=SP.Q; pit_props.parked('booth','#ffffff',x,z,np.pi,1.8,1.8); SP.box([x,base(x,z)-.1,z],(2.0,2.2,2.4),0.,'c_red',skip=('top',)); SP.box([x,base(x,z)+1.05,z],(2.05,1.5,.85),0.,'c_darkglass',skip=('top',)); SP.box([x,base(x,z)+2.3,z],(2.7,2.9,.16),0.,'c_white',top='c_roof'); SP.box([x-1.15,base(x,z)+.95,z],(.3,1.5,.06),0.,'alu'); foot('pay booth',2.4,x,z,0,2.,2.2); SP.CAR.update(range(q0,SP.Q))
     for x,z in((-120,-154.),(-70,-151.),(-20,-147.)): lampost(x,z,1.5,8.); foot('lamp',8.,x,z,0,.2,.2)
 def everything(free): kart(); carpark(free); site(free)
