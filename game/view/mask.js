@@ -7,7 +7,8 @@ export function buildMask(renderer) {
     get size() { return pairs.length; },
     // small or finely made parts cost more than they hide
     collect(root) { scene.clear(); pairs = []; root.updateMatrixWorld(); root.traverse(m => { if (!m.isMesh || m.userData.x || m.isInstancedMesh || m.isSkinnedMesh) return; const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const R = g.boundingSphere.radius * m.matrixWorld.getMaxScaleOnAxis(), n = (g.index || g.attributes.position).count / 3; if (R < .22 || n > 30000 * R * R) return; const p = new T.Mesh(g, mat); p.matrixAutoUpdate = false; p.matrixWorld = m.matrixWorld; scene.add(p); pairs.push([p, m]); }); },
-    draw(camera, layers) { for (const [p, m] of pairs) { let on = solid(m) && m.layers.test(layers); for (let o = m; on && o; o = o.parent) on = o.visible; p.visible = on; } gl.depthRange(0, .01); renderer.render(scene, camera); gl.depthRange(.01, 1); },
+    draw(camera, layers) { for (const [p, m] of pairs) { let on = solid(m) && m.layers.test(layers); for (let o = m; on && o; o = o.parent) on = o.visible; p.visible = on && !(m.material.userData.dents?.value > 0); }   // a dented panel no longer has the shape known here
+ gl.depthRange(0, .01); renderer.render(scene, camera); gl.depthRange(.01, 1); },
     end() { gl.depthRange(0, 1); },
   };
 }

@@ -9,17 +9,19 @@ export const CRUSH = `uniform vec4 dentA[${MAX}];uniform vec4 dentB[${MAX}];unif
 vec4 crush(vec3 p,float amp){vec4 o=vec4(0.);for(int i=0;i<${MAX};i++){if(float(i)>=dents)break;vec4 a=dentA[i],b=dentB[i];float t=dot(p.xz-a.xy,vec2(-b.y,b.x)),h=p.y-a.z,w=exp(-(t*t+h*h*1.5)/(a.w*a.w)),s=dot(p.xz,b.xy)-b.z,c=smoothstep(-.12,.0,s)*w;
 float n=sin(t*21.+1.)*sin(p.y*27.-t*9.)+.5*sin(t*47.-p.y*33.)+1.5;o.xz-=b.xy*(max(0.,min(s,.45))*.82*w+c*n*amp*b.w);o.y+=c*(n-1.5)*amp*.5*b.w;o.w=max(o.w,c*b.w);}return o;}`;
 // how bare the metal is at p: scratches run along the car
-export const SCAR = `float scar(vec3 p,float k){if(k<.02)return 0.;vec2 q=vec2((p.x+p.z)*3.,p.y*70.);vec2 i=floor(q),f=fract(q);float a=fract(sin(dot(i,vec2(12.99,78.23)))*43758.5),b=fract(sin(dot(i+vec2(1.,0.),vec2(12.99,78.23)))*43758.5),l=mix(a,b,f.x);float m=.5+.5*sin(p.x*9.+p.z*7.)*sin(p.y*11.+p.z*3.);return smoothstep(1.02-k*.75,1.12-k*.70,l*.55+m*.45+k*.12);}`;
+// facet: the way a flat piece faces. Taken for every pixel, as graphics cards want it, and never of length nought: one bad pixel would be spread over the whole picture by the glow
+export const SCAR = `vec3 facet(vec3 p,vec3 n){vec3 g=cross(dFdx(p),dFdy(p));float l=dot(g,g);return l>1e-24?g*inversesqrt(l):n;}
+float scar(vec3 p,float k){if(k<.02)return 0.;vec2 q=vec2((p.x+p.z)*3.,p.y*70.);vec2 i=floor(q),f=fract(q);float a=fract(sin(dot(i,vec2(12.99,78.23)))*43758.5),b=fract(sin(dot(i+vec2(1.,0.),vec2(12.99,78.23)))*43758.5),l=mix(a,b,f.x);float m=.5+.5*sin(p.x*9.+p.z*7.)*sin(p.y*11.+p.z*3.);return smoothstep(1.02-k*.75,1.12-k*.70,l*.55+m*.45+k*.12);}`;
 const wrap = (m, from) => { const f = m.onBeforeCompile, k = m.customProgramCacheKey; m.customProgramCacheKey = function () { return k.call(this) + from; }; return f; };
 // bodywork made of three.js materials. The car stands still in its scene, so places there are places on the car
 export function dentable(m, u, paint, plate) {   // plate: number plates and badges stay smooth, and so on top of the creases
   const amp = plate ? '0.' : '.018';
-  const f = wrap(m, 'dent' + (paint ? 'p' : '') + (plate ? 'n' : '')); m.onBeforeCompile = (s, r) => {
+  const f = wrap(m, 'dent' + (paint ? 'p' : '') + (plate ? 'n' : '')); m.userData.dents = u.dents; m.onBeforeCompile = (s, r) => {
     f.call(m, s, r); Object.assign(s.uniforms, u); const put = (k, a, b) => { if (!s[k].includes(a)) throw Error('damage: ' + a); s[k] = s[k].replace(a, a + b); };
-    s.vertexShader = CRUSH + 'varying vec4 vDent;\n' + s.vertexShader; put('vertexShader', '#include <project_vertex>', `\nvec3 at_=(modelMatrix*vec4(transformed,1.)).xyz;vec4 crush_=crush(at_,${amp});vDent=vec4(at_,crush_.w);mvPosition=viewMatrix*vec4(at_+crush_.xyz,1.);gl_Position=projectionMatrix*mvPosition;`);
+    s.vertexShader = CRUSH + 'varying vec4 vDent;\n' + s.vertexShader; put('vertexShader', '#include <project_vertex>', `\nvec3 at_=(modelMatrix*vec4(transformed,1.)).xyz;vec4 crush_=dents>.5?crush(at_,${amp}):vec4(0.);vDent=vec4(at_,crush_.w);if(dents>.5){mvPosition=viewMatrix*vec4(at_+crush_.xyz,1.);gl_Position=projectionMatrix*mvPosition;}`);
     s.fragmentShader = SCAR + 'varying vec4 vDent;\n' + s.fragmentShader; put('fragmentShader', '#include <roughnessmap_fragment>', paint ? '\n{float k_=scar(vDent.xyz,vDent.w);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.17,.175),k_*.9);roughnessFactor=mix(roughnessFactor,.55,k_);}' : '\n{float k_=scar(vDent.xyz,vDent.w);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.07),k_*.5);roughnessFactor=mix(roughnessFactor,.8,k_*.7);}');
     // pressed sheet metal: the crumpled facets themselves catch the light
-    put('fragmentShader', '#include <normal_fragment_maps>', '\nvec3 bent_=normal;if(vDent.w>.02){bent_=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));if(dot(bent_,normalize(vViewPosition))<0.)bent_=-bent_;normal=normalize(mix(normal,bent_,min(.8,vDent.w*1.2)));}');
+    put('fragmentShader', '#include <normal_fragment_maps>', '\nvec3 bent_=facet(vViewPosition,normal);if(vDent.w>.02){if(dot(bent_,vViewPosition)<0.)bent_=-bent_;normal=normalize(mix(normal,bent_,min(.8,vDent.w*1.2)));}');
     if (s.fragmentShader.includes('#include <clearcoat_normal_fragment_maps>')) put('fragmentShader', '#include <clearcoat_normal_fragment_maps>', '\n#ifdef USE_CLEARCOAT\nif(vDent.w>.02)clearcoatNormal=normalize(mix(clearcoatNormal,bent_,min(.8,vDent.w*1.2)));\n#endif');
   };
 }

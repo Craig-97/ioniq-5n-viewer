@@ -12,7 +12,7 @@ vec3 around(vec3 r,float ro){float y=r.y;vec3 s=skyward(r);if(ro<.45){float az=a
 float w=.012+ro*.5,h=.055+.03*sin(atan(r.x,r.z)*7.)+.02*sin(atan(r.x,r.z)*17.);s=mix(vec3(.075,.092,.05)*(SKYC+SUNC*.25),s,smoothstep(h-w,h+w,y));return mix(vec3(.085,.085,.082)*(amb+SUNC*.42*sunV),s,smoothstep(-w,w*.6,y));}
 `;
 const FRAG = SCAR + 'varying vec4 vDent;' + AIR.replace('varying vec3 vP,vD;', 'varying vec3 vP,vD,vN,vO;varying vec4 vC,vM;') + GLINT + CARSUN + ENV + `uniform vec3 paint;uniform vec2 finish;uniform vec4 lamps;uniform float decal;uniform sampler2D tDecal;
-void main(){vec3 V=normalize(-vD),N=normalize(vN);if(!gl_FrontFacing)N=-N;if(vDent.w>.02){vec3 g=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(g,V)<0.)g=-g;N=normalize(mix(N,g,min(.6,vDent.w)));}float ao=vC.a,pm=vM.x,me=mix(vM.y,finish.x,pm),ro=clamp(mix(vM.z,.42,pm),.05,1.);vec3 b=mix(vC.rgb*vC.rgb,paint,pm);if(vDent.w>.02){float k=scar(vDent.xyz,vDent.w)*max(pm,.3)*step(vM.w,.1);b=mix(b,vec3(.17),k*.9);ro=mix(ro,.55,k);pm*=1.-k*.8;}float nv=max(dot(N,V),1e-3);
+void main(){vec3 V=normalize(-vD),N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 g=facet(vP,N);if(vDent.w>.02){if(dot(g,V)<0.)g=-g;N=normalize(mix(N,g,min(.6,vDent.w)));}float ao=vC.a,pm=vM.x,me=mix(vM.y,finish.x,pm),ro=clamp(mix(vM.z,.42,pm),.05,1.);vec3 b=mix(vC.rgb*vC.rgb,paint,pm);if(vDent.w>.02){float k=scar(vDent.xyz,vDent.w)*max(pm,.3)*step(vM.w,.1);b=mix(b,vec3(.17),k*.9);ro=mix(ro,.55,k);pm*=1.-k*.8;}float nv=max(dot(N,V),1e-3);
 float sh=sunV*carSun(vP+N*.07+SUND*.05),nl=max(dot(N,SUND),0.),f=pow(1.-nv,5.);vec3 E=amb*(.55+.45*N.y)+vec3(.09,.088,.08)*SUNC*.55*sunV*max(0.,.5-.5*N.y);
 vec3 F0=mix(vec3(.04),b,me),r=reflect(-V,N);vec3 o=b*(1.-me)*(SUNC*nl*sh+E*ao);o+=glint(N,V,max(ro,.12),1.)*sh*(F0+(1.-F0)*pow(1.-max(dot(V,normalize(V+SUND)),0.),5.));float so=clamp(ao*1.25-.1,0.,1.);
 o+=around(r,ro)*(F0+(max(vec3(1.-ro),F0)-F0)*f)*so*(1.-.35*ro);
@@ -23,7 +23,7 @@ const GLASS = AIR.replace('varying vec3 vP,vD;', 'varying vec3 vP,vD,vN,vO;varyi
 // The dark patch under a car lies on the road itself: the height of the ground is read at 5 x 9 points below the car and the patch is bent over them. A flat one sinks into every crest and kerb.
 export const DRAPE = `uniform float lay[45];uniform vec4 box;float drape(vec2 p){vec2 q=clamp((p-box.xy)/box.zw,0.,.9999)*vec2(4.,8.),i=floor(q),f=q-i;int k=int(i.y)*5+int(i.x);return mix(mix(lay[k],lay[k+1],f.x),mix(lay[k+5],lay[k+6],f.x),f.y);}
 // drawn as if 8 cm nearer to the eye, so that it never fights with the road
-vec4 onRoad(vec4 v){vec4 g=projectionMatrix*v,n=projectionMatrix*vec4(v.xyz*(1.-.08/max(length(v.xyz),.2)),1.);return vec4(g.xy,n.z/n.w*g.w,g.w);}`;
+vec4 onRoad(vec4 v){vec4 g=projectionMatrix*v;float s=1.-.08/max(length(v.xyz),.2);g.z+=projectionMatrix[3][2]*(1./s-1.);return g;}`;
 const LP = new T.Vector3(), LG = {};
 export const drapeUni = () => ({lay: {value: new Float32Array(45)}, box: {value: new T.Vector4(-1, -2, 2, 4)}});
 // m: from the frame of the patch to the circuit; base: height of the road in that frame if nothing is found
