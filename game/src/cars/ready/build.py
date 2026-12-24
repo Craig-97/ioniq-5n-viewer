@@ -59,19 +59,19 @@ def put(w, spec, wr=None):
     b = []
     for p, z, t, r in ((w, spec['wheelbase'] / 2, spec['trackF'], spec['radiusF']), (wr or w, -spec['wheelbase'] / 2, spec['trackR'], spec['radiusR'])): b += [glb.moved(p, (t / 2, r, z)), glb.moved(glb.mirror(p), (-t / 2, r, z))]
     return join(b)
-def finish(id, body, glass, wheel, table, cab, plates, wheelr=None, spec=None, glass_n=(900, 260), cab_n=(5200, 900), wheel_n=(4800, 850), wheel_wn=.03, tyre=None, fixed=None, hub=None):
-    """body: outside parts joined; wheel: (rim part with hub at the origin); tyre (r, w, rim); cab: joined cabin; plates [(text, rear, at, tilt)]"""
+def finish(id, body, glass, wheel, table, cab, plates, wheelr=None, spec=None, glass_n=(900, 260), cab_n=(5200, 900), wheel_n=(4800, 850), wheel_wn=.03, tyre=None, fixed=None, hub=None, tess=None):
+    """tess (which face centres, edge length): flat panels there get more corners, so that the baked shade of lamps on them stays small. body: outside parts joined; wheel: (rim part with hub at the origin); tyre (r, w, rim); cab: joined cabin; plates [(text, rear, at, tilt)]"""
     t0 = __import__('time').time(); out = {}; body = strip(body); glass = strip(glass); glass['U'] = glass['U'] * 0; cab['U'] = cab['U'] * 0; P = [join([plate_(*q, far=f) for q in plates]) for f in (False, True)]
     for k in (0, 1):
-        print(id, 'level', k); body = far_only(body, .12, .008) if k else far_only(body, .08, .005); b = lod(body, table[k], (0, .05)[k]); body = b; b['U'] = b['U'] * 0; b = join([b, P[k]] + ([strip(fixed[k])] if fixed else [])); c = simplify(cab, cab_n[k], wn=.008, wc=.02); g = simplify(glass, glass_n[k], wn=.03, wc=.02) if len(glass['F']) > glass_n[k] else tidy(glass)
+        print(id, 'level', k); body = far_only(body, .12, .008) if k else far_only(body, .08, .005); b = lod(body, table[k], (0, .05)[k]); body = b; b['U'] = b['U'] * 0; b = join([b_ for m in [tess[0](b['V'][b['F']].mean(1)) & (b['P'][b['F'][:, 0]] > .5)] for b_ in (strip(take(b, ~m)), strip(fine(take(b, m), tess[1])))]) if tess and k == 0 else b; b = join([b] + ([strip(fixed[k])] if fixed else [])); nb = len(b['F']); b = join([b, P[k]]); own = lambda p: take(p, np.arange(len(p['F'])) < nb); c = simplify(cab, cab_n[k], wn=.008, wc=.02); g = simplify(glass, glass_n[k], wn=.03, wc=.02) if len(glass['F']) > glass_n[k] else tidy(glass)
         if k == 0: w = simplify(weld(wheel, .0002, .8), wheel_n[k], wn=wheel_wn, wc=.02, err=.03); w = sloppy(wheel, wheel_n[k]) if len(w['F']) > wheel_n[k] * 1.4 else w
         else: r = np.hypot(wheel['V'][:, 1], wheel['V'][:, 2]).max(); w = flat_rim(wheel); w = join([w, barrel(r - .001, -.09, wheel['V'][:, 0].max() - .015, C=wheel['C'].mean(0) * .5, n=18)]); print('    far rim', len(w['F']))
         ty = wheels.tyre(*tyre, (72, 36)[k], 1 - k)
         d = wheels.disc(*spec['disc'], n=(44, 20)[k]); w = tidy(join([strip(w), d] + ([hub[k]] if hub else [])), corner=.55); w = bake_wheel(w) if k == 0 else w
         if k: w['A'][:] = np.where(w['V'][:, 0] < -.02, .4, .85)
         w = join([w, ty]); w = {q: v for q, v in w.items() if q != 'err'}
-        # shade of the finished thing by the finished thing
-        full = join([b, c, g, put(w, spec)]); occ = trimesh.Trimesh(full['V'], full['F'], process=False); b = bake(b, occ, 96 if k == 0 else 48, floor=.04); b['A'] = np.clip(.42 + .58 * b['A'], 0, 1) if k else b['A']; no = join([b, c, g]); c = bake(c, trimesh.Trimesh(no['V'], no['F'], process=False), 64, floor=.06)
+        # shade of the finished thing by the finished thing, without the plates, whose edges would darken whole panels behind them
+        full = join([own(b), c, g, put(w, spec)]); occ = trimesh.Trimesh(full['V'], full['F'], process=False); b = bake(b, occ, 96 if k == 0 else 48, floor=.04); b['A'] = np.clip(.42 + .58 * b['A'], 0, 1) if k else b['A']; no = join([own(b), c, g]); c = bake(c, trimesh.Trimesh(no['V'], no['F'], process=False), 64, floor=.06)
         out[f'body{k}'] = join([b, c]); out[f'glass{k}'] = g; out[f'wheel{k}_l'] = w
     f = HERE + '/../../../assets/cars/' + id + '.glb'; print(round(__import__('time').time() - t0), 's', glb.write(f, out), os.path.getsize(f) // 1024, 'kB'); return out
 def plate_(text, rear, at, tilt, far=False): from plate import plate; return plate(text, rear, at, tilt, far=far)
@@ -220,9 +220,9 @@ def hoop(x, y0, y1, z0, z1, r=.022, top=None, legs=True, back=None, n=12, **k):
     t = top or x * .82; o = [bar([(-x, y0, z0), (-x, y0 + (y1 - y0) * .55, z0 + (z1 - z0) * .55), (-t, y1, z1), (t, y1, z1), (x, y0 + (y1 - y0) * .55, z0 + (z1 - z0) * .55), (x, y0, z0)], r, .12, n, **k)]
     if back: o += [bar([(s * t * .92, y1 - .035, z1), (s * t * .95, *back)], r * .9, 0, n, **k) for s in (-1, 1)]
     return join(o)
-def pilot(x, hip, wheel, helmet=(.75, .10, .02), stripe=(.8, .8, .78), suit=(.02, .02, .025), back=.36, head=0., k=1., n=2400):
+def pilot(x, hip, wheel, helmet=(.75, .10, .02), stripe=(.8, .8, .78), suit=(.02, .02, .025), back=.36, head=0., k=1., n=2400, floor=-9):
     """driver for an open car, seen without glass: (body, [helmet near, helmet far]) with a visor whose edges are cut exactly"""
-    b = cabin.driver(x, hip, back=back, wheel=wheel, suit=suit, n=n + 500, head=head); t = np.tan(back * .9); s = .74 + head; H = np.array([x, hip[0] + s, hip[1] + .13 - s * t]); m = np.linalg.norm((b['V'][b['F']].mean(1) - H) / [.15, .165, .18], axis=1) > 1; b = join([strip(take(b, m)), strip(bar([H + [0, -.30, -.05], H + [0, -.05, 0]], .058, n=16, C=suit, R=.85))]); K = 1.02 * k
+    b = cabin.driver(x, hip, back=back, wheel=wheel, suit=suit, n=n + 500, head=head); t = np.tan(back * .9); s = .74 + head; H = np.array([x, hip[0] + s, hip[1] + .13 - s * t]); m = np.linalg.norm((b['V'][b['F']].mean(1) - H) / [.15, .165, .18], axis=1) > 1; c = b['V'][b['F']]; m &= ~((c[..., 1].max(1) > H[1] - .20) & (np.hypot(c[..., 0] - H[0], c[..., 2] - H[2]).min(1) < .10)) & (c[..., 1].min(1) > floor); b = join([strip(take(b, m)), strip(bar([H + [0, -.34, -.06], H + [0, -.05, 0]], .058, n=16, C=suit, R=.85))]); K = 1.02 * k
     def f(q):
         p = q / K; d = smin(ell(p, [0, .015, -.005], (.128, .142, .152)), ell(p, [0, -.07, .06], (.092, .062, .10)), .05); d = smax(d, -(p[:, 1] + .125), .02); v = np.maximum(np.maximum(-.052 - p[:, 1], p[:, 1] - .056), .02 - p[:, 2] + .5 * np.maximum(p[:, 1], 0)); d = smax(d, -smax(-(d + .004), v, .004), .002)
         return smin(d, box(p, (0, .152, -.03), (.035, .006, .05), .006), .01)
@@ -232,3 +232,12 @@ def pilot(x, hip, wheel, helmet=(.75, .10, .02), stripe=(.8, .8, .78), suit=(.02
 def slate(V, C=(.006, .006, .0065), R=.9, A=.3):
     """flat dark four-corner sheet, both sides"""
     V = np.array(V, float); n = np.cross(V[1] - V[0], V[2] - V[0]); n /= np.linalg.norm(n); return join([part(V, [[0, 1, 2], [0, 2, 3]], np.tile(n, (4, 1)), C=C, R=R, A=A), part(V, [[0, 2, 1], [0, 3, 2]], np.tile(-n, (4, 1)), C=C, R=R, A=A)])
+def pre(p, n, wn=.01, wc=.01, err=.004):
+    """a heavy piece of a source thinned by itself before the rest"""
+    q = weld(strip(p), .0001, .8)
+    return strip(simplify(q, n, wn=wn, wc=wc, err=err)) if len(q['F']) > n else p
+def spring(a, b, r, w, turns, n=5, k=9, **m):
+    """coil spring from a to b"""
+    a, b = np.array(a, float), np.array(b, float); t = nz((b - a)[None])[0]; u = nz(np.cross(t, [0, 0, 1.])[None])[0]; v = np.cross(t, u); s = np.linspace(0, 1, int(turns * k) + 1); h = s * turns * 2 * np.pi; P = a + (b - a) * s[:, None] + r * (np.cos(h)[:, None] * u + np.sin(h)[:, None] * v); T = nz(np.gradient(P, axis=0)); R = nz(P - (a + (b - a) * s[:, None])); Q = np.cross(T, R); g = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    N = (np.cos(g)[None, :, None] * R[:, None] + np.sin(g)[None, :, None] * Q[:, None]); V = (P[:, None] + w * N).reshape(-1, 3); N = N.reshape(-1, 3); i = np.arange(len(P) - 1)[:, None] * n; j = np.arange(n); e = (j + 1) % n; F = np.concatenate([np.stack([i + j, i + e, i + n + j], -1).reshape(-1, 3), np.stack([i + e, i + n + e, i + n + j], -1).reshape(-1, 3)]); p = part(V, F, N, **m); f = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+    b = (f * N[F].sum(1)).sum(1) < 0; p['F'] = F.copy(); p['F'][b] = F[b][:, ::-1]; return p
