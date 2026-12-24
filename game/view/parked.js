@@ -29,5 +29,5 @@ export function buildParked(list, parent, kit) {
     },
     show(v) { on = v; if (!v) for (const o of sets.values()) { o.visible = false; o.was = '-'; } },
     // everything once, small, so that shaders and buffers are ready before the picture moves
-    warm() { for (const [k, o] of sets) { const L = byKind.get(k.slice(0, -1)).slice(0, o.max); fill(o, L); } }};
+    warm() { for (const [k, o] of sets) { fill(o, byKind.get(k.slice(0, -1)).slice(0, 1)); } }};
 }

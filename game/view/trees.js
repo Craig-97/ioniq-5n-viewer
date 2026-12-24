@@ -27,5 +27,6 @@ export function buildNearTrees(buf, leaf, bark, uni, trees, group, smooth) {
     const L = [[], [], [], [], []]; let c = 0; const e = view; for (const [, i] of near) { const a = trees[i].a, x = a[0] - eye.x, z = a[2] - eye.z; if (Math.hypot(x, z) > S.r + .1) continue; if (x * e.x + z * e.z < -a[3] * .9) continue; L[row[i]].push(i); if (++c >= S.most) break; }
     sets.forEach((o, r) => { const l = L[r], A = o.geometry.attributes, key = l.join(); if (key === o.key) return; o.key = key; l.forEach((i, j) => { const t = trees[i]; A.a.array.set(t.a, j * 4); A.b.array.set(t.b, j * 4); A.lit.array.set(t.l, j * 4); }); A.a.needsUpdate = A.b.needsUpdate = A.lit.needsUpdate = true; o.geometry.instanceCount = l.length; o.visible = l.length > 0; }); S.count = c;
   };
+  S.warm = () => { for (const o of sets) { o.key = 'warm'; o.geometry.instanceCount = 1; o.visible = true; } px = 1e9; };
   S.sets = sets; return S;
 }
