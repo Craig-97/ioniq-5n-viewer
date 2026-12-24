@@ -203,3 +203,32 @@ def wheel_of(src, rims, tyre, rr, unit, sx=1., refine=None, **k):
     """parts of the source's left wheel with the hub at the origin, rim of radius rr (metres)"""
     s = Src(OBD + src + '.glb'); V = s.items[tyre]['V']; c = (V.max(0) + V.min(0)) / 2; r = max(np.hypot(*(s.items[i]['V'][:, 1:] - c[1:]).T).max() for i in rims); f = rr / r; print('wheel centre', c, 'tyre r', np.ptp(V[:, 1]) / 2 * unit, 'w', np.ptp(V[:, 0]) * unit, 'rim r', r * unit)
     return [p for p in load(src, dict(fit=lambda V, i: (V - c) * [unit * sx, f, f], refine=refine or {}, drop=[i for i in range(len(s.items)) if i not in rims], **k))]
+def bar(P, r, bend=.08, n=12, C=(.012, .012, .0125), M=0., R=.3, k=6, closed=False):
+    """round tube along straight lines, corners bent with radius `bend`; ends closed"""
+    P = [np.array(p, float) for p in P]; Q = [P[0]]
+    for a, b, c in zip(P, P[1:], P[2:]):
+        u, v = nz((a - b)[None])[0], nz((c - b)[None])[0]; w = np.arccos(np.clip(u @ v, -1, 1))
+        if w > 3.1: Q.append(b); continue
+        t = min(bend / np.tan(w / 2), .48 * np.linalg.norm(a - b), .48 * np.linalg.norm(c - b)); s = np.linspace(0, 1, k + 1)[:, None]; Q += list((1 - s) ** 2 * (b + u * t) + 2 * s * (1 - s) * b + s * s * (b + v * t))
+    Q = np.array(Q + [P[-1]]); T = nz(np.gradient(Q, axis=0) if len(Q) > 2 else np.repeat((Q[1:] - Q[:1]), 2, 0)); a = np.linspace(0, 2 * np.pi, n, endpoint=False); u = np.cross(T[0], [0, 0, 1.] if abs(T[0, 2]) < .8 else [1., 0, 0]); V, N = [], []; rr = np.broadcast_to(r, len(Q))
+    for q, t, x in zip(Q, T, rr): u = u - t * (u @ t); u /= np.linalg.norm(u); d = np.cos(a)[:, None] * u + np.sin(a)[:, None] * np.cross(t, u); N.append(d); V.append(q + d * x)
+    V, N = np.vstack(V), np.vstack(N); i = np.arange(len(Q) - 1)[:, None] * n; j = np.arange(n); m = (j + 1) % n; F = np.concatenate([np.stack([i + j, i + m, i + n + j], -1).reshape(-1, 3), np.stack([i + m, i + n + m, i + n + j], -1).reshape(-1, 3)]); o = [part(V, F, N, C=C, M=M, R=R)]
+    for e, s in ((0, -1), (len(Q) - 1, 1)): f = np.array([[0, 1 + y, 1 + (y + 1) % n] for y in range(n)]); o.append(part(np.vstack([Q[e], V[e * n:e * n + n]]), f if s > 0 else f[:, ::-1], np.tile(T[e] * s, (n + 1, 1)), C=C, M=M, R=R))
+    return join([strip(x) for x in o])
+def hoop(x, y0, y1, z0, z1, r=.022, top=None, legs=True, back=None, n=12, **k):
+    """roll-over bar: feet at (+-x, y0, z0), top y1 at z1; back = (y, z) of the feet of the two stays"""
+    t = top or x * .82; o = [bar([(-x, y0, z0), (-x, y0 + (y1 - y0) * .55, z0 + (z1 - z0) * .55), (-t, y1, z1), (t, y1, z1), (x, y0 + (y1 - y0) * .55, z0 + (z1 - z0) * .55), (x, y0, z0)], r, .12, n, **k)]
+    if back: o += [bar([(s * t * .92, y1 - .035, z1), (s * t * .95, *back)], r * .9, 0, n, **k) for s in (-1, 1)]
+    return join(o)
+def pilot(x, hip, wheel, helmet=(.75, .10, .02), stripe=(.8, .8, .78), suit=(.02, .02, .025), back=.36, head=0., k=1., n=2400):
+    """driver for an open car, seen without glass: (body, [helmet near, helmet far]) with a visor whose edges are cut exactly"""
+    b = cabin.driver(x, hip, back=back, wheel=wheel, suit=suit, n=n + 500, head=head); t = np.tan(back * .9); s = .74 + head; H = np.array([x, hip[0] + s, hip[1] + .13 - s * t]); m = np.linalg.norm((b['V'][b['F']].mean(1) - H) / [.15, .165, .18], axis=1) > 1; b = join([strip(take(b, m)), strip(bar([H + [0, -.30, -.05], H + [0, -.05, 0]], .058, n=16, C=suit, R=.85))]); K = 1.02 * k
+    def f(q):
+        p = q / K; d = smin(ell(p, [0, .015, -.005], (.128, .142, .152)), ell(p, [0, -.07, .06], (.092, .062, .10)), .05); d = smax(d, -(p[:, 1] + .125), .02); v = np.maximum(np.maximum(-.052 - p[:, 1], p[:, 1] - .056), .02 - p[:, 2] + .5 * np.maximum(p[:, 1], 0)); d = smax(d, -smax(-(d + .004), v, .004), .002)
+        return smin(d, box(p, (0, .152, -.03), (.035, .006, .05), .006), .01)
+    V, N, F = mc(lambda q: f(q) * K, (-.17 * K, -.16 * K, -.2 * K), (.17 * K, .2 * K, .21 * K), .0075 * K); p = part(V, F, N, C=helmet, R=.18); q = V / K; vis = np.minimum(np.minimum(q[:, 1] + .050, .054 - q[:, 1]), q[:, 2] - .022 - .5 * np.maximum(q[:, 1], 0)); a, r = hot(p, vis, 0); tint(a, (.004, .005, .008), .04); o = [a]
+    e, r = hot(r, -.098 - r['V'][:, 1] / K, 0); tint(e, (.012, .012, .013), .6); o.append(e); s1, r = hot(r, .024 - np.abs(r['V'][:, 0] / K), 0); u, w = hot(s1, s1['V'][:, 1] / K - .054, 0) if len(s1['F']) else (s1, s1); tint(u, stripe, .18); o += [u, w, r]; o = [strip(z) for z in o if len(z['F'])]
+    g = lambda c: join([strip(z) for z in (simplify(weld(y, .0005, .8), max(int(c * len(y['F']) / sum(len(i['F']) for i in o)), 12), wn=.01, wc=.02) for y in o)]); return b, [glb.moved(g(c), H) for c in (1900, 330)]
+def slate(V, C=(.006, .006, .0065), R=.9, A=.3):
+    """flat dark four-corner sheet, both sides"""
+    V = np.array(V, float); n = np.cross(V[1] - V[0], V[2] - V[0]); n /= np.linalg.norm(n); return join([part(V, [[0, 1, 2], [0, 2, 3]], np.tile(n, (4, 1)), C=C, R=R, A=A), part(V, [[0, 2, 1], [0, 3, 2]], np.tile(-n, (4, 1)), C=C, R=R, A=A)])
