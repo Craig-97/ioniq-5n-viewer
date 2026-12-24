@@ -1,5 +1,5 @@
 // The computer's drivers. They steer, brake and accelerate a car with the same physics as the player's, along the fastest line, and make room for others.
-import {IONIQ} from './physics.js';
+import {IONIQ, tuned} from './physics.js';
 const G = 9.81, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 // The line as seen by a driver: place, bend, height; made once
 export const LANES = [-1, -.66, -.33, 0, .33, .66, 1];
@@ -24,7 +24,11 @@ export class Line {
   place(s, lat) { const o = this.get(this.o, s), g = lat > o ? 1 : -1, w = Math.abs(this.get(g > 0 ? this.left : this.right, s) - o), d = Math.abs(lat - o); return g * (d < w ? d / w : 1 + (d - w) / 3); }
   span(s) { return this.get(this.left, s) - this.get(this.right, s); }
   // how fast a car can go everywhere; use: share of the grip the driver uses
-  speeds(spec = IONIQ, use = {}) { const key = spec.id + JSON.stringify(use); if (!this.known.has(key)) this.known.set(key, this.work(spec, use)); return this.known.get(key); }
+  speeds(spec = IONIQ, use = {}) { const key = spec.id + (spec.tune || '') + JSON.stringify(use); if (!this.known.has(key)) this.known.set(key, this.work(spec, use)); return this.known.get(key); }
+  // the car tuned until its best lap by the sums is that of another car
+  match(spec, like = IONIQ) {
+    const key = 'match' + spec.id + like.id; if (spec.id === like.id) return spec; if (!this.known.has(key)) { const t = this.speeds(like).time; let a = Math.log(.4), b = Math.log(6); for (let i = 0; i < 11; i++) { const m = (a + b) / 2; if (this.work(tuned(spec, Math.exp(m)), {}).time > t) a = m; else b = m; } this.known.set(key, tuned(spec, Math.exp((a + b) / 2))); } return this.known.get(key);
+  }
   // where the braking for each corner starts, and where the car is slowest in it
   turns(v) {
     const n = this.n, out = []; for (let i = 0; i < n; i++) { let low = true; for (let j = 1; j <= 25 && low; j++) if (v[(i + j) % n] < v[i] || v[(i - j + n) % n] <= v[i]) low = false; if (!low) continue; let a = i, top = v[i]; for (let j = 1; j < 220; j++) { const q = (i - j + n) % n; if (v[q] < top - .3) break; if (v[q] > top * 1.002) { top = v[q]; a = q; } } if (top > v[i] * 1.1) out.push({from: a * this.len / n, low: i * this.len / n, side: Math.sign(this.k[i])}); }

@@ -20,6 +20,11 @@ export const IONIQ = {
   drive: {kind: 'ev', ratio: 10.65, eff: .925, front: {torque: 350, boost: 370, power: 166e3, inertia: .042}, rear: {torque: 390, boost: 400, power: 282e3, inertia: .055}, boost: 478 / 448, fade: [36, 72, .84], split: .42, lsd: 900, maxRpm: 21000},
   brake: {torque: 13800, bias: .635, regen: .24}, cdA: .88, clA: [.02, .05], roll: .0125, top: 260 / 3.6,
 };
+// the same car with x times the power, grip to go with it and a lower, stiffer body to carry that, as racing series do to let different cars fight each other
+export function tuned(spec, x) {
+  const d = spec.drive, g = x ** .45, s = {...spec, tune: x, mu: spec.mu * g, muX: spec.muX * g, h: spec.h / Math.max(1, g), spring: spec.spring.map(k => k * Math.max(1, g)), bar: spec.bar.map(k => k * Math.max(1, g)), brake: {...spec.brake, torque: spec.brake.torque * Math.max(1, g)}}; if (d.kind === 'ev') s.drive = {...d, front: {...d.front, torque: d.front.torque * x, boost: d.front.boost * x, power: d.front.power * x}, rear: {...d.rear, torque: d.rear.torque * x, boost: d.rear.boost * x, power: d.rear.power * x}}; else s.drive = {...d, power: d.power * x, torque: d.torque * x, curve: d.curve && d.curve.map(([r, t]) => [r, t * x])};
+  return s;
+}
 // a car for the others, from a line of cars.json
 export function carFrom(c) {
   const engineRear = c.frontWeight < .45, r = c.radiusF || .33, m = c.mass + 80, k = m / 2315;
