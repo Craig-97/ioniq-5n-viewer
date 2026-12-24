@@ -211,6 +211,84 @@
   "notes": "Six-speed manual, unladen weight to DIN. Overboost torque 500 Nm (465 without). Tracks, gear ratios, redline and idle from memory of BMW's data sheet, not found again on the web; frontWeight, cdA and the screen values of the paints estimated. Tyres 245/35 R19 and 265/35 R19."
  },
  {
+  "id": "bmwe46m3",
+  "name": "BMW M3 (E46)",
+  "year": 2003,
+  "length": 4.492,
+  "width": 1.78,
+  "height": 1.372,
+  "wheelbase": 2.731,
+  "trackF": 1.508,
+  "trackR": 1.525,
+  "radiusF": 0.33,
+  "radiusR": 0.331,
+  "mass": 1495,
+  "powerKW": 252,
+  "torqueNm": 365,
+  "drive": "rwd",
+  "frontWeight": 0.5,
+  "cdA": 0.68,
+  "cdANote": "estimated (cd about 0.32, 2.12 m2)",
+  "topSpeedMph": 155,
+  "zeroTo60": 4.9,
+  "redline": 8000,
+  "idle": 850,
+  "cylinders": 6,
+  "layout": "3.2 litre inline six, front, lengthways",
+  "gears": [
+   4.23,
+   2.53,
+   1.67,
+   1.23,
+   1.0,
+   0.83
+  ],
+  "finalDrive": 3.62,
+  "colours": [
+   {
+    "name": "Laguna Seca Blue",
+    "hex": "#1f7fc4",
+    "metallic": false
+   },
+   {
+    "name": "Phoenix Yellow Metallic",
+    "hex": "#c8a51f",
+    "metallic": true
+   },
+   {
+    "name": "Titanium Silver Metallic",
+    "hex": "#a3a6a8",
+    "metallic": true
+   },
+   {
+    "name": "Alpine White III",
+    "hex": "#ebedec",
+    "metallic": false
+   },
+   {
+    "name": "Imola Red II",
+    "hex": "#9c1019",
+    "metallic": false
+   },
+   {
+    "name": "Carbon Black Metallic",
+    "hex": "#11131f",
+    "metallic": true
+   }
+  ],
+  "sources": [
+   "https://www.auto-data.net/en/bmw-m3-coupe-e46-3.2-343hp-53858",
+   "https://cararac.com/spec/bmw/m3/"
+  ],
+  "credit": {
+   "author": "Marcio Meireles",
+   "licence": "CC BY 4.0",
+   "link": "https://sketchfab.com/3d-models/bmw-m3-e46-f1b00ff37d504629b10031da32bc7497",
+   "changes": "scaled to the published size (a tenth smaller), front wheels straightened, rims fitted to 18 inch, thinned, cabin, tyres, brakes, plates, pipes and driver replaced or added"
+  },
+  "notes": "Unladen weight to DIN. Gear ratios, final drive, redline and idle from memory of the factory data; 0-60, weight distribution, cdA and the screen values of the paints estimated. Tyres 225/45 R18 and 255/40 R18. The rims are the model's own mesh design, not BMW's M double spoke."
+ },
+ {
   "id": "bmwm3e30",
   "name": "BMW M3 (E30)",
   "year": 1988,

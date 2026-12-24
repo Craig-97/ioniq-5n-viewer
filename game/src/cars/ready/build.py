@@ -64,7 +64,9 @@ def finish(id, body, glass, wheel, table, cab, plates, wheelr=None, spec=None, g
     t0 = __import__('time').time(); out = {}; body = strip(body); glass = strip(glass); glass['U'] = glass['U'] * 0; cab['U'] = cab['U'] * 0; P = [join([plate_(*q, far=f) for q in plates]) for f in (False, True)]
     for k in (0, 1):
         print(id, 'level', k); body = far_only(body, .12, .008) if k else far_only(body, .08, .005); b = lod(body, table[k], (0, .05)[k]); body = b; b['U'] = b['U'] * 0; b = join([b, P[k]] + ([strip(fixed[k])] if fixed else [])); c = simplify(cab, cab_n[k], wn=.008, wc=.02); g = simplify(glass, glass_n[k], wn=.03, wc=.02) if len(glass['F']) > glass_n[k] else tidy(glass)
-        w = simplify(weld(wheel, (.0002, .0006)[k], (.8, .6)[k]), wheel_n[k], wn=(wheel_wn, .004)[k], wc=(.02, .012)[k], err=.03); wheel = strip(w); w = sloppy(wheel, wheel_n[k]) if len(w['F']) > wheel_n[k] * 1.4 else w; ty = wheels.tyre(*tyre, (72, 36)[k], 1 - k)
+        if k == 0: w = simplify(weld(wheel, .0002, .8), wheel_n[k], wn=wheel_wn, wc=.02, err=.03); w = sloppy(wheel, wheel_n[k]) if len(w['F']) > wheel_n[k] * 1.4 else w
+        else: r = np.hypot(wheel['V'][:, 1], wheel['V'][:, 2]).max(); w = flat_rim(wheel); w = join([w, barrel(r - .001, -.09, wheel['V'][:, 0].max() - .015, C=wheel['C'].mean(0) * .5, n=18)]); print('    far rim', len(w['F']))
+        ty = wheels.tyre(*tyre, (72, 36)[k], 1 - k)
         d = wheels.disc(*spec['disc'], n=(44, 20)[k]); w = tidy(join([strip(w), d] + ([hub[k]] if hub else [])), corner=.55); w = bake_wheel(w) if k == 0 else w
         if k: w['A'][:] = np.where(w['V'][:, 0] < -.02, .4, .85)
         w = join([w, ty]); w = {q: v for q, v in w.items() if q != 'err'}
@@ -153,3 +155,26 @@ def roundel(x, r, C=((.02, .16, .5), (.75, .76, .77)), n=32):
     for k in range(4): a = np.linspace(k, k + 1, max(n // 4, 2) + 1) * np.pi / 2; V = np.r_[[[x + .001, 0, 0]], np.c_[np.full(len(a), x + .001), np.cos(a) * r * .6, np.sin(a) * r * .6]]; F = [[0, i, i + 1] for i in range(1, len(a))]; o.append(part(V, F, np.tile([1., 0, 0], (len(V), 1)), C=C[k % 2], R=.25))
     return join([strip(q) for q in o])
 def rings(f): return [f(32), f(12)]
+def slab(p, v, lo, hi):
+    """(what lies between lo and hi of the per-corner value v, the rest), cut exactly"""
+    q = strip(p); q['U'] = np.c_[p['U'][:, 0], v]; a, d = split_level(q, q['U'][:, 1] - lo); m = d[a['F']].sum(1) > 0; x, r = take(a, m), [take(a, ~m)]
+    if len(x['F']): a, d = split_level(x, hi - x['U'][:, 1]); m = d[a['F']].sum(1) > 0; x = take(a, m); r.append(take(a, ~m))
+    r = [y for y in r if len(y['F'])]; r = join(r) if r else take(q, np.zeros(len(q['F']), bool))
+    for y in (x, r): y['U'][:, 1] = 0
+    return x, r
+def tint(p, C, R=.12, M=0., L=0.): p['C'][:] = C; p['R'][:] = R; p['M'][:] = M; p['L'][:] = L; return p
+def std(cab=None, **k):
+    """cabin from solids with dark tub, for closed cars"""
+    return cabin.make(**k)
+def flat_rim(w, tol=.0035, small=2.5e-5, nx=.25, dark=.12):
+    """rim for the far level: what one sees of it from the side, traced as flat shapes in their real depth. Clean spokes with few triangles"""
+    import shapely; from shapely.ops import unary_union; from scipy.spatial import cKDTree; from plate import tri
+    V, F = w['V'], w['F']; g = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); n = nz(g); c = V[F].mean(1); m = trimesh.Trimesh(V, F, process=False); o = c + [.0015, 0, 0]; free = ~m.ray.intersects_any(o, np.tile([1., 0, 0], (len(o), 1))); s = (n[:, 0] > nx) & free; lum = w['C'][F].mean((1, 2)); out = []; r = np.hypot(c[:, 1], c[:, 2]).max()
+    for k in ((lum <= dark), (lum > dark)):
+        q = np.flatnonzero(s & k & (c[:, 0] > -.01))
+        if not len(q): continue
+        P = [shapely.Polygon(V[F[i]][:, 1:]).buffer(.0012, join_style='mitre') for i in q]; u = unary_union(P).buffer(-.0014, join_style='mitre').simplify(tol); u = [a for a in (u.geoms if hasattr(u, 'geoms') else [u]) if a.area > small]; u = [shapely.Polygon(a.exterior, [h for h in a.interiors if shapely.Polygon(h).area > small]) for a in u]
+        idx = np.unique(F[q]); tr = cKDTree(V[idx][:, 1:]); fc = cKDTree(c[q][:, 1:])
+        for a in u:
+            t = tri(shapely.segmentize(a, .06)).reshape(-1, 2); d, i = tr.query(t, k=6); W = 1 / (d + .002); W /= W.sum(1, keepdims=True); i = idx[i]; x = np.median(V[i][..., 0], axis=1); N = np.einsum('ij,ijk->ik', W, w['N'][i]); N = nz(N * [1, .5, .5] + [.25, 0, 0]); G = np.arange(len(t)).reshape(-1, 3); Q = np.c_[x, t]; h = np.cross(Q[G[:, 1]] - Q[G[:, 0]], Q[G[:, 2]] - Q[G[:, 0]])[:, 0]; G[h < 0] = G[h < 0][:, ::-1]; p = part(Q, G, N); p['C'] = np.tile(np.median(w['C'][i[:, 0]], axis=0), (len(t), 1)); p['M'][:] = np.median(w['M'][i[:, 0]]); p['R'][:] = max(np.median(w['R'][i[:, 0]]), .3); out.append(strip(p))
+    return tidy(join(out), corner=.6)
