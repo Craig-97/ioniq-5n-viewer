@@ -16,6 +16,9 @@
 <li>Timing points: timing sheets of race meetings at Knockhill (Timing Solutions Ltd).</li>
 <li>Gear speeds of N e-Shift, exact tyre behaviour and paint shades are not published. They are estimates.</li>
 </ul>
+<h2>Models of the other cars</h2>
+<p>Made by these people and shared for others to use. Cars that are not listed were built for this game.</p>
+<ul id="makers"></ul>
 <h2>Sound</h2>
 <p>Every sound is worked out while you play. No recordings are used. The three N sound themes are modelled on descriptions of the real ones.</p>
 <h2>Parts from others</h2>
@@ -24,4 +27,4 @@
 <li>Body of the driver: <a href="http://www.makehumancommunity.org">MakeHuman</a> mesh and shapes, CC0.</li>
 <li>Lettering: Figtree (<a href="assets/fonts/LICENSE-figtree.txt">licence</a>) and Saira (<a href="assets/fonts/LICENSE-saira.txt">licence</a>), SIL Open Font License.</li>
 </ul>
-</main></body></html>
+</main><script type="module">import {makers} from './js/credits.js'; document.getElementById('makers').innerHTML = makers(await (await fetch('assets/cars/cars.json')).json());</script></body></html>

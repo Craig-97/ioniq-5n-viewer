@@ -1,0 +1,3 @@
+// the makers of the car models, taken from assets/cars/cars.json so that no car can be left out
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])), DEED = {'CC BY 4.0': 'by/4.0', 'CC BY-NC 4.0': 'by-nc/4.0', 'CC BY-SA 4.0': 'by-sa/4.0', 'CC BY-NC-SA 4.0': 'by-nc-sa/4.0'};
+export const makers = cars => cars.filter(c => c.credit).map(({name, credit: q}) => { const d = DEED[q.licence], l = esc(q.licence), ok = /^https:\/\//.test(q.link || ''); return `<li>${esc(name)}: ${ok ? `<a href="${esc(q.link)}">model</a>` : 'model'} by ${esc(q.author)}, ${d ? `<a href="https://creativecommons.org/licenses/${d}/">${l}</a>` : l}. Changed: ${esc(q.changes || 'nothing')}.</li>`; }).join('');
