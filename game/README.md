@@ -61,9 +61,11 @@ The mouse looks round, or steers if you choose that under Controls (left button 
 | `test/` | Checks, below |
 
 - **Karting** on Knockhill's own kart track: a race or a time trial. Outline from the laser survey; walls, kerbs, red paint, lamps, grid and finish line read off an aerial photograph. The kart is drawn after Knockhill's Sodi karts (`src/cars/kart.py`, its printed skin `src/cars/kart_print.py`).
+- **On foot** in free roam (`js/walk.js`): stand still and get out, walk or run about, get back in, or take one of the karts out of the kart pits for a race and come back to where you were. Buildings, fences and cars stop you; a passing car pushes you aside, nobody is hurt.
 - **Reverse layout** for practice, track day and race, with its own line, sectors and records.
 
 ## Checks
+- `node test/walk.mjs`: gets out at every starting place, walks about for four minutes at each, finds the karts.
 - `node test/kart.mjs`: kart laps, pull and braking. `LAP=kart` or `LAP=reverse` before `node test/contacts.mjs` races that layout.
 
 ```bash

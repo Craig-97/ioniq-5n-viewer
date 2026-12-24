@@ -98,6 +98,7 @@ export function buildLight(renderer, data) {
   const read = p => { for (let k = 0; k < 9; k++) for (let c = 0; c < 3; c++) { const v = p[k * 4 + c] / 255; want[k * 3 + c] = k % 3 ? (v - .5) * 4 : v * v * 2; } };
   const sync = c => { if (c.coordinateSystem !== renderer.coordinateSystem) { c.coordinateSystem = renderer.coordinateSystem; c.updateCoordinateSystem(); } c.updateMatrixWorld(true); };
   const one = (o, f) => { const w = o.circuit.sky.material.uniforms.env; w.value = 1; renderer.setRenderTarget(cube, f); renderer.clear(); renderer.render(o.scene, eye.children[f]); w.value = 0; };
+  for (const c of eye.children) c.layers.enable(9);   // the plain versions of things, see circuit.js
   const measure = () => { quad.material = sum; renderer.setRenderTarget(nine); renderer.render(flat, cam); };
   // Turns the nine numbers and the sun into light on every stored point.
   function spread(o, side) {

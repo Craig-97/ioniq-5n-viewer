@@ -63,6 +63,8 @@ const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s
 export const gridSpot = (G, i, length = 4.7) => { const left = i % 2; return {s: G.front - (i >> 1) * G.row - left * G.back - .3 - length / 2, lat: G.mid + (left ? G.half : -G.half)}; };
 // where free roam can begin: x, z, heading; and the rows in the paddocks where cars may stand: from, to, heading
 export const STARTS = [['gate', 'At the gate', [-187, -168, 0]], ['road', 'On the A823', [148, -242.6, -2.27]], ['paddock', 'In the paddock', [-88, -85, 1.65]], ['kart', 'By the kart track', [33, -74, .5]]];
+// the karts stand nose to tail in their own pits
+const KARTROW = [[55.6, -81.7], [59.3, -84.5], [63.3, -85.3], [67.6, -84.6], [73.4, -82.2]];
 const ROWS = [[-160, -78, -20, -67, .08], [-150, -92, -30, -79, 3.2], [-280, -112, -215, -106, .08], [-290, -92, -215, -86, 3.2]];
 export class World {
   // opt: {mode: practice|trackday|race, player: spec, field: [{spec, colour, pace, name}], laps, assists, start: line|pit|grid, seed}
@@ -74,9 +76,10 @@ export class World {
     else if (free) this.scatter(opt);
     else { const g = pit?.garages?.[pit.playerGarage]; if (opt.start === 'pit' && g) { this.me.car.place(g.x, g.z, Math.sin(g.heading), Math.cos(g.heading)); lap.find(g.x, g.z, this.me.f); } else this.put(this.me, opt.start === 'corner' ? lap.R.corner : lap.R.from, null, lap.R.kart ? 12 : opt.start === 'corner' ? 25 : lap.R.reverse ? 30 : 38); const n = this.cars.length; this.cars.slice(1).forEach((e, i) => { const s = (lap.R.from + 150 + (i + .5) * (this.lap.length - 260) / (n - 1)) % this.lap.length; this.put(e, s, null, this.line.get(e.ai.sp.v, s) * e.pace * .8); }); }
   }
+  // opt.at: x, z, heading of the car when you come back to it
   // free roam: you start off the lap, some cars go round it, others stand in the paddock
   scatter(opt) {
-    const [x, z, h] = (STARTS.find(q => q[0] === opt.start) || STARTS[0])[2]; this.me.car.place(x, z, Math.sin(h), Math.cos(h)); this.lap.find(x, z, this.me.f); const run = this.cars.slice(1).filter(e => !e.parked), rest = this.cars.filter(e => e.parked); run.forEach((e, i) => { const s = (150 + (i + .5) * (this.lap.length - 260) / run.length) % this.lap.length; this.put(e, s, null, this.line.get(e.ai.sp.v, s) * e.pace * .8); });
+    const [x, z, h] = opt.at || (STARTS.find(q => q[0] === opt.start) || STARTS[0])[2]; this.me.car.place(x, z, Math.sin(h), Math.cos(h)); this.lap.find(x, z, this.me.f); const run = this.cars.slice(1).filter(e => !e.parked), rest = this.cars.filter(e => e.parked && !e.spec.kart), karts = this.cars.filter(e => e.parked && e.spec.kart); karts.forEach((e, i) => { let d = .3 + i * 2.55, k = 0; const K = KARTROW, len = k => Math.hypot(K[k + 1][0] - K[k][0], K[k + 1][1] - K[k][1]); while (k < K.length - 2 && d > len(k)) d -= len(k++); const [ax, az] = K[k], [bx, bz] = K[k + 1], l = len(k), x = ax + (bx - ax) * d / l, z = az + (bz - az) * d / l, a = Math.atan2(bx - ax, bz - az) + (this.rnd() - .5) * .1; e.car.place(x, z, Math.sin(a), Math.cos(a)); this.lap.find(x, z, e.f); }); run.forEach((e, i) => { const s = (150 + (i + .5) * (this.lap.length - 260) / run.length) % this.lap.length; this.put(e, s, null, this.line.get(e.ai.sp.v, s) * e.pace * .8); });
     // rows with room in them: nothing solid within reach, tarmac all round
     const spots = []; for (const [x0, z0, x1, z1, yaw] of ROWS) { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.floor(L / 3.3); for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; if (Math.hypot(x - this.me.car.p[0], z - this.me.car.p[2]) > 9 && this.clear(x, z, 2.9)) spots.push([x, z, yaw]); } }
     rest.forEach(e => { if (!spots.length) { e.car.place(-900, -900, 0, 1); e.gone = true; return; } const k = Math.floor(this.rnd() * Math.min(6, spots.length)), [x, z, yaw] = spots.splice(k, 1)[0], a = yaw + (this.rnd() - .5) * .05; e.car.place(x, z, Math.sin(a), Math.cos(a)); this.lap.find(x, z, e.f); });

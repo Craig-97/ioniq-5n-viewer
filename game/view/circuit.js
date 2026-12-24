@@ -5,6 +5,7 @@ const HERE = new URL('../assets/', import.meta.url).href;
 import {SUN, SUNC, SKYC, VERT, AIR, OUT, shaders} from './surface.js';
 import {buildGrass} from './grass.js';
 export {SUN, SUNC, SKYC};
+export const MAIN = 4, PLAIN = 9;   // camera layers: the player's own view (as for the grass), and mirrors and reflections
 const SKYV = `varying vec3 vD;void main(){vD=position;vec4 v=vec4(mat3(modelViewMatrix)*position,1.);float F=clamp(projectionMatrix[3][2]/(projectionMatrix[2][2]+1.),50.,60000.);v.xyz*=F*.5/length(v.xyz);gl_Position=projectionMatrix*v;}`;
 const SKYF = `uniform sampler2D tSky,tDetail;uniform float ready,env;
 void main(){vec3 n=normalize(vD);float y=max(n.y,0.),az=atan(n.x,-n.z)/6.28318531,el=asin(clamp(n.y,0.,1.))/1.5707963,v=(-.55+sqrt(.3025+1.8*el))/.9;vec3 hz=horizon(normalize(vec3(n.x,0.,n.z)+1e-5)),o=hz;float sd=max(dot(n,SUND),0.);
@@ -42,13 +43,22 @@ export async function loadCircuit(onProgress, renderer, circuitFile) {
   const smooth = r => { const t = r.getRenderTarget(); uni.cut.value = (t ? t.samples > 0 : r.getContextAttributes()?.antialias) ? .06 : .5; };
   const group = new T.Group(), sphere = a => new T.Sphere(new T.Vector3(a[0], a[1], a[2]), a[3]); group.name = 'Knockhill';
   const add = (g, m, o) => { const e = new T.Mesh(g, mats[m]); e.name = m + o.chunk; g.boundingSphere = sphere(o.sphere); e.matrixAutoUpdate = false; e.renderOrder = {props: 0, road: 1, ground: 2, trees: 3, land: 4, fence: 5}[m]; group.add(e); return e; };
+  // What stands about is cut into tiles that are only drawn when they are in the picture. Small detail (tyre stacks, vans, rails) also gets a plain version, made by letting corners close to each other run together: used far away, in the mirrors and in reflections
+  const tiles = [], CUT = 120, tile = (m, g, lo, ext) => {
+    const P = arr(Uint16Array, m.pos), U = arr(Uint16Array, m.uv || m.map), I = g.index.array, n = P.length / 3, X = i => lo[0] + P[i * 3] / 65535 * ext[0], Y_ = i => lo[1] + P[i * 3 + 1] / 65535 * ext[1], Z = i => lo[2] + P[i * 3 + 2] / 65535 * ext[2], rep = new Int32Array(n), seen = new Map(), key = (i, c) => { const k = Math.floor((X(i) + 600) / c) * 2e10 + Math.floor((Z(i) + 600) / c) * 4e6 + Math.floor((Y_(i) + 100) / c) * 1e3 + (U[i * 2] >> 13) * 8 + (U[i * 2 + 1] >> 13); return k; };
+    for (let i = 0; i < n; i++) { const k = key(i, .34), r = seen.get(k); if (r === undefined) { seen.set(k, i); rep[i] = i; } else rep[i] = r; }
+    const L = new Map(), D = (a, b) => (X(a) - X(b)) ** 2 + (Y_(a) - Y_(b)) ** 2 + (Z(a) - Z(b)) ** 2; for (let j = 0; j < I.length; j += 3) { const a = I[j], b = I[j + 1], c = I[j + 2], k = Math.floor((X(a) + 6000) / CUT) * 1000 + Math.floor((Z(a) + 6000) / CUT); let t = L.get(k); if (!t) L.set(k, t = {near: [], far: [], had: new Set(), lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9]}); t.near.push(a, b, c); for (const i of [a, b, c]) [X(i), Y_(i), Z(i)].forEach((v, q) => { if (v < t.lo[q]) t.lo[q] = v; if (v > t.hi[q]) t.hi[q] = v; });
+      if (Math.max(D(a, b), D(b, c), D(a, c)) > .25) { t.far.push(a, b, c); continue; } const x = rep[a], y = rep[b], z = rep[c]; if (x === y || y === z || x === z) continue; const s = [x, y, z].sort((p, q) => p - q), h = s[0] + '_' + s[1] + '_' + s[2]; if (t.had.has(h)) continue; t.had.add(h); t.far.push(x, y, z); }
+    const A = n > 65535 ? Uint32Array : Uint16Array; for (const t of L.values()) { const c = t.lo.map((v, q) => (v + t.hi[q]) / 2), s = [...c, Math.hypot(...t.hi.map((v, q) => v - c[q])) + .5], make = ix => { const q = new T.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new T.BufferAttribute(new A(ix), 1)); return add(q, m.mat, {chunk: m.chunk, sphere: s}); }, near = make(t.near), far = make(t.far); near.layers.set(MAIN); far.layers.set(PLAIN); tiles.push({near, far, c, r: s[3], on: true}); }
+  };
+  const plain = (x, y, z) => { for (const t of tiles) { const d = Math.hypot(x - t.c[0], y - t.c[1], z - t.c[2]) - t.r, on = d < (t.on ? 95 : 80); if (on !== t.on) { t.on = on; t.near.visible = on; if (on) t.far.layers.disable(MAIN); else t.far.layers.enable(MAIN); } } };
   for (const m of H.meshes) {
     const g = new T.BufferGeometry(); g.setAttribute('position', m.raw ? new T.BufferAttribute(arr(Float32Array, m.pos), 3) : new T.BufferAttribute(arr(Uint16Array, m.pos), 3, true));
     if (m.nrm) g.setAttribute('nrm', new T.BufferAttribute(arr(Int8Array, m.nrm), 4, true));
     for (const k of ['light', 'tint']) if (m[k]) g.setAttribute(k, new T.BufferAttribute(arr(Uint8Array, m[k]), 4, true));
     for (const k of ['uv', 'map']) if (m[k]) g.setAttribute(k, new T.BufferAttribute(arr(Uint16Array, m[k]), 2, true));
     for (const k of ['track', 'fence']) if (m[k]) g.setAttribute(k, new T.BufferAttribute(arr(Float32Array, m[k]), m[k + 'N']));
-    g.setIndex(new T.BufferAttribute(arr(m.i32 ? Uint32Array : Uint16Array, m.idx), 1)); add(g, m.mat, m);
+    g.setIndex(new T.BufferAttribute(arr(m.i32 ? Uint32Array : Uint16Array, m.idx), 1)); if (m.mat === 'props' && !m.raw) tile(m, g, H.q.lo, H.q.ext); else add(g, m.mat, m);
   }
   for (const t of H.trees) {
     const g = new T.InstancedBufferGeometry(), d = arr(Float32Array, t.data), A = new Float32Array(t.n * 4), B = new Float32Array(t.n * 4); for (let i = 0; i < t.n; i++) { A.set(d.subarray(i * 8, i * 8 + 4), i * 4); B.set(d.subarray(i * 8 + 4, i * 8 + 8), i * 4); }
@@ -75,7 +85,7 @@ export async function loadCircuit(onProgress, renderer, circuitFile) {
   const lift = (s, x, z) => { if (!Y) return 0; if (s !== lastS) { last = pose(s); lastS = s; } spot.set(x, 0, z).applyQuaternion(last.quaternion).add(last.position); return T.MathUtils.clamp(under(s + z / pace[wrap(Math.round(s / L * n))], x > 0 ? 0 : 1) - spot.y, -.06, .08); };
   // share of the four tyres that are on a kerb
   const onKerb = s => { let k = 0; for (const z of [1.38, -1.62]) for (const x of [.82, -.82]) if (Math.abs(lin(s + z, 4) + x) > lin(s + z, 7) + .1) k++; return k / 4; };
-  return {imax: G.imax, group, sky: dome, grass, lift, onKerb, boostAt: s => Y ? Y[wrap(Math.floor(s / L * n)) * 3 + 2] : 0, uni, shaded: mats, smear(x, z) { uni.go.value.set(x, z).multiplyScalar(1 / 250); }, set lite(v) { uni.lite.value = v ? 1 : 0; },
+  return {plain, tiles, imax: G.imax, group, sky: dome, grass, lift, onKerb, boostAt: s => Y ? Y[wrap(Math.floor(s / L * n)) * 3 + 2] : 0, uni, shaded: mats, smear(x, z) { uni.go.value.set(x, z).multiplyScalar(1 / 250); }, set lite(v) { uni.lite.value = v ? 1 : 0; },
     // while driving the shutter is open for 1/250 s: road and grass are smeared by as much as they move in that time
     motion(s, v) { const h = pose(s).position.clone(), k = pose(s + 1).position.sub(h); uni.go.value.set(k.x, k.z).multiplyScalar(v / 250 / (Math.hypot(k.x, k.z) || 1)); }, length: L, startS: 0, corners: H.names.map(([name, s]) => ({name, s})), pose, speedAt: s => lin(s, 5), paceAt: s => pace[wrap(Math.round(s / L * n))], curvatureAt: s => lin(s, 6), widthAt: s => 2 * lin(s, 7), triangles: H.tri,
     credit: 'Circuit: © OpenStreetMap contributors (ODbL) and Overture Maps; circuit map by Will Pittenger (CC BY-SA 3.0); heights and track shape: LiDAR for Scotland, Phase 4: Crown copyright Scottish Government and Fugro (2020), Phase 5: Crown copyright Scottish Government, SEPA and Fugro (2021), Open Government Licence v3.0; far land EU-DEM via Mapzen Terrain Tiles; contains modified Copernicus Sentinel data 2023–2026; surface, tree and sky scans: Poly Haven and ambientCG (CC0)'};
