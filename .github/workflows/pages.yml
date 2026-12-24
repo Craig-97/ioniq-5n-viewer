@@ -25,5 +25,8 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+          name: game-${{ github.run_attempt }} # its own name, so that a run can be repeated
       - id: out
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: game-${{ github.run_attempt }}
