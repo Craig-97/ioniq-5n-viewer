@@ -493,6 +493,80 @@
   "notes": "185 PS. Weight distribution, idle, cdA and the screen values of the paints estimated; only Championship White was confirmed on the web. Tyres 195/55 R15. The model's six-spoke rims are not the factory ones."
  },
  {
+  "id": "lotuselise",
+  "name": "Lotus Elise (S1)",
+  "year": 1997,
+  "length": 3.726,
+  "width": 1.701,
+  "height": 1.202,
+  "wheelbase": 2.3,
+  "trackF": 1.44,
+  "trackR": 1.453,
+  "radiusF": 0.299,
+  "radiusR": 0.299,
+  "mass": 755,
+  "powerKW": 88,
+  "torqueNm": 165,
+  "drive": "rwd",
+  "frontWeight": 0.39,
+  "cdA": 0.6,
+  "cdANote": "estimated for the open car (cd about 0.38, 1.58 m2)",
+  "topSpeedMph": 124,
+  "zeroTo60": 5.8,
+  "redline": 7000,
+  "idle": 850,
+  "cylinders": 4,
+  "layout": "1.8 litre inline four, middle, crossways",
+  "gears": [
+   3.166,
+   1.842,
+   1.307,
+   1.033,
+   0.765
+  ],
+  "finalDrive": 3.938,
+  "colours": [
+   {
+    "name": "Norfolk Mustard",
+    "hex": "#d9a300",
+    "metallic": false
+   },
+   {
+    "name": "British Racing Green",
+    "hex": "#0f3324",
+    "metallic": true
+   },
+   {
+    "name": "Calypso Red",
+    "hex": "#a90f18",
+    "metallic": false
+   },
+   {
+    "name": "New Aluminium",
+    "hex": "#b3b7ba",
+    "metallic": true
+   },
+   {
+    "name": "Azure Blue",
+    "hex": "#1d4fa3",
+    "metallic": true
+   }
+  ],
+  "sources": [
+   "https://www.encycarpedia.com/lotus/96-elise-roadster",
+   "https://en.wikipedia.org/wiki/Lotus_Elise",
+   "https://media.lotuscars.com",
+   "https://www.auto-data.net/en/lotus-elise-i-1.8-8296"
+  ],
+  "credit": {
+   "author": "sa3d",
+   "licence": "CC BY 4.0",
+   "link": "https://sketchfab.com/3d-models/75e9045ac1af4cdbb69318108c81edfd",
+   "changes": "car taken out of its scene, scaled to the published size, roof and side windows taken off, cockpit mirrored to right-hand drive, thinned, driver, tyres, brakes and plates made anew"
+  },
+  "notes": "Roof off. Weight: 755 kg, another source says 690. Height, track, torque, gear and final drive ratios, redline, idle, weight distribution, cdA, top speed, 0 to 60 mph and paint values from memory or estimated. The real car has 185/55 R15 (radius 0.292 m) at the front and 205/50 R16 (0.306 m) at the rear; one wheel of 0.299 m is used for both."
+ },
+ {
   "id": "bmwe46m3",
   "name": "BMW M3 (E46)",
   "year": 2003,
