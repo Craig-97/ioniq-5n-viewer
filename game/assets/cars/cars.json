@@ -796,6 +796,85 @@
   "notes": "A lowered, tuned car on cross-spoke wheels, as at track days, not a factory-fresh one. Height, wheelbase, track, gear and final drive ratios, 0 to 60 mph, redline, idle, weight distribution, cdA and paint values from memory or estimated. Tyres 235/40 R17."
  },
  {
+  "id": "peugeot205gti",
+  "name": "Peugeot 205 GTI 1.9",
+  "year": 1989,
+  "length": 3.705,
+  "width": 1.572,
+  "height": 1.355,
+  "wheelbase": 2.42,
+  "trackF": 1.393,
+  "trackR": 1.332,
+  "radiusF": 0.292,
+  "radiusR": 0.292,
+  "mass": 880,
+  "powerKW": 97,
+  "torqueNm": 164,
+  "drive": "fwd",
+  "frontWeight": 0.63,
+  "cdA": 0.61,
+  "cdANote": "estimated (cd about 0.34, 1.79 m2)",
+  "topSpeedMph": 128,
+  "zeroTo60": 7.6,
+  "redline": 6500,
+  "idle": 850,
+  "cylinders": 4,
+  "layout": "1.9 litre inline four, front, crossways",
+  "gears": [
+   2.923,
+   1.85,
+   1.36,
+   1.069,
+   0.865
+  ],
+  "finalDrive": 3.688,
+  "colours": [
+   {
+    "name": "Cherry Red",
+    "hex": "#b01420",
+    "metallic": false
+   },
+   {
+    "name": "Alpine White",
+    "hex": "#eceeed",
+    "metallic": false
+   },
+   {
+    "name": "Miami Blue",
+    "hex": "#1261b5",
+    "metallic": false
+   },
+   {
+    "name": "Graphite Grey",
+    "hex": "#4b4f53",
+    "metallic": true
+   },
+   {
+    "name": "Sorrento Green",
+    "hex": "#0f3d36",
+    "metallic": true
+   },
+   {
+    "name": "Black",
+    "hex": "#121214",
+    "metallic": false
+   }
+  ],
+  "sources": [
+   "https://www.auto-data.net/en/peugeot-205-gti-1.9-130hp-5662",
+   "https://www.encycarpedia.com/peugeot/87-205-gti",
+   "https://www.zeperfs.com/en/fiche279-peugeot-205-gti.htm",
+   "https://www.goodwood.com"
+  ],
+  "credit": {
+   "author": "la_freizz",
+   "licence": "CC BY 4.0",
+   "link": "https://sketchfab.com/3d-models/b52c8e5e8070463ab1485039246f527c",
+   "changes": "scaled to the published size, thinned, lamps made clear, dirt left out, wheels silver, tyres, brakes, plates, cabin and driver made anew, right-hand drive"
+  },
+  "notes": "Height is given as 1350 to 1373 mm and weight as 875 to 880 kg. Track (one source gives 1350 mm at the front), gear and final drive ratios, redline, idle, weight distribution, cdA and paint values from memory or estimated. The wheels are the model's many-spoke ones, not Peugeot's. Tyres 185/55 R15."
+ },
+ {
   "id": "bmwm3e30",
   "name": "BMW M3 (E30)",
   "year": 1988,

@@ -71,7 +71,7 @@ def finish(id, body, glass, wheel, table, cab, plates, wheelr=None, spec=None, g
         if k: w['A'][:] = np.where(w['V'][:, 0] < -.02, .4, .85)
         w = join([w, ty]); w = {q: v for q, v in w.items() if q != 'err'}
         # shade of the finished thing by the finished thing, without the plates, whose edges would darken whole panels behind them
-        full = join([own(b), c, g, put(w, spec)]); occ = trimesh.Trimesh(full['V'], full['F'], process=False); b = bake(b, occ, 96 if k == 0 else 48, floor=.04); b['A'] = np.clip(.42 + .58 * b['A'], 0, 1) if k else b['A']; h = (tess[0](b['V']) & (b['P'] > .5)) if tess and len(tess) > 2 else np.zeros(len(b['V']), bool); b['A'][h] = np.maximum(b['A'][h], tess[2]); no = join([own(b), c, g]); c = bake(c, trimesh.Trimesh(no['V'], no['F'], process=False), 64, floor=.06)
+        full = join([own(b), c, g, put(w, spec)]); occ = trimesh.Trimesh(full['V'], full['F'], process=False); b = bake(b, occ, 96 if k == 0 else 48, floor=.04); b['A'] = np.clip(.42 + .58 * b['A'], 0, 1) if k else b['A']; h = (tess[0](b['V']) & (b['P'] > .5)) if tess and len(tess) > 2 else np.zeros(len(b['V']), bool); b['A'][h] = np.maximum(b['A'][h], tess[2] if h.any() else 0); no = join([own(b), c, g]); c = bake(c, trimesh.Trimesh(no['V'], no['F'], process=False), 64, floor=.06)
         out[f'body{k}'] = join([b, c]); out[f'glass{k}'] = g; out[f'wheel{k}_l'] = w
     f = HERE + '/../../../assets/cars/' + id + '.glb'; print(round(__import__('time').time() - t0), 's', glb.write(f, out), os.path.getsize(f) // 1024, 'kB'); return out
 def plate_(text, rear, at, tilt, far=False): from plate import plate; return plate(text, rear, at, tilt, far=far)
@@ -234,6 +234,7 @@ def slate(V, C=(.006, .006, .0065), R=.9, A=.3):
     V = np.array(V, float); n = np.cross(V[1] - V[0], V[2] - V[0]); n /= np.linalg.norm(n); return join([part(V, [[0, 1, 2], [0, 2, 3]], np.tile(n, (4, 1)), C=C, R=R, A=A), part(V, [[0, 2, 1], [0, 3, 2]], np.tile(-n, (4, 1)), C=C, R=R, A=A)])
 def pre(p, n, wn=.01, wc=.01, err=.004):
     """a heavy piece of a source thinned by itself before the rest"""
+    if len(p['F']) <= n: return p
     q = weld(strip(p), .0001, .8)
     return strip(simplify(q, n, wn=wn, wc=wc, err=err)) if len(q['F']) > n else p
 def spring(a, b, r, w, turns, n=5, k=9, **m):
@@ -241,3 +242,11 @@ def spring(a, b, r, w, turns, n=5, k=9, **m):
     a, b = np.array(a, float), np.array(b, float); t = nz((b - a)[None])[0]; u = nz(np.cross(t, [0, 0, 1.])[None])[0]; v = np.cross(t, u); s = np.linspace(0, 1, int(turns * k) + 1); h = s * turns * 2 * np.pi; P = a + (b - a) * s[:, None] + r * (np.cos(h)[:, None] * u + np.sin(h)[:, None] * v); T = nz(np.gradient(P, axis=0)); R = nz(P - (a + (b - a) * s[:, None])); Q = np.cross(T, R); g = np.linspace(0, 2 * np.pi, n, endpoint=False)
     N = (np.cos(g)[None, :, None] * R[:, None] + np.sin(g)[None, :, None] * Q[:, None]); V = (P[:, None] + w * N).reshape(-1, 3); N = N.reshape(-1, 3); i = np.arange(len(P) - 1)[:, None] * n; j = np.arange(n); e = (j + 1) % n; F = np.concatenate([np.stack([i + j, i + e, i + n + j], -1).reshape(-1, 3), np.stack([i + e, i + n + e, i + n + j], -1).reshape(-1, 3)]); p = part(V, F, N, **m); f = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
     b = (f * N[F].sum(1)).sum(1) < 0; p['F'] = F.copy(); p['F'][b] = F[b][:, ::-1]; return p
+def patches(a, b, size):
+    """a surface cut in two kinds: patches smaller than size go over to the other kind -> (a, b)"""
+    o = [[], []]
+    for k, p in enumerate((a, b)):
+        if not len(p['F']): continue
+        _, j = np.unique(np.round(p['V'] / .00005), axis=0, return_inverse=True); c = components(p['V'], j.ravel()[p['F']]); n = c.max() + 1; f = p['V'][p['F']]; lo = np.full((n, 3), 9.); hi = -lo; [np.minimum.at(lo, c, f[:, j]) for j in range(3)]; [np.maximum.at(hi, c, f[:, j]) for j in range(3)]; m = np.linalg.norm(hi - lo, axis=1)[c] < size
+        o[k].append(take(p, ~m)); o[1 - k].append(take(p, m))
+    return [join([strip(q) for q in x if len(q['F'])]) if any(len(q['F']) for q in x) else take(a, np.zeros(len(a['F']), bool)) for x in o]
