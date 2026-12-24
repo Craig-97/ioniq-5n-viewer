@@ -1024,6 +1024,83 @@
   "notes": "Tracks, gear ratios, final drive, redline and idle from memory of the factory data, not found again on the web; weight distribution, cdA and the screen values and exact names of the paints estimated. Tyres 235/40 R18 (option)."
  },
  {
+  "id": "minicooper",
+  "name": "Mini Cooper S 1275",
+  "year": 1965,
+  "length": 3.055,
+  "width": 1.41,
+  "height": 1.346,
+  "wheelbase": 2.032,
+  "trackF": 1.23,
+  "trackR": 1.2,
+  "radiusF": 0.254,
+  "radiusR": 0.254,
+  "mass": 650,
+  "powerKW": 57,
+  "torqueNm": 108,
+  "drive": "fwd",
+  "frontWeight": 0.62,
+  "cdA": 0.7,
+  "cdANote": "estimated (cd about 0.48, 1.46 m2)",
+  "topSpeedMph": 96,
+  "zeroTo60": 11.2,
+  "redline": 6500,
+  "idle": 800,
+  "cylinders": 4,
+  "layout": "1275 cc inline four, front, crossways",
+  "gears": [
+   3.2,
+   1.916,
+   1.357,
+   1.0
+  ],
+  "finalDrive": 3.765,
+  "colours": [
+   {
+    "name": "Almond Green",
+    "hex": "#4f6b4f",
+    "metallic": false
+   },
+   {
+    "name": "British Racing Green",
+    "hex": "#0c3323",
+    "metallic": false
+   },
+   {
+    "name": "Tartan Red",
+    "hex": "#a3151b",
+    "metallic": false
+   },
+   {
+    "name": "Island Blue",
+    "hex": "#2f6f9f",
+    "metallic": false
+   },
+   {
+    "name": "Old English White",
+    "hex": "#e9e4d2",
+    "metallic": false
+   },
+   {
+    "name": "Fiesta Yellow",
+    "hex": "#e6cf7a",
+    "metallic": false
+   }
+  ],
+  "sources": [
+   "https://www.ultimatespecs.com/car-specs/Austin/15990",
+   "https://www.bmwgroup-classic.com",
+   "https://www.conceptcarz.com"
+  ],
+  "credit": {
+   "author": "kowalski_30",
+   "licence": "CC BY 4.0",
+   "link": "https://sketchfab.com/3d-models/f4eaecb588254bfabf295fedfdf01775",
+   "changes": "scaled to the published size, thinned, wheels silver, tyres, brakes, plates, cabin and driver made anew"
+  },
+  "notes": "Power, torque, weight, wheelbase, length, top speed and 0-60 from search results. Width 1.397 m is the usual published figure, 1.41 is used because the model carries the S wheel-arch lips. Height, track, tyre size (145 R10), gear and final drive ratios, redline, idle, weight distribution, cdA and paint values from memory or estimated. The roof is always white. A 1965 car really wore black plates; white and yellow ones are used as on the other cars."
+ },
+ {
   "id": "mx5na",
   "name": "Mazda MX-5 1.6 (NA)",
   "year": 1991,

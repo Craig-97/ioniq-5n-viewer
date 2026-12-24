@@ -34,7 +34,7 @@ def lod(b, table, far=0):
     o = []
     for sel, n, wn, wd, co, wc, err in table:
         x, b = groups(b, sel(b))
-        if not len(x['F']): continue
+        if not len(x['F']) or not n: continue
         n0 = len(x['F'])
         if x['P'].mean() > .5:
             x = weld(debevel(x) if far else x, wd, co); y = simplify(x, n, wn=wn, wc=wc, err=err, wa=.004) if len(x['F']) > n else x
@@ -59,13 +59,13 @@ def put(w, spec, wr=None):
     b = []
     for p, z, t, r in ((w, spec['wheelbase'] / 2, spec['trackF'], spec['radiusF']), (wr or w, -spec['wheelbase'] / 2, spec['trackR'], spec['radiusR'])): b += [glb.moved(p, (t / 2, r, z)), glb.moved(glb.mirror(p), (-t / 2, r, z))]
     return join(b)
-def finish(id, body, glass, wheel, table, cab, plates, wheelr=None, spec=None, glass_n=(900, 260), cab_n=(5200, 900), wheel_n=(4800, 850), wheel_wn=.03, tyre=None, fixed=None, hub=None, tess=None):
+def finish(id, body, glass, wheel, table, cab, plates, wheelr=None, spec=None, glass_n=(900, 260), cab_n=(5200, 900), wheel_n=(4800, 850), wheel_wn=.03, tyre=None, fixed=None, hub=None, tess=None, rim_far=None):
     """tess (which face centres, edge length): flat panels there get more corners, so that the baked shade of lamps on them stays small. body: outside parts joined; wheel: (rim part with hub at the origin); tyre (r, w, rim); cab: joined cabin; plates [(text, rear, at, tilt)]"""
     t0 = __import__('time').time(); out = {}; body = strip(body); glass = strip(glass); glass['U'] = glass['U'] * 0; cab['U'] = cab['U'] * 0; P = [join([plate_(*q, far=f) for q in plates]) for f in (False, True)]
     for k in (0, 1):
         print(id, 'level', k); body = far_only(body, .12, .008) if k else far_only(body, .08, .005); b = lod(body, table[k], (0, .05)[k]); body = b; b['U'] = b['U'] * 0; b = join([b_ for m in [tess[0](b['V'][b['F']].mean(1)) & (b['P'][b['F'][:, 0]] > .5)] for b_ in (strip(take(b, ~m)), strip(fine(take(b, m), tess[1])))]) if tess and k == 0 else b; b = join([b] + ([strip(fixed[k])] if fixed else [])); nb = len(b['F']); b = join([b, P[k]]); own = lambda p: take(p, np.arange(len(p['F'])) < nb); c = simplify(cab, cab_n[k], wn=.008, wc=.02); g = simplify(glass, glass_n[k], wn=.03, wc=.02) if len(glass['F']) > glass_n[k] else tidy(glass)
         if k == 0: w = simplify(weld(wheel, .0002, .8), wheel_n[k], wn=wheel_wn, wc=.02, err=.03); w = sloppy(wheel, wheel_n[k]) if len(w['F']) > wheel_n[k] * 1.4 else w
-        else: r = np.hypot(wheel['V'][:, 1], wheel['V'][:, 2]).max(); w = flat_rim(wheel); w = join([w, barrel(r - .001, -.09, wheel['V'][:, 0].max() - .015, C=wheel['C'].mean(0) * .5, n=18)]); print('    far rim', len(w['F']))
+        else: r = np.hypot(wheel['V'][:, 1], wheel['V'][:, 2]).max(); w = flat_rim(wheel) if rim_far is None else strip(rim_far); w = join([w, barrel(r - .001, -.09, wheel['V'][:, 0].max() - .015, C=wheel['C'].mean(0) * .5, n=18)]); print('    far rim', len(w['F']))
         ty = wheels.tyre(*tyre, (72, 36)[k], 1 - k)
         d = wheels.disc(*spec['disc'], n=(44, 20)[k]); w = tidy(join([strip(w), d] + ([hub[k]] if hub else [])), corner=.55); w = bake_wheel(w) if k == 0 else w
         if k: w['A'][:] = np.where(w['V'][:, 0] < -.02, .4, .85)
