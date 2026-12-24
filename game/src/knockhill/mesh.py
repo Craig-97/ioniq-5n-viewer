@@ -100,6 +100,16 @@ def ground_mesh():
     for q in range(4): emit('ground',q,V,t[ch==q])
     e_=np.abs(GROUND_Y(SP_)-SY); print('ground',len(t),'mesh against the survey raster, m: 50/95/99.5 % within 15 m of the road',np.nanpercentile(e_[r<15],[50,95,99.5]).round(3),'15-60 m',np.nanpercentile(e_[(r>=15)&(r<60)],[50,95,99.5]).round(3),'beyond',np.nanpercentile(e_[r>=60],[50,95,99.5]).round(3))
     return V[BD]
+def on_ground(P):
+    """height of the finished road and ground triangles at the points P (x,z): what is drawn and driven on, not the survey"""
+    P=np.asarray(P,float); lo,hi=P.min(0)-25,P.max(0)+25; T=np.concatenate([m['P'][m['F']] for m in OUTM if m['mat'] in('road','ground')]).astype(float); q=T[:,:,[0,2]]; T=T[((q.max(1)>lo)&(q.min(1)<hi)).all(1)]; q=T[:,:,[0,2]]
+    e=shapely.STRtree(shapely.box(*(q.min(1)-1e-3).T,*(q.max(1)+1e-3).T)); i,j=e.query(shapely.points(P)); a,b,c=q[j].transpose(1,0,2); p=P[i]; d=(b[:,1]-c[:,1])*(a[:,0]-c[:,0])+(c[:,0]-b[:,0])*(a[:,1]-c[:,1]); d=np.where(np.abs(d)<1e-9,1e-9,d)
+    u=((b[:,1]-c[:,1])*(p[:,0]-c[:,0])+(c[:,0]-b[:,0])*(p[:,1]-c[:,1]))/d; v=((c[:,1]-a[:,1])*(p[:,0]-c[:,0])+(a[:,0]-c[:,0])*(p[:,1]-c[:,1]))/d; k=(u>-.004)&(v>-.004)&(u+v<1.004); y=u*T[j,0,1]+v*T[j,1,1]+(1-u-v)*T[j,2,1]; out=np.full(len(P),-1e9); np.maximum.at(out,i[k],y[k]); return np.where(out<-1e8,np.nan,out)
+def tongue():
+    """green paint that leaves the wide area at Leslie's and runs behind the grass and the raised red kerb to the end of the blocks (photographs of 2022)"""
+    a,b=at(np.array([368.,409.5]),np.array([float(col(hw,s_)+col(ED[1][0],s_))+o for s_,o in((368.,2.55),(409.5,.35))])); m=60; f=np.linspace(0,1,m+1); g=np.linspace(-.5,.5,5); t=(b-a)/np.hypot(*(b-a)); nn=np.array([t[1],-t[0]]); w=np.interp(f,[0,.6,1],[1.3,1.25,.95])
+    P=(a+(b-a)*f[:,None])[:,None]+nn*(w[:,None]*g)[:,:,None]; P=P.reshape(-1,2); y=on_ground(P); y=np.where(np.isnan(y),ground_y(*P.T),y)+.03; i=(np.arange(m)[:,None]*5+np.arange(4)).ravel(); F=np.stack([np.c_[i,i+5,i+1],np.c_[i+5,i+6,i+1]],1).reshape(-1,3); V=snap(np.c_[P[:,0],y,P[:,1]]); v=V[F]; F=F if np.cross(v[:,1]-v[:,0],v[:,2]-v[:,0])[:,1].sum()>0 else F[:,::-1]
+    s,l,_=frenet(P); co=int(s.mean()/L*8); emit('road',int(chunk_s(np.array([s.mean()]))[0]),V,F,track=np.c_[l,s,col(hw,s),np.full(len(s),6.)].astype(np.float32),map=np.c_[(co*128+64+np.clip(l/col(MW,s),-.98,.98)*64)/1024*2/3,(4+(s/(L/8)-co)*1016)/1024].astype(np.float32))
 # ------------------------------------------------------------------ land beyond, hills, turbines, farms
 def land(bd):
     q=np.random.default_rng(8); P=[]; r=0

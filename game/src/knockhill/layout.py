@@ -108,6 +108,7 @@ def barriers():
     out=[]; tab={sd:np.full(n,40.) for sd in(1,-1)}
     for nm,(kind,h) in WK.items():
         s,l=WL[nm].T; sd=1 if l.mean()>0 else -1; m=2*max(1,int(round((s[-1]-s[0])/6))); q=np.linspace(s[0],s[-1],m+1); la=np.interp(q,s,G1(np.abs(l),1.5,mode='nearest'))-.30; P=at(q%L,la*sd); P,q,la=_mend(nm,P,q,la); out.append(dict(P=P,kind=kind,h=h,side=sd,s0=s[0],s1=s[-1],nm=nm,s=q,lat=la)); i=(np.arange(int(np.ceil(s[0]/ds)),int(s[-1]/ds))%n); tab[sd][i]=np.interp(np.arange(int(np.ceil(s[0]/ds)),int(s[-1]/ds))*ds,q,la)
+    a_,b_=[[b for b in out if b['nm']==k_][0] for k_ in('L4','L5')]; q=np.linspace(a_['s'][-1],b_['s'][0],7); la=np.interp(q,q[[0,-1]],[a_['lat'][-1],b_['lat'][0]]); P=at(q%L,la); P[0]=a_['P'][-1]; P[-1]=b_['P'][0]; out.append(dict(P=P,kind='tyre',h=1.1,side=1,s0=q[0],s1=q[-1],nm='G',s=q,lat=la)); i=np.arange(int(np.ceil(q[0]/ds)),int(q[-1]/ds))%n; tab[1][i]=np.interp(i*ds,q,la)          # the old way up to the paddock beside the clubhouse is shut with tyre stacks: only its mouth is left (post 10, 2022)
     done_=unary_union([LineString(b['P']) for b in out]).buffer(4.)
     g=LINES['barrier']; g=[x for x in g if abs(frenet(np.array(x.coords))[1]).max()>40][:1]                                 # the infield side of the run-off at Scotsman, where the lap line folds over itself
     for x in g:
@@ -118,7 +119,7 @@ def barriers():
     return out,tab
 # catch fences measured in the survey: wall, from, to, distance behind the wall, height
 CATCH=[('L1',233,360,1.6,3.1),('L2',402,470,1.5,3.0),('L2',470,545,3.6,2.4),('L2',757,857,1.6,3.0),('L3',955,1052,1.9,2.8),('L3',1567,1655,2.2,2.9),('R1',L+236,L+285,3.2,2.5),
- ('L2',560,740,4.0,1.15),('L2',870,942,3.,1.0),('L4',1683,1815,2.8,1.0),('L5',1835,1920,5.2,1.0)]
+ ('L2',560,740,4.0,1.15),('L2',870,942,3.,1.0),('L4',1683,1815,2.8,1.0),('G',1815,1836,4.,1.0),('L5',1835,1920,5.2,1.0)]
 def fences():
     """see-through fences: (polyline, height). The catch fences from the survey, and the mapped ones that are not the same thing over again"""
     F=[]; W=[]; bb={b['nm']:b for b in barriers()[0]}; BU=unary_union([b['g'].buffer(.6) for b in BLD if near(b['g'],545)])
@@ -137,11 +138,11 @@ def fences():
 # Kerbs.  Where they start and end and how wide the blocks are comes from the survey (paint is brighter than grass or gravel); what lies behind them from pictures of 2026: the owner's own stills, British Superbikes in June and
 # touring cars in August (list in SOURCES.md).  From, to, width of the blocks, width of the strip behind (or a list of (metre, width)), what the strip is:
 # 1 bare, 2 red, 3 bare concrete, 4 red, then grass, then green, 5 green, 6 green and then red.  The left one at 722 is too worn to see in the survey and is set by its height and a picture.
-KERB={1:[(316,410,1.5,3.2,5),(435,502,1.55,[(435,2.9),(446,2.6),(458,1.7),(466,.95),(484,.95),(488,.5),(502,.5)],5),(518,602,1.55,.5,5),(722,748,1.9,[(722,1.6),(736,2.3),(748,1.2)],6),(781,869,1.45,[(781,.55),(830,.60),(869,.87)],5),(980,1048,1.5,0,5),(1094,1172,1.1,2.6,4),(1604,1652,1.45,.40,3),(1684,1756,1.5,.55,5)],
+KERB={1:[(316,410,1.5,[(316,3.2),(384,3.2),(389.5,.85),(405,.85),(410,.6)],5),(435,502,1.55,.5,5),(518,602,1.55,.5,5),(722,748,1.9,[(722,1.6),(736,2.3),(748,1.2)],6),(781,869,1.45,[(781,.55),(830,.60),(869,.87)],5),(980,1048,1.5,0,5),(1094,1172,1.1,2.6,4),(1604,1652,1.45,.40,3),(1684,1756,1.5,.55,5)],
      -1:[(289,313,1.3,[(289,.75),(302,.75),(305,0),(313,0)],2),(338,356,1.2,0,1),(497,529,1.4,[(497,0),(501,0),(504,.65),(529,.65)],2),(621,652,1.25,[(621,0),(625,0),(627,.5),(652,.5)],2),(741,783,1.5,[(741,1.35),(764,1.35),(779,.9),(780,0),(783,0)],5),(1040,1102,1.25,[(1040,0),(1044,0),(1047,.5),(1098,.5),(1100,0),(1102,0)],2),
          (1632,1700,1.25,[(1632,0),(1646,0),(1654,.8),(1662,1.3),(1684,1.4),(1692,1.05),(1699,.25),(1700,.25)],2)]}
-TIP={1:[(313,316,1.5),(966,980,1.35)],-1:[]}                                                        # green paint on the ground in front of a kerb, widening up to it
-SAUSAGE=[(-1,742.,763.5,1.0,.13),(1,468.,481.,.75,.12),(-1,626.5,650.5,.48,.10),(-1,1046.5,1097.5,.48,.10)]                                                      # side, from, to, width, height: red raised kerbs behind the painted ones: inside the chicane (there in August 2026, away in June), Leslie's (photographs of 2022), McIntyre's (2022) and Clark's (February and June 2025). Where they start and end is read off the pictures by counting blocks; heights judged by eye
+TIP={1:[(313,316,1.5),(966,980,1.35),(1806,1757,1.8)],-1:[]}                                                        # green paint on the ground in front of a kerb, widening up to it; the last one runs on behind the kerb out of the hairpin (photographs of 2022): from its far end back to the kerb
+SAUSAGE=[(-1,742.,763.5,1.0,.13),(1,391.,403.5,.75,.13),(-1,626.5,650.5,.48,.10),(-1,1046.5,1097.5,.48,.10)]                                                      # side, from, to, width, height: red raised kerbs behind the painted ones: inside the chicane (there in August 2026, away in June), Leslie's, at the tightest point of the bend (photographs of 2022), McIntyre's (2022) and Clark's (February and June 2025). Where they start and end is read off the pictures by counting blocks; heights judged by eye
 HUMP=(.27,.09); POST=(-1,1695.5,.65)                      # yellow humps on the red strip of the hairpin (HUMPS, below): half their width, height
 def edges():
     """per side at every metre: kerb width, width of the painted strip behind it, what the strip is"""
@@ -149,7 +150,7 @@ def edges():
     for sd in(1,-1):
         w=np.zeros(n); ap=np.zeros(n); st=np.ones(n,int); tip=np.zeros(n)
         for a,b,kw,aw,c in KERB[sd]: i=slice(int(a/ds),int(b/ds)); w[i]=kw; ap[i]=np.interp(np.arange(i.start,i.stop)*ds,*zip(*aw)) if isinstance(aw,list) else aw; j=slice(max(0,i.start-12),i.stop+12); st[j]=c
-        for a,b,kw in TIP[sd]: i=slice(int(a/ds),int(b/ds)+2); tip[i]=kw*np.clip((np.arange(i.start,i.stop)*ds-a+.5)/(b-a),0,1)**.7; st[i]=5
+        for a,b,kw in TIP[sd]: i=slice(int(min(a,b)/ds),int(max(a,b)/ds)+2); q_=np.arange(i.start,i.stop)*ds; tip[i]=kw*np.clip((q_-a+.5)/(b-a),0,1)**.7 if a<b else kw*np.clip((a-q_)/12.,0,1); st[i]=5
         w=G1(w,1.2,mode='wrap'); ap=G1(ap,1.6,mode='wrap'); w=np.where(w>.12,w,0); out[sd]=(w,np.where((ap>.12)&(w>.3),ap,np.where(w<.3,np.maximum(tip-w,0),0)),st)
     return out
 ED=edges()

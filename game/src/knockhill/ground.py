@@ -51,6 +51,7 @@ for c,g,sf in SEG:
 # pit lane read off the survey (inner and outer edge), flares where the link road meets the lap, paddock, yard inside the lap
 _i=lambda q,t:float(np.interp((q-1800)%L,*np.array(t,float).T)) 
 PITL0=Polygon(np.r_[poly(1800,L+232,lambda q:_i(q,[(0,4.2),(35,5.),(50,6.2),(80,7.),(100,7.6),(135,8.1),(145,5.6),(335.8,5.6),(337.8,7.4),(370,7.2),(400,6.7),(425,6.1),(445,5.4),(470,4.8)])),poly(1800,L+232,lambda q:_i(q,[(0,4.6),(20,8.9),(50,9.3),(80,10.8),(100,11.6),(125,13.),(145,17.),(175,18.6),(235,18.6),(330,17.),(340,13.5),(370,12.),(425,10.),(445,8.),(471,5.1)]))[::-1]]).buffer(0)
+_shut=Polygon([(-226,-34.4),(-217,-33.4),(-205,-30.9),(-198,-29.8),(-196,-64),(-220,-64)]); pave=[g.difference(_shut) for g in pave]          # behind the tyre stacks across the old way up to the paddock (barriers(), G) there is grass
 PITL=unary_union([pit.region(),pit.strip(1962,1978,lambda u:np.interp(u,[1962,1966,1978],[20.,14.,18.]),30.)])          # the measured lane (pit.py) and the way up into the paddock beside the garages
 def pg(*p): return Polygon(p).buffer(0)
 def fl(*p): return Polygon([at(np.array(a%L),np.array(b)) for a,b in p]).buffer(0)

@@ -43,19 +43,19 @@ def kart():
     blocks([[72.6,-80.9],[68.6,-82.9],[64.5,-83.9],[60.7,-83.4],[56.3,-80.3],[53.6,-76.9]],'kart blocks',h=.42,w=.36); blocks([[70.4,-85.1],[66.7,-86.3],[62.2,-86.8],[58.1,-85.9],[55.4,-83.6]],'kart blocks',h=.42,w=.36)
     # paint. strip: bands across lines a and b, both in metres left of the middle at the places u
     def quad(P,cell,up=.02,h=base):
-        Q_=[[p[0],float(h(*p))+up,p[1]] for p in P]; n_=np.cross(np.subtract(Q_[1],Q_[0]),np.subtract(Q_[2],Q_[0])); SP.quad(Q_ if n_[1]>0 else Q_[::-1],cell,n=(0,1,0),ao=(1,1))
+        Q_=[[p[0],float(h(*p))+up,p[1]] for p in P]; n_=np.cross(np.subtract(Q_[1],Q_[0]),np.subtract(Q_[2],Q_[0])); SP.quad(Q_ if n_[1]>0 else Q_[::-1],cell,n=(0,1,0),ao=(1,1)); DRAPE.append((len(SP.P)-1,[up]*4))
     for T,sd in((T1[2:],1),(T3[:6],1)):                                                                                                      # red paint on the tarmac outside the hairpins, from the edge to the tyres
-        q,o=off(T,1.); W=np.clip(o-.36,.0,3.6)
+        q,o=off(T,.5); W=np.clip(o-.36,.0,3.6)
         for i in range(len(q)-1):
             n_=max(2,int(np.ceil(W[i:i+2].max()/.45)))
-            for f0,f1 in[(k_/n_,(k_+1)/n_) for k_ in range(n_)]: quad([kp([q[i+k]],.02+W[i+k]*f,sd)[0] for k,f in((0,f0),(1,f0),(1,f1),(0,f1))],'c_kred',.05)
+            for f0,f1 in[(k_/n_,(k_+1)/n_) for k_ in range(n_)]: quad([kp([q[i+k]],.02+W[i+k]*f,sd)[0] for k,f in((0,f0),(1,f0),(1,f1),(0,f1))],'c_kred',.03)
     for a,b,sd in roads.KERBS:                                                                                                                 # raised red and white kerbs inside the corners: a slope up from the tarmac, a flat back, a step down to the grass
-        f=roads.kwid(a,b); m_=int(round((b-a)/.9)); U_=np.linspace(a,b,m_+1); PR=[(0,.008),(.22,.034),(.80,.055),(1.,.055),(1.03,-.03)]
+        f=roads.kwid(a,b); m_=2*int(round((b-a)/.9)); U_=np.linspace(a,b,m_+1); PR=[(0,.008),(.22,.034),(.80,.055),(1.,.055),(1.03,-.03)]
         for i in range(m_):
             for (o0,h0),(o1,h1) in zip(PR[:-1],PR[1:]):
                 C_=[(U_[i],o0,h0),(U_[i+1],o0,h0),(U_[i+1],o1,h1),(U_[i],o1,h1)]; P=[]
                 for u_,o_,h_ in C_: p=kp([u_],o_*float(f(u_)),sd)[0]; e_=kp([u_],0,sd)[0]; P.append([p[0],float(base(*p))*min(1,o_*4)+float(base(*e_))*(1-min(1,o_*4))+h_,p[1]])
-                n_=np.cross(np.subtract(P[1],P[0]),np.subtract(P[2],P[0])); SP.quad(P if n_[1]>0 else P[::-1],'c_kwhite' if i%2 else 'c_kred',ao=(1,1))
+                n_=np.cross(np.subtract(P[1],P[0]),np.subtract(P[2],P[0])); H_=[h_+.012 for _,_,h_ in C_]; SP.quad(P if n_[1]>0 else P[::-1],'c_kwhite' if i//2%2 else 'c_kred',ao=(1,1)); DRAPE.append((len(SP.P)-1,H_ if n_[1]>0 else H_[::-1]))
     X=lambda u,l:kp([u],0,1)[0]*(.5+l/2)+kp([u],0,-1)[0]*(.5-l/2); hw=lambda u:float(np.hypot(*(kp([u],0,1)[0]-kp([u],0,-1)[0]))/2)                # l from -1 at the right edge to 1 at the left
     for k in range(12): a,b=-1+k/6,-1+(k+1)/6; s_=.32*(1 if k%2 else -1); quad([X(34+s_,a),X(34-s_,b),X(34.16-s_,b),X(34.16+s_,a)],'c_white',.018,roadh)     # the finish line is a white zigzag
     for r in range(6):

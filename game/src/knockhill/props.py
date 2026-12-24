@@ -17,6 +17,7 @@ class Soup:
         if 'top' not in skip: s.quad([co[0]+up*h,co[1]+up*h,co[2]+up*h,co[3]+up*h],top or cells[0],v=(.4,.6),u=(.4,.6),ao=(1,1))
     def done(s):
         P=np.array(s.P); return P,np.array(s.U),np.array(s.N),np.array(s.AO)
+DRAPE=[]          # (number of a quad, height over the ground of each of its corners): paint and low kerbs away from the lap are laid on the finished ground here
 SP=Soup(); UPV=np.array([0,1.,0])
 def d3(v): return np.array([v[0],0,v[1]])
 def gy(x,z):
@@ -212,7 +213,7 @@ for l0,l1,y0_,y1_,c in((14.6,13.1,-.2,4.35,'c_white'),(-14.7,-16.4,-.6,3.1,'c_wh
     for l_,sg in((l0,-1),(l1,1)): q=[BP(l_,-1.1,yr+y0_),BP(l_,1.1,yr+y0_),BP(l_,1.1,yr+y1_),BP(l_,-1.1,yr+y1_)]; SP.quad(q if sg>0 else [q[1],q[0],q[3],q[2]],c,ao=(.7,.9)); SP.quad([q[1],q[0],q[3],q[2]] if sg>0 else q,c,ao=(.7,.9))
 def post(s,l,h,w=.12,cell='c_silver'): p=at(s%L,l); y=base(*p); SP.box([p[0],y-.1,p[1]],(w,w,h+.1),0.,cell,skip=()); return p,y
 post(POST[1],POST[0]*float(col(hw,POST[1])+col(ED[POST[0]][0],POST[1])+POST[2]),1.05,.09,'c_orange')      # the lone post at the end of the hairpin's red strip (owner's still, race pictures of 2026)
-for s_ in(471.5,475.,478.5): post(s_,float(col(hw,s_)+col(ED[1][0],s_)+col(ED[1][1],s_))+.18,.95,.10,'c_orange')      # bendy markers behind the raised kerb at Leslie's (2022)
+for s_ in(394.,397.,400.): post(s_,float(col(hw,s_)+col(ED[1][0],s_)+col(ED[1][1],s_))+.18,.95,.10,'c_orange')      # bendy markers behind the raised kerb at Leslie's (2022)
 def col_dir(s): i=int(s/ds)%n; return T[i]
 yawt=lambda s:np.arctan2(*col_dir(s)[::-1])
 # ------------------------------------------------------------------ on the pit wall: mesh up to a tube at 2.45 m over the road, posts whose tops lean over the track, three wires
@@ -277,6 +278,8 @@ buildings.bank(lambda x,z: not(BU.distance(Point(x,z))<1.2 or PADD[0].distance(P
 pit_props.finish_(); print('windows and doors',len(FIX),'buildings',nb,'vehicles',nv,'quads',SP.Q)
 # bodywork (SP.SM) is smooth: its corners are shared whatever light falls on them
 def finish():
+    k_=[i for i,_ in DRAPE]; Q_=np.array([SP.P[i] for i in k_]).reshape(-1,3); g_=on_ground(Q_[:,[0,2]]); y_=g_+np.array([u for _,u in DRAPE]).ravel(); d_=np.nan_to_num(y_-Q_[:,1]); print('laid on the ground',len(k_),'quads; moved, m: 5/50/95 %',np.percentile(d_,[5,50,95]).round(3),'no ground below',int(np.isnan(g_).sum())); Q_[:,1]+=d_
+    for j,i in enumerate(k_): SP.P[i]=Q_[j*4:j*4+4]
     P,U,N,AO=SP.done(); m=len(P); q=P.reshape(-1,3); nn=N.reshape(-1,3); ao=AO.reshape(-1); vis=np.concatenate([sunvis(q[i:i+100000]+nn[i:i+100000]*.35,self_=.05,trees=True) for i in range(0,len(q),100000)]); lit=vlight(q,nn,ao=ao*.92,vis=vis); lc=np.sqrt(np.clip(lit/LG,0,1)); q=snap(q)
     deg=(np.abs(q.reshape(m,4,3)[:,2]-q.reshape(m,4,3)[:,3]).max(1)<1e-6); i=np.arange(m)*4; F=np.concatenate([np.stack([i,i+1,i+2],1),np.stack([i,i+2,i+3],1)[~deg]]); pc=P.mean(1)[:,[0,2]]; c=chunk_p(pc); r_=pc-pit.GA; a_,v_=r_@pit.GE,r_@pit.GO; c=np.where((a_>-1)&(a_<pit.GL+1)&(v_>-1)&(v_<11.5),10,np.where((np.abs(a_-20)<100)&(v_>11.5)&(v_<120),11,c)); c=np.where(np.isin(np.arange(m),list(SP.CAR)),9,c); cf=np.r_[c,c[~deg]]
     # weld equal corners
@@ -311,4 +314,4 @@ def write(path):
     j=json.dumps(H,separators=(',',':')).encode(); j+=b' '*(-(len(j)+12)%4); open(path,'wb').write(b'KHC1'+struct.pack('<II',len(j),len(blob))+j+bytes(blob)); print('triangles',tri,'bytes',12+len(j)+len(blob))
     import collections; q=collections.Counter(); [q.update({m['mat']:len(m['F'])}) for m in OUTM]; print(dict(q),'trees',2*len(T_),'meshes',len(OUTM)+5)
 if __name__=='__main__':
-    road(); pit_mesh(); road_meshes(); bd=ground_mesh(); land(bd); finish(); fence_mesh(); write(sys.argv[1])
+    road(); pit_mesh(); road_meshes(); bd=ground_mesh(); tongue(); land(bd); finish(); fence_mesh(); write(sys.argv[1])

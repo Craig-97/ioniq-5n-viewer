@@ -37,9 +37,9 @@ The kerb blocks are 2 m long, a pair every 4.0 m along the kerb: measured from t
 | Kerb | What stands there | Seen in |
 | --- | --- | --- |
 | Duffus Dip inside 289-313 | red strip 0.75 m, ends about 9 m before the kerb | `vr4pBUqmW18` (Aug 2026) |
-| Duffus Dip outside 316-410 | wide green area, starts 3 m before the kerb | `vr4pBUqmW18`, `p1cGKUdFjIw` (June 2026) |
+| Duffus Dip outside to Leslie's inside 316-410 left | wide green area, starts 3 m before the kerb, ends at 384; a green tongue runs on to the end of the kerb; raised red kerb 391-403.5 at the tightest point | `vr4pBUqmW18`, `p1cGKUdFjIw` (June 2026); post 3 pictures 1 and 2 of 2022 |
 | 338-356 right | blocks only | survey; no recent picture |
-| Leslie's 435-502 left | green strip 0.5 m | `eDUI7E8oW98` |
+| After Leslie's 435-502 left | green strip 0.5 m | `eDUI7E8oW98` |
 | Scotsman inside 497-529 | red strip 0.65 m from 5 m after the start | `eDUI7E8oW98` |
 | Scotsman outside 518-602 | green strip 0.5 m | assumed: the survey shows a paler band there, no recent picture |
 | Butcher's inside 621-652 | red strip 0.4 m from 5 m after the start | `p1cGKUdFjIw` |
@@ -50,11 +50,13 @@ The kerb blocks are 2 m long, a pair every 4.0 m along the kerb: measured from t
 | Clark's inside 1040-1102 | blocks only | `eDUI7E8oW98` (its start) |
 | Clark's outside 1094-1172 | red, grass, green | owner's still `nhdEPkt4FVU` |
 | Taylor's inside 1632-1700 | red strip up to 1.4 m with yellow humps every 3 m, one orange post near its end | `aFvAt6XnTn4`, `eDUI7E8oW98`, owner's stills |
-| Taylor's outside 1604-1652, 1684-1756 | bare concrete before, green strip 0.55 m after the corner | owner's stills, `bVp4aoyGpk0` |
+| Taylor's outside 1604-1652, 1684-1756 | bare concrete before, green strip 0.55 m after the corner | owner's stills, `bVp4aoyGpk0`; green 1.8 m wide from the end of the kerb to 1806: post 10 pictures of 2022 |
 
-**Raised red kerbs behind the painted ones.** Leslie's inside (about 468-481, bendy orange markers behind it) and McIntyre's inside (627-650): photographs of 2022 at https://ukcircuits.net/knockhill-marshal-posts/ (only looked at). Clark's inside (1047-1097): onboard stills of 23 February and 21 June 2025. Chicane: see above. Lengths by counting blocks, heights by eye.
+**Raised red kerbs behind the painted ones.** Leslie's inside (391-403.5, bendy orange markers behind it; confirmed by the owner) and McIntyre's inside (627-650): photographs of 2022 at https://ukcircuits.net/knockhill-marshal-posts/ (only looked at). Clark's inside (1047-1097): onboard stills of 23 February and 21 June 2025. Chicane: see above. Lengths by counting blocks, heights by eye.
 
 **Marshals' posts, foot of the bridge.** Same page and its pit lane pictures, SMRC drivers' briefing of 2021, `lmIhqbd6HwA`: cream huts under a dark roof, the one at the pit entry on legs with steps; grey ribbed cladding and white pier of the bridge; wrapped tyre stacks; blue block at the end of the pit wall. The lamp by the pit lane stands at the fence (survey: s 2068, lat 24.4), not in the lane.
+
+**No way through beside the clubhouse.** The map data has a road from the lap (s 1820) up to the paddock. Post 10 picture 3 (2022) shows only its mouth, shut by wrapped tyre stacks, and the owner confirms that nobody drives in there: barrier `G`, grass behind it.
 
 There is no kerb on the right at 981-1016, only worn earth. All gravel outlines were laid over the survey's brightness and agree; two follow the 2026 pictures instead: inside the hairpin is grass, and gravel fills the corner behind the chicane's exit kerb. The height of the raised red kerb (0.13 m) and of the humps (0.09 m) is judged from the pictures, not measured.
 Not visible in any still, so plain or estimated: barriers and boards at the chicane, at Duffus Dip and McIntyre's, the paddock side of the pit buildings, the back of the stand.
