@@ -1,0 +1,29 @@
+name: Publish the game
+on:
+  push:
+    branches: [driving-game]
+    paths: ['game/**', '.github/workflows/pages.yml']
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.out.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      # only what the game needs to run goes online
+      - run: |
+          mkdir site
+          cp -r game/index.html game/credits.html game/barriers.json game/assets game/css game/js game/view site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: out
+        uses: actions/deploy-pages@v4

@@ -20,35 +20,12 @@ Before you make it public: it shows real brand names, sponsors and a number plat
 ### GitHub Pages
 GitHub Pages can publish only the whole repository or a folder called `docs`, so this one goes through an action.
 
-1. In the repository: Settings, Pages, Source: **GitHub Actions**.
-2. Add the file `.github/workflows/pages.yml`:
+The action is `.github/workflows/pages.yml`. It publishes only the files the game needs, each time `game/` changes on the branch `driving-game`.
 
-   ```yaml
-   name: Publish the game
-   on:
-     push:
-       branches: [master]
-     workflow_dispatch:
-   permissions:
-     contents: read
-     pages: write
-     id-token: write
-   jobs:
-     publish:
-       runs-on: ubuntu-latest
-       environment:
-         name: github-pages
-         url: ${{ steps.out.outputs.page_url }}
-       steps:
-         - uses: actions/checkout@v4
-         - run: rm -rf game/src game/test
-         - uses: actions/upload-pages-artifact@v3
-           with:
-             path: game
-         - id: out
-           uses: actions/deploy-pages@v4
-   ```
-3. Push. The address appears under Settings, Pages. A private repository needs a paid GitHub plan for this, and the page itself is public.
+1. A private repository needs a paid GitHub plan for this. The page itself is public either way.
+2. In the repository: Settings, Pages, Source: **GitHub Actions**.
+3. Settings, Environments, **github-pages**, Deployment branches: add `driving-game`. Without this GitHub only accepts the main branch.
+4. Actions, the latest "Publish the game", **Re-run jobs**. The address appears under Settings, Pages.
 
 ### Vercel
 1. Add New, Project, and choose the repository.
