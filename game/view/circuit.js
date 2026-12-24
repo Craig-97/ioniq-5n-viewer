@@ -4,6 +4,7 @@ import * as T from './vendor/three.min.js';
 const HERE = new URL('../assets/', import.meta.url).href;
 import {SUN, SUNC, SKYC, VERT, AIR, OUT, shaders} from './surface.js';
 import {buildGrass} from './grass.js';
+import {WX} from './weather.js';
 export {SUN, SUNC, SKYC};
 export const MAIN = 4, PLAIN = 9;   // camera layers: the player's own view (as for the grass), and mirrors and reflections
 const SKYV = `varying vec3 vD;void main(){vD=position;vec4 v=vec4(mat3(modelViewMatrix)*position,1.);float F=clamp(projectionMatrix[3][2]/(projectionMatrix[2][2]+1.),50.,60000.);v.xyz*=F*.5/length(v.xyz);gl_Position=projectionMatrix*v;}`;
@@ -11,10 +12,11 @@ const SKYF = `uniform sampler2D tSky,tDetail;uniform float ready,env;
 void main(){vec3 n=normalize(vD);float y=max(n.y,0.),az=atan(n.x,-n.z)/6.28318531,el=asin(clamp(n.y,0.,1.))/1.5707963,v=(-.55+sqrt(.3025+1.8*el))/.9;vec3 hz=horizon(normalize(vec3(n.x,0.,n.z)+1e-5)),o=hz;float sd=max(dot(n,SUND),0.);
 if(ready>.5){vec2 q=vec2(fract(az),v)*vec2(2048.,640.);if(env<.5){vec2 w=texture2D(tDetail,vec2(az*46.,el*11.)).rg-.5,w2=texture2D(tDetail,vec2(az*150.,el*37.)).gr-.5;q+=(w*3.2+w2*1.6);}   // the photograph is coarser than the screen: ragged edges instead of blur
 vec2 p=q-.5,f=fract(p);p-=f;f=f*f*(3.-2.*f);q=(p+f+.5)/vec2(2048.,640.);vec3 c=textureLod(tSky,vec2(q.x,clamp(q.y,.001,.999)),0.).rgb;o=c*c*4.;o=mix(hz,o,smoothstep(0.,.085,y));}
-if(env<.5)o+=vec3(30.,26.,20.)*smoothstep(.99985,.99996,sd)+vec3(1.4,1.15,.8)*pow(sd,900.)+vec3(.22,.18,.12)*pow(sd,40.);
-if(n.y<0.)o=env>.5?mix(hz*.8,vec3(.135,.165,.085),smoothstep(0.,.10,-n.y)):hz;
+if(wxA.y>0.){vec2 q=n.xz/(max(n.y,0.)+.16)*.055+wxB.w*vec2(.0009,.0004);float t=texture2D(tDetail,q*.45,3.6).r*.62+texture2D(tDetail,q*1.3+.3,3.2).r*.38-.5;t*=1.5;o=mix(o,dull(y)*(1.+t*(.95-.45*wxB.z)*smoothstep(.0,.16,y)),smoothstep(0.,1.,wxA.y*1.5-(.5-t)*.5*(1.-wxA.y)));}
+if(env<.5)o+=wxA.x*(vec3(30.,26.,20.)*smoothstep(.99985,.99996,sd)+vec3(1.4,1.15,.8)*pow(sd,900.)+vec3(.22,.18,.12)*pow(sd,40.));
+if(n.y<0.)o=env>.5?mix(hz*.8,mix(vec3(.135,.165,.085)*(.62*wxA.x+.38*wsky),vec3(.6,.62,.66)*wsky*.75,wxA.w),smoothstep(0.,.10,-n.y)):hz;
 gl_FragColor=vec4(o,1.);`;
-const skyMat = env => new T.ShaderMaterial({uniforms: {tSky: {value: null}, tDetail: {value: null}, ready: {value: 0}, env: {value: env ? 1 : 0}}, vertexShader: SKYV, fragmentShader: AIR.replace('vP,vD', 'vD').replace(/vec3 air[^\n]*\n/, '') + SKYF + OUT, side: T.BackSide, depthWrite: false, depthTest: !env});
+const skyMat = env => new T.ShaderMaterial({uniforms: {...WX, tSky: {value: null}, tDetail: {value: null}, ready: {value: 0}, env: {value: env ? 1 : 0}}, vertexShader: SKYV, fragmentShader: AIR.replace('vP,vD', 'vD').replace(/vec3 air[^\n]*\n/, '') + SKYF + OUT, side: T.BackSide, depthWrite: false, depthTest: !env});
 let skyTex = null, detailTex = null;
 export function lightEnv() {
   const s = new T.Scene(), m = skyMat(true), d = new T.Mesh(new T.SphereGeometry(50, 32, 16), m); m.uniforms.tSky.value = skyTex; m.uniforms.tDetail.value = detailTex; m.uniforms.ready.value = skyTex ? 1 : 0; d.frustumCulled = false; s.add(d); return s;
@@ -35,7 +37,7 @@ export async function loadCircuit(onProgress, renderer, circuitFile) {
   { const d = new Uint8Array(G.cells * G.cells * 4); for (const [x, y, c, r] of G.tiles) d.set([c, r, 255, 255], (y * G.cells + x) * 4); u.tIdx = new T.DataTexture(d, G.cells, G.cells); u.tIdx.needsUpdate = true; }
   const S = shaders(G);
   u.near = {x: NX, y: NZ, z: 1 / NW, w: 0, isVector4: true}; u.land = {x: LX, y: LZ, z: 1 / LW, w: 0, isVector4: true};
-  const uni = Object.fromEntries(Object.entries(u).map(([k, value]) => [k, {value}])), mats = {};
+  const uni = {...Object.fromEntries(Object.entries(u).map(([k, value]) => [k, {value}])), ...WX}, mats = {};
   for (const k in S) { const [v, f] = S[k]; mats[k] = new T.ShaderMaterial({uniforms: uni, vertexShader: VERT + v, fragmentShader: AIR + f + OUT, side: T.FrontSide}); mats[k].name = 'circuit ' + k; }
   // Leaves: four-sample smoothing where the target has it, a plain cut where it has not. The picture's own alpha is left alone.
   Object.assign(mats.trees, {side: T.DoubleSide, alphaToCoverage: true, blending: 5, blendEquation: 100, blendSrc: 201, blendDst: 200, blendSrcAlpha: 200, blendDstAlpha: 201});

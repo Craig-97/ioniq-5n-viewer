@@ -2,6 +2,7 @@
 import {SKIN} from './kart.js';
 import {CRUSH, SCAR, dentUni, outline, showDents} from './damage.js';
 import * as T from './vendor/three.min.js';
+import {WX} from './weather.js';
 import {AIR, OUT, GLINT, CARSUN, SUN} from './surface.js';
 const M4 = new T.Matrix4(), V3 = new T.Vector3();
 const VERT = CRUSH + `uniform mat4 baseM;varying vec2 vU;varying vec4 vDent;attribute vec4 mat_;varying vec4 vC,vM;varying vec3 vN,vP,vD,vO;uniform mat4 carM;uniform vec3 eyeW;uniform vec4 wing;uniform float rim;
@@ -10,8 +11,10 @@ if(wing.w!=0.&&abs(q.x)>wing.x&&abs(q.z-wing.z)<wing.y){float c=cos(wing.w),s=si
 vDent=vec4(0.);if(dents>.5){vec3 at=(baseM*vec4(q,1.)).xyz;vec4 k=crush(at,.009);vDent=vec4(at,k.w);q+=inverse(mat3(baseM))*k.xyz;}vec4 w=carM*vec4(q,1.);vP=w.xyz;vO=position;vU=uv;vD=vP-eyeW;vN=mat3(carM)*nq;vC=color;vM=mat_;vec4 v=modelViewMatrix*vec4(q,1.);float d=length(v.xyz),F=clamp(projectionMatrix[3][2]/(projectionMatrix[2][2]+1.),50.,60000.),R=F*.55;if(d>R)v.xyz*=(R+(F*.96-R)*(1.-R/d))/d;gl_Position=projectionMatrix*v;}`;
 // what a smooth surface mirrors: the photographed sky above, a dark rim of trees and banks, the ground below
 const ENV = `uniform sampler2D tSky;uniform vec3 amb;uniform float sunV;
-vec3 around(vec3 r,float ro){float y=r.y;vec3 s=skyward(r);if(ro<.45){float az=atan(r.x,-r.z)/6.28318531,el=asin(clamp(y,0.,1.))/1.5707963,v=(-.55+sqrt(.3025+1.8*el))/.9;vec3 c=textureLod(tSky,vec2(fract(az),clamp(v,.002,.998)),0.).rgb;s=mix(c*c*3.4,s,smoothstep(.1,.45,ro));}
-float w=.012+ro*.5,h=.055+.03*sin(atan(r.x,r.z)*7.)+.02*sin(atan(r.x,r.z)*17.);s=mix(vec3(.075,.092,.05)*(SKYC+SUNC*.25),s,smoothstep(h-w,h+w,y));return mix(vec3(.085,.085,.082)*(amb+SUNC*.42*sunV),s,smoothstep(-w,w*.6,y));}
+#define AMB (amb*wsky)
+
+vec3 around(vec3 r,float ro){float y=r.y;vec3 s=skyward(r);if(ro<.45){float az=atan(r.x,-r.z)/6.28318531,el=asin(clamp(y,0.,1.))/1.5707963,v=(-.55+sqrt(.3025+1.8*el))/.9;vec3 c=textureLod(tSky,vec2(fract(az),clamp(v,.002,.998)),0.).rgb;s=mix(c*c*3.4,s,max(wxA.y,smoothstep(.1,.45,ro)));}
+float w=.012+ro*.5,h=.055+.03*sin(atan(r.x,r.z)*7.)+.02*sin(atan(r.x,r.z)*17.);s=mix(vec3(.075,.092,.05)*(SKYC+SUNC*.25),s,smoothstep(h-w,h+w,y));return mix(vec3(.085,.085,.082)*(AMB+SUNC*.42*sunV),s,smoothstep(-w,w*.6,y));}
 `;
 const FRAG = SCAR + 'varying vec4 vDent;' + AIR.replace('varying vec3 vP,vD;', 'varying vec3 vP,vD,vN,vO;varying vec4 vC,vM;') + GLINT + CARSUN + ENV + '\n#ifdef KART\nvarying vec2 vU;' + SKIN + '\n#endif\n' + `uniform vec3 paint;uniform vec2 finish;uniform vec4 lamps;uniform float decal;uniform sampler2D tDecal;
 void main(){vec3 V=normalize(-vD),N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 g=facet(vP,N);if(vDent.w>.02){if(dot(g,V)<0.)g=-g;N=normalize(mix(N,g,min(.6,vDent.w)));}float ao=vC.a,pm=vM.x,me=mix(vM.y,finish.x,pm),ro=clamp(mix(vM.z,.42,pm),.05,1.);vec3 b=mix(vC.rgb*vC.rgb,paint,pm);
@@ -19,7 +22,7 @@ void main(){vec3 V=normalize(-vD),N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 g
 pm=max(pm,kartSkin(vU,paint,vD,b,ro,N));
 #endif
 if(vDent.w>.02){float k=scar(vDent.xyz,vDent.w)*max(pm,.3)*step(vM.w,.1);b=mix(b,vec3(.17),k*.9);ro=mix(ro,.55,k);pm*=1.-k*.8;}float nv=max(dot(N,V),1e-3);
-float sh=sunV*carSun(vP+N*.07+SUND*.05),nl=max(dot(N,SUND),0.),f=pow(1.-nv,5.);vec3 E=amb*(.55+.45*N.y)+vec3(.09,.088,.08)*SUNC*.55*sunV*max(0.,.5-.5*N.y);
+float sh=sunV*carSun(vP+N*.07+SUND*.05),nl=max(dot(N,SUND),0.),f=pow(1.-nv,5.);vec3 E=AMB*(.55+.45*N.y)+vec3(.09,.088,.08)*SUNC*.55*sunV*max(0.,.5-.5*N.y);
 vec3 F0=mix(vec3(.04),b,me),r=reflect(-V,N);vec3 o=b*(1.-me)*(SUNC*nl*sh+E*ao);o+=glint(N,V,max(ro,.12),1.)*sh*(F0+(1.-F0)*pow(1.-max(dot(V,normalize(V+SUND)),0.),5.));float so=clamp(ao*1.25-.1,0.,1.);
 o+=around(r,ro)*(F0+(max(vec3(1.-ro),F0)-F0)*f)*so*(1.-.35*ro);
 if(pm>.01){float cc=finish.y*pm,fc=.04+.96*f;o*=1.-fc*cc;o+=around(r,.02)*fc*cc*so+glint(N,V,.10,.04)*sh*cc;}
@@ -35,7 +38,7 @@ export const drapeUni = () => ({lay: {value: new Float32Array(45)}, box: {value:
 // m: from the frame of the patch to the circuit; base: height of the road in that frame if nothing is found
 export function layOn(u, m, ground, base = 0) { const e = m.elements, L = u.lay.value, b = u.box.value, up = e[5]; if (up < .4) return false; for (let j = 0, k = 0; j < 9; j++) for (let i = 0; i < 5; i++, k++) { LP.set(b.x + b.z * i / 4, base, b.y + b.w * j / 8).applyMatrix4(m); const d = (ground.at(LP.x, LP.z, LG, LP.y + .6).y - LP.y) / up; L[k] = base + (Math.abs(d) < .6 ? d : 0) + .008; } return true; }
 export function buildOthers(uni, sky, parent, casters, skin) {
-  const white = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.needsUpdate = true; const shared = {tSky: {value: sky}, tCars: uni.tCars, mCars: uni.mCars, carsOn: uni.carsOn, eyeW: {value: new T.Vector3()}, tDecal: {value: white}}, dark = new T.MeshBasicMaterial({side: T.DoubleSide}), inv = new T.Matrix4();
+  const white = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.needsUpdate = true; const shared = {...WX, tSky: {value: sky}, tCars: uni.tCars, mCars: uni.mCars, carsOn: uni.carsOn, eyeW: {value: new T.Vector3()}, tDecal: {value: white}}, dark = new T.MeshBasicMaterial({side: T.DoubleSide}), inv = new T.Matrix4();
   // soft dark patch where a car hides the sky from the road
   const patch = new T.PlaneGeometry(1, 1, 4, 8).rotateX(-Math.PI / 2), shade = new T.ShaderMaterial({transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8, uniforms: {size: {value: new T.Vector2(1.9, 4.4)}, ...drapeUni()}, vertexShader: 'varying vec2 p;uniform vec2 size;' + DRAPE + 'void main(){p=position.xz*(size+1.6);gl_Position=onRoad(modelViewMatrix*vec4(p.x,drape(p),p.y,1.));}', fragmentShader: 'varying vec2 p;uniform vec2 size;void main(){vec2 q=abs(p)-size*.5+.32;float d=length(max(q,0.))+min(max(q.x,q.y),0.);gl_FragColor=vec4(0.,0.,0.,.82*smoothstep(.95,-.42,d));}'});
   const list = [], lod = (g, a) => { const m = {}; g.traverse(o => { if (o.isMesh) { const k = o.name || o.parent.name; o.updateWorldMatrix(true, false); if (o.geometry.attributes._mat && !o.geometry.attributes.mat_) { o.geometry.setAttribute('mat_', o.geometry.attributes._mat); o.geometry.deleteAttribute('_mat'); } if (!o.geometry.attributes.color) o.geometry.setAttribute('color', new T.BufferAttribute(new Uint8Array(o.geometry.attributes.position.count * 4).fill(255), 4, true)); if (!o.geometry.attributes.mat_) o.geometry.setAttribute('mat_', new T.BufferAttribute(new Uint8Array(o.geometry.attributes.position.count * 4).fill(60), 4, true)); m[k] = {g: o.geometry, m: o.matrixWorld.clone()}; } }); void a; return m; };
@@ -90,11 +93,11 @@ export function buildMarks(parent, max = 6000) {
     flush() { if (hi < 0) return; if (hi - lo > max / 2 || p.updateRanges.length > 60) whole = true; if (whole) { p.clearUpdateRanges(); a.clearUpdateRanges(); } else { p.addUpdateRange(lo * 12, (hi - lo + 1) * 12); a.addUpdateRange(lo * 8, (hi - lo + 1) * 8); } p.needsUpdate = a.needsUpdate = true; g.setDrawRange(0, (full ? max : n) * 6); lo = 1e9; hi = -1; }};
 }
 // Tyre smoke, dust and stones
-export function buildSmoke(parent, max = 520) {
+export function buildSmoke(parent, max = 760) {
   const g = new T.InstancedBufferGeometry(), a = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4), b = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4), S = []; g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); a.setUsage(T.DynamicDrawUsage); b.setUsage(T.DynamicDrawUsage); g.setAttribute('a', a); g.setAttribute('b', b); g.instanceCount = 0;
   const m = new T.ShaderMaterial({transparent: true, depthWrite: false, vertexShader: 'attribute vec4 a,b;varying vec2 u;varying vec4 k;varying float H;void main(){u=position.xy;k=b;float c=cos(b.w*6.28),s=sin(b.w*6.28);vec4 v=modelViewMatrix*vec4(a.xyz,1.);vec3 o=vec3(mat2(c,s,-s,c)*position.xy*a.w,a.w*.4);v.xyz+=o;H=a.y-b.z+dot(o,normalize(mat3(modelViewMatrix)*vec3(0.,1.,0.)));gl_Position=projectionMatrix*v;}', fragmentShader: `varying vec2 u;varying vec4 k;varying float H;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
     void main(){float r=length(u);if(r>1.)discard;float d=n(u*2.1+k.w*37.)*.6+n(u*4.7+k.w*11.)*.4,al=smoothstep(1.,.15,r+d*.35-.1)*k.x*smoothstep(-.02,.42,H);   // thins out towards the ground, or its edge there shows
-    if(al<.004)discard;vec3 c=k.y<.5?vec3(.62,.63,.66):k.y<1.5?vec3(.30,.235,.15):vec3(.42,.38,.31);c*=.75+.5*d+u.y*.12;gl_FragColor=vec4(c,al);
+    if(al<.004)discard;vec3 c=k.y<.5?vec3(.62,.63,.66):k.y<1.5?vec3(.30,.235,.15):k.y<2.5?vec3(.42,.38,.31):vec3(.60,.62,.65);c*=.75+.5*d+u.y*.12;gl_FragColor=vec4(c,al);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     }`}), o = new T.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 6; parent.add(o);

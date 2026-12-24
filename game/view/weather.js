@@ -1,0 +1,48 @@
+// Weather in the picture: the numbers every outdoor shader reads, and what falls from the sky. The rules are in js/weather.js.
+import * as T from './vendor/three.min.js';
+// wx: share of direct sun, cloud, thickness of the haze, snow lying; wy: wet, standing water, rain falling, time; wsky: light of the sky against that of the clear day
+export const WX = {wxA: {value: new T.Vector4(1, 0, 1, 0)}, wxB: {value: new T.Vector4()}, wsky: {value: new T.Vector3(1, 1, 1)}};
+export const WXU = 'uniform vec4 wxA,wxB;uniform vec3 wsky;\n';
+// a closed cloud cover: three times as bright overhead as at the horizon would be the standard sky; hills and haze lift the lower part
+export const DULL = 'vec3 dull(float y){return vec3(.94,.98,1.05)*mix(.50,.70,sqrt(clamp(y,0.,1.)))*(1.-.26*wxB.z);}\n';
+export function setWeather(w, dt = 0) { const l = w.light(); WX.wxA.value.set(l.sun, l.cloud, l.haze, w.snow); WX.wxB.value.set(w.wet, w.pool, w.rain, (WX.wxB.value.w + dt) % 3600); WX.wsky.value.set(...l.sky); return l; }
+// Rain and flakes in a box that goes with the camera; each drop has a fixed place in it and only the box's offset changes, so nothing is sent to the graphics card but a few numbers. A drop is drawn as the streak it leaves while a shutter is open, seen from the moving camera.
+export function buildFall(parent, max = 7000) {
+  const g = new T.InstancedBufferGeometry(), s = new Float32Array(max * 4); for (let i = 0; i < s.length; i++) s[i] = Math.random(); g.setAttribute('position', new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('s', new T.InstancedBufferAttribute(s, 4)); g.instanceCount = 0;
+  const u = {...WX, eye: {value: new T.Vector3()}, off: {value: new T.Vector3()}, go: {value: new T.Vector3()}, px: {value: .001}, flake: {value: 0}, k: {value: 1}}, m = new T.ShaderMaterial({transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: u, vertexShader: WXU + `attribute vec4 s;uniform vec3 eye,off,go;uniform float px,flake,k;varying vec2 q;varying float a;const vec3 B=vec3(22.,13.,22.);
+  void main(){vec3 p=mod(s.xyz*B+off*(flake>.5?.75+.5*s.w:.92+.16*s.w)-eye,B)-B*.5;if(flake>.5)p.xz+=vec2(sin(wxB.w*1.3+s.w*40.),cos(wxB.w*1.1+s.x*40.))*.18;p+=eye;vec4 v=modelViewMatrix*vec4(p,1.),e=modelViewMatrix*vec4(p-go,1.);float d=-v.z,fade=smoothstep(.35,1.2,d)*smoothstep(11.,7.,length(v.xyz));
+  vec2 dir=e.xy/max(-e.z,.05)-v.xy/max(d,.05);float l=length(dir);dir=l>1e-5?dir/l:vec2(0.,1.);vec2 n=vec2(-dir.y,dir.x);float r=flake>.5?.0065+.008*s.x:.0011,w=max(r,d*px*.75);q=vec2(position.x,position.y);a=fade*k*(flake>.5?.95*min(1.,r/w*r/w*1.6):.62*min(1.,r/w*2.1));
+  vec4 o=mix(v,e,position.y);o.xy+=n*position.x*w;if(flake>.5)o.xy+=dir*(position.y*2.-1.)*w;if(d<.1||e.z>-.1)o=vec4(0.,0.,5.,1.);gl_Position=projectionMatrix*o;}`,
+  fragmentShader: WXU + DULL + `uniform float flake;varying vec2 q;varying float a;void main(){float e=flake>.5?smoothstep(1.,.35,length(vec2(q.x,q.y*2.-1.))):(1.-abs(q.x))*smoothstep(0.,.15,q.y)*smoothstep(1.,.85,q.y);gl_FragColor=vec4(dull(.9)*(flake>.5?1.5:1.25),a*e);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  }`});
+  const o = new T.Mesh(g, m), was = new T.Vector3(1e9, 0, 0), go = new T.Vector3(); o.frustumCulled = false; o.renderOrder = 8; parent.add(o); let time = 0;
+  return {mesh: o, k: 1, amount: 1,
+    // eye in the world; open: 0 under a roof
+    step(w, eye, dt, px, open) {
+      const n = w.flakes > .02 ? w.flakes : w.rain, on = n > .02; o.visible = on; if (!on) { was.copy(eye); return; } const snow = w.flakes > .02; u.flake.value = snow ? 1 : 0; this.k += (open - this.k) * Math.min(1, dt * 6); u.k.value = this.k; g.instanceCount = Math.ceil(max * this.amount * Math.min(1, n * 1.1)); u.px.value = px; u.eye.value.copy(eye); time += dt;
+      const V = snow ? [1.1 + .5 * Math.sin(time * .3), -1.5, .5] : [1.9 + .8 * Math.sin(time * .4), -8.6, .7], O = u.off.value; O.x = O.x + V[0] * dt; O.y += V[1] * dt; O.z += V[2] * dt; if (O.y < -13000) O.set(0, 0, 0);
+      if (dt > 0) { go.copy(eye).sub(was).divideScalar(Math.max(dt, .004)); if (go.length() > 95 || was.x > 1e8) go.set(0, 0, 0); const open_ = snow ? .010 : .017; u.go.value.set(V[0] - go.x, V[1] - go.y, V[2] - go.z).multiplyScalar(-open_); } was.copy(eye);
+    }};
+}
+
+// The windscreen of the car in the rain, seen from its seats: drops land, stay, and are taken by the wipers. In the car's own frame, metres; x to the left, driver on the right.
+const PIV = [[-.70, -.02, .89], [.03, -.02, .79]], ARC = 1.74;   // wipers: across, up the glass, length; angle swept. Places judged by eye
+export function buildScreen(parent) {
+  const lo = [.77, 1.62], hi = [1.50, .38], up = Math.hypot(hi[0] - lo[0], hi[1] - lo[1]), P = [], U = []; for (const [x, k] of [[-.98, 0], [.98, 0], [.72, 1], [-.72, 1]]) { P.push(x, lo[0] + (hi[0] - lo[0]) * k, lo[1] + (hi[1] - lo[1]) * k); U.push(x, up * k); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
+  const u = {...WX, t: {value: 0}, gap: {value: 1.1}, n: {value: 0}, k: {value: 1}}, pv = PIV.map(p => `vec3(${p.map(v => v.toFixed(3)).join(',')})`), m = new T.ShaderMaterial({transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide, uniforms: u, vertexShader: 'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: WXU + DULL + `uniform float t,gap,n,k;varying vec2 q;
+  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  // seconds since a blade last went over this place, and how near the blade is now
+  vec2 wiped(vec3 P){vec2 d=q-P.xy;float l=length(d),a=atan(d.y,d.x),s=mod(t,gap),A=${ARC.toFixed(3)};float now=s<1.?A*(.5-.5*cos(6.2831853*s)):0.,bl=l>P.z||l<.02?1.:abs(sin(a-now-.03))*l+step(cos(a-now-.03),0.);if(a<0.||a>A||l>P.z||l<.12)return vec2(9.,bl);float c=acos(1.-2.*a/A)/6.2831853,e=1.-c,b=s-c;float g=s>=e?s-e:s>=c?s-c:s+gap-e;return vec2(g,bl);}
+  void main(){vec2 A=wiped(${pv[0]}),B=wiped(${pv[1]});float age=min(A.x,B.x),fw=length(fwidth(q));vec4 o=vec4(0.);
+   for(int i=0;i<3;i++){float c=i==0?.0085:i==1?.0145:.023;vec2 p=q/c+float(i)*vec2(13.7,5.1),j=floor(p),f=p-j;float r=h(j+float(i)*31.),r2=h(j.yx+7.7),r3=h(j*1.7+2.3),born=r/(n*(i==2?.35:.8)+.02)*(1.1+.9*r3);float on=step(born,age)*step(.30,h(j*2.3+float(i)));if(on<.5)continue;vec2 d=f-(.24+.52*vec2(r2,r3));float R=mix(.13,.29,r2*r2)*smoothstep(0.,.05,age-born+.02);d.x*=1.+.35*r3;float l=length(d)/R,al=smoothstep(1.+fw/c/R,.92-fw/c/R*.3,l);if(al<=0.)continue;
+    // a drop turns the view upside down: dark ground above, sky below, a dark rim
+    vec2 e=d/R;float s=smoothstep(-.35,.55,-e.y+.25*e.x);vec3 col=mix(vec3(.13,.15,.13),dull(.8)*1.25,s)*(1.-.55*smoothstep(.7,1.,l));al*=.80*min(1.,c*R/fw*.9);o=vec4(mix(o.rgb,col,al/max(al+o.a*(1.-al),1e-3)),al+o.a*(1.-al));}
+   float w=min(A.y,B.y),bd=smoothstep(.0075+fw,.006,w);o=mix(o,vec4(.012,.012,.013,1.),bd);o.a*=k;if(o.a<.01)discard;gl_FragColor=o;
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  }`}), o = new T.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 9; o.visible = false; parent.add(o);
+  return {mesh: o, step(w, dt, open, inside) { const n = Math.max(w.rain, w.flakes * .35); u.n.value = n * open; if (n > .03) this.last = 6; else this.last = (this.last || 0) - dt; o.visible = inside && this.last > 0; if (!o.visible) return; u.t.value += dt; if (u.t.value % u.gap.value > 1.02 || n <= .03) u.gap.value = n > .5 ? 1.05 : n > .15 ? 2.4 : 5; if (u.t.value > 5e3) u.t.value = 0; }};
+}

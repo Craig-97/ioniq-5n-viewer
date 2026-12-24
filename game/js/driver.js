@@ -25,6 +25,8 @@ export class Line {
   span(s) { return this.get(this.left, s) - this.get(this.right, s); }
   // how fast a car can go everywhere; use: share of the grip the driver uses
   speeds(spec = IONIQ, use = {}) { const key = spec.id + (spec.tune || '') + JSON.stringify(use); if (!this.known.has(key)) this.known.set(key, this.work(spec, use)); return this.known.get(key); }
+  // the same on ground with less grip: g is the share of the dry grip, in steps of 4 %
+  slick(spec, use, g) { const k = Math.round(g * 25) / 25; if (k >= .995) return this.speeds(spec, use); const key = 'g' + k + spec.id + (spec.tune || '') + JSON.stringify(use || {}); if (!this.known.has(key)) this.known.set(key, this.work({...spec, mu: spec.mu * k, muX: spec.muX * k}, use || {})); return this.known.get(key); }
   // the car tuned until its best lap by the sums is that of another car
   match(spec, like = IONIQ) {
     const key = 'match' + spec.id + like.id; if (spec.id === like.id) return spec; if (!this.known.has(key)) { const t = this.speeds(like).time; let a = Math.log(.4), b = Math.log(6); for (let i = 0; i < 11; i++) { const m = (a + b) / 2; if (this.work(tuned(spec, Math.exp(m)), {}).time > t) a = m; else b = m; } this.known.set(key, tuned(spec, Math.exp((a + b) / 2))); } return this.known.get(key);
@@ -49,15 +51,17 @@ export class Line {
 export class Driver {
   // pace: share of what the car can do; line: how wide from the best line, metres; seed for little mistakes
   constructor(car, line, {pace = 1, seed = 1, use, tidy = 1} = {}) {
-    this.car = car; this.line = line; this.pace = pace; this.f = {}; this.in = {steer: 0, throttle: 0, brake: 0}; this.sp = line.speeds(car.spec, use); this.lanes = line.lanes.map(l => l.speeds(car.spec, use).v); this.grips = line.lanes.map(l => l.speeds(car.spec, use).vmax); this.seed = seed; this.tidy = tidy; this.latErr = 0; this.stuck = 0; this.back = 0; this.clear();
+    this.car = car; this.line = line; this.pace = pace; this.use = use; this.g = 1; this.f = {}; this.in = {steer: 0, throttle: 0, brake: 0}; this.sp = line.speeds(car.spec, use); this.lanes = line.lanes.map(l => l.speeds(car.spec, use).v); this.grips = line.lanes.map(l => l.speeds(car.spec, use).vmax); this.seed = seed; this.tidy = tidy; this.latErr = 0; this.stuck = 0; this.back = 0; this.clear();
   }
+  // the road has become wetter or drier: plan with that grip, one lane at a time so that no picture has to wait
+  sky(g) { const k = Math.round(g * 25) / 25, L = this.line, S = this.car.spec; if (k !== this.g) { this.g = k; this.todo = 0; } if (this.todo === undefined) return; const i = this.todo++; if (i === 0) { this.sp = L.slick(S, this.use, this.g); return; } const q = L.lanes[i - 1].slick(S, this.use, this.g); this.lanes[i - 1] = q.v; this.grips[i - 1] = q.vmax; if (i >= L.lanes.length) this.todo = undefined; }
   // late: metres it brakes too late, over: how much too fast it means to go through (m/s), left: metres until it notices, wide: metres it runs wide, yank: seconds of locked rear wheels, all by mistake (see World.slip)
   // q: the lane it is in, 0 is the ideal line; off: metres beside that lane after a knock or an excursion; want, lo, hi: the lane it is told to take and its limits; dodge: metres to lean away from a car alongside; stay: metres outside the lane to keep while waiting to rejoin
   clear(q = 0) { this.q = q; this.qv = 0; this.off = 0; this.want = 0; this.lo = -9; this.hi = 9; this.dodge = 0; this.stay = 0; this.cap = 99; this.capA = 0; this.attack = 0; this.late = 0; this.over = 0; this.left = 0; this.wide = 0; this.yank = 0; }
   // speed on lane q at s
   speed(q, s) { const L = this.line; if (!q) return L.get(this.sp.v, s); const x = (clamp(q, -1, 1) + 1) * 3, i = Math.min(5, Math.floor(x)), g = x - i; return Math.min(L.get(this.lanes[i], s) * (1 - g) + L.get(this.lanes[i + 1], s) * g, L.get(this.sp.v, s)) * (1 - .008 * Math.min(1, Math.abs(q) * 4)); }
   // the highest speed at s from which lane q can still be driven when braking with share b of the grip: later than its usual braking
-  latest(q, s, b) { const L = this.line, x = (clamp(q, -1, 1) + 1) * 3, i = Math.min(5, Math.floor(x)), g = x - i; let m = 99; for (let p = 0; p < 130; p += 10) { const u = L.get(this.grips[i], s + p) * (1 - g) + L.get(this.grips[i + 1], s + p) * g; m = Math.min(m, Math.sqrt(u * u * .97 + 2 * b * this.car.spec.mu * G * p)); } return m; }
+  latest(q, s, b) { const L = this.line, x = (clamp(q, -1, 1) + 1) * 3, i = Math.min(5, Math.floor(x)), g = x - i; let m = 99; for (let p = 0; p < 130; p += 10) { const u = L.get(this.grips[i], s + p) * (1 - g) + L.get(this.grips[i + 1], s + p) * g; m = Math.min(m, Math.sqrt(u * u * .97 + 2 * b * this.car.spec.mu * this.g * G * p)); } return m; }
   update(dt) {
     const c = this.car, S = c.spec, L = this.line, f = this.f, o = this.in; L.lap.find(c.p[0], c.p[2], f); const s = f.s, v = Math.max(c.speed, .5);
     // move to the wanted lane without hurry
@@ -76,7 +80,7 @@ export class Driver {
     const free = Math.atan2(c.v[0] * R[0] + c.v[2] * R[6] + c.w[1] * c.a, v), lim = S.peakA * 1.05; o.steer = clamp(clamp(st, v > 5 ? free - lim : -9, v > 5 ? free + lim : 9) / S.steerMax, -1, 1);
     // speed: what the bend allows, a touch ahead for the feet's delay
     const p = this.pace, ahead = s + v * .06; let t0 = this.speed(this.q, ahead) * p; const t1 = this.speed(this.q, s + v * .06 + 4) * p; if (this.late) { t0 = Math.max(t0, this.speed(this.q, ahead - this.late) * p) + this.over; this.left -= v * dt; if (this.left < 0 || Math.abs(this.off) > .8) this.late = 0; } let push = false; if (this.attack) { const u = this.latest(this.q, ahead, this.attack) * p; if (u > t0) { t0 = u; push = true; } } let target = Math.min(t0, this.cap); const acc = push && t0 <= this.cap ? c.forward > t0 - 1.5 ? -this.attack * S.mu * G * .85 : 0 : this.cap < t0 && this.capA !== null ? this.capA : (t1 * t1 - t0 * t0) / 8, err = target - c.forward; const offLine = clamp(Math.abs(lat) - 1.2, 0, 3) + clamp(Math.abs(this.off) - .5, 0, 3); target -= offLine * 1.5;
-    let u = acc / G + err * (err > 0 ? .55 : .42) + .02; const room = Math.sqrt(Math.max(.06, 1 - (Math.abs(c.gLat) / S.mu / 1.0) ** 2)); 
+    let u = acc / G + err * (err > 0 ? .55 : .42) + .02; const room = Math.sqrt(Math.max(.06, 1 - (Math.abs(c.gLat) / (S.mu * this.g)) ** 2)); 
     if (u >= 0) { o.throttle = clamp(u * 1.4, 0, 1); if (Math.abs(c.gLat) > .55) o.throttle = Math.min(o.throttle, clamp(room * 1.25, .12, 1)); o.brake = 0; if (err > 1.2 && Math.abs(c.gLat) < .5) o.throttle = 1; } else { o.throttle = 0; const b = -u - .05; o.brake = clamp(b / (S.brake.g || 1.25), 0, room); if (b < .03) o.brake = 0; }
     // on the grass: little brake, or it only slides
     if (this.off && c.wheels[0].kind > 2 && c.wheels[1].kind > 2) o.brake = Math.min(o.brake, Math.abs(beta) < .1 ? .6 : .3);

@@ -15,7 +15,9 @@ export function buildGrass(renderer, group, uni, G) {
   for (let b = 0; b < BLADES; b++) { const o = P.length / 3; for (const [h, s] of [[0, -1], [0, 1], [.55, -.85], [.55, .85], [1, 0]]) P.push(b, h, s); I.push(o, o + 1, o + 2, o + 2, o + 1, o + 3, o + 2, o + 3, o + 4); }
   const at = new Float32Array(MAX * 4); for (let i = 0; i < MAX; i++) at.set([rnd() * SIDE, rnd() * SIDE, i / MAX, rnd()], i * 4);
   const pos = new T.Float32BufferAttribute(P, 3), inst = new T.InstancedBufferAttribute(at, 4), u = {...uni, tH: {value: rt.texture}, o3: {value: new T.Vector3()}, px: {value: .001}, eye: {value: new T.Vector3()}};
-  const mat = new T.ShaderMaterial({side: T.DoubleSide, uniforms: u, vertexShader: VERT + `attribute vec4 at;uniform sampler2D tH,tNear,tClass,tDetail;uniform vec3 o3,eye;uniform float px;varying vec3 vC;const vec3 SUND=vec3(${uniSun()});const vec3 SUNC=vec3(${uniCol('SUNC')});
+  const mat = new T.ShaderMaterial({side: T.DoubleSide, uniforms: u, vertexShader: VERT + `uniform vec4 wxA,wxB;uniform vec3 wsky;
+attribute vec4 at;uniform sampler2D tH,tNear,tClass,tDetail;uniform vec3 o3,eye;uniform float px;varying vec3 vC;const vec3 SUND=vec3(${uniSun()});const vec3 SUN0=vec3(${uniCol('SUNC')});
+#define SUNC (SUN0*wxA.x)
   ` + lightGLSL(G) + turfAt + `
   float h1(float n){return fract(sin(n)*43758.5453);}
   void main(){vec2 p=o3.xz+at.xy;float rank=at.z,rn=at.w;vec2 u=(p-near.xy)*near.z;gl_Position=vec4(2.,2.,2.,1.);vC=vec3(0.);vP=vec3(0.);vD=vec3(0.,0.,1.);if(u.x<.002||u.y<.002||u.x>.998||u.y>.998)return;
@@ -26,11 +28,11 @@ export function buildGrass(renderer, group, uni, G) {
    Lit L=lightAt(p,vec2(0.),vec2(0.));float bare=L.wear*1.15+n1*.12;if(bare>.30+rn*.35)return;
    float mow=k.b,edge=smoothstep(-.9,-.1,max(gv,hd))+smoothstep(.95,.5,s.y),tall=mix(.23+.20*n2,.062+.030*n1,mow)*(.65+.7*h1(rn*91.7))*(1.+.8*edge*step(.5,h1(rn*17.3)))*grow;tall*=smoothstep(1.4,.35,bare*2.4);
    float bl=position.x,hh=position.y,r=h1(rn*311.+bl*7.13),r2=h1(rn*173.+bl*3.7),an=6.2831853*(bl/${BLADES}.+r*.6+rn*5.),lean=mix(.35,.95,r2);vec2 dir=vec2(cos(an),sin(an)),sd=vec2(-dir.y,dir.x);
-   float w=max(mix(.0021,.0032,1.-mow)*(1.+dist*.035),dist*px*.55),spread=mix(.10,.055,mow)*(1.+dist*.03);tall*=.6+.7*r;
+   float w=max(mix(.0021,.0032,1.-mow)*(1.+dist*.035),dist*px*.55),spread=mix(.10,.055,mow)*(1.+dist*.03);tall*=(.6+.7*r)*(1.-.62*wxA.w);
    vec3 v=g0;v.xz+=dir*(spread*(.25+r2)+tall*lean*hh*hh)+sd*position.z*w;v.y+=tall*hh*(1.-.28*lean*hh)-.012*(1.-hh);
    vec3 e=v-o3;vec4 mv=modelViewMatrix*vec4(e,1.);vP=v;vD=back_()*mv.xyz;gl_Position=projectionMatrix*mv;
    vec3 V=-normalize(vD),N=normalize(vec3(dir.x*(.75-lean*hh*.3)*(rn>.5?1.:-1.),.85+.4*hh,dir.y*(.75-lean*hh*.3)*(rn>.5?1.:-1.))+L.N*.8);float nl=abs(dot(N,SUND)),bk=max(dot(-V,SUND),0.);
-   vec3 t=turf(p,textureLod(tNear,u,0.).rgb,mow)*mix(vec3(.80,.94,.80),vec3(1.14,1.05,.86),r*r)*(.72+.42*r2);if(r>.982)t=mix(t,vec3(.150,.122,.058),.75);
+   vec3 t=turf(p,textureLod(tNear,u,0.).rgb,mow)*mix(vec3(.80,.94,.80),vec3(1.14,1.05,.86),r*r)*(.72+.42*r2);if(r>.982)t=mix(t,vec3(.150,.122,.058),.75);t*=1.-.18*wxB.x;t=mix(t,vec3(.72,.75,.80),wxA.w*smoothstep(.15,.7,hh+r*.4-.2));
    float ao=mix(.32,1.12,smoothstep(0.,.9,hh)),sh=mix(.35,1.,smoothstep(.05,.75,hh));
    vC=t*(SUNC*L.sun*sh*(.22+.78*nl)*1.12+L.E*ao)+t*vec3(1.35,1.30,.45)*SUNC*L.sun*sh*(.10+.8*bk*bk*bk)+SUNC*L.sun*hh*.006*pow(max(dot(normalize(V+SUND),N),0.),18.);}`,
   fragmentShader: AIR + `varying vec3 vC;void main(){gl_FragColor=vec4(air(vC),1.);` + OUT});

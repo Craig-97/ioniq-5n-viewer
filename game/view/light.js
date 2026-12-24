@@ -1,5 +1,6 @@
 // Light inside the car. What stands round the car is measured where it is parked, and the stored paths in the cabin (web/src/cabin/gi.py) turn that into the light on every surface,
 // bounces included. The sun is drawn live. Its shadows soften with distance, as real ones do. Shiny parts mirror the windows and the dark inside of the car.
+import {WX} from './weather.js';
 import * as T from './vendor/three.min.js';
 const TINT = .74;                                                            // what window glass lets through
 const SUN = [2.62, 2.24, 1.72];                                              // the same sun as on the circuit: light sent back by a white board facing it
@@ -104,7 +105,7 @@ export function buildLight(renderer, data) {
   function spread(o, side) {
     const W = U.sky_.value, s = o.sun, h = Math.hypot(s.x, s.z) || 1, up = Math.max(0, s.y) / .48481; U.side_.value = side;
     for (let k = 0; k < 9; k++) W[k].set(L[k * 3], L[k * 3 + 1], L[k * 3 + 2]).multiplyScalar(TINT * (k % 3 === 2 ? side : 1));
-    for (let k = 0; k < 3; k++) W[9 + k].set(...SUN).multiplyScalar(TINT * Math.min(1.2, up) * (k === 0 ? 1 : k === 1 ? s.z / h : side * s.x / h));
+    for (let k = 0; k < 3; k++) W[9 + k].set(...SUN).multiplyScalar(TINT * WX.wxA.value.x * Math.min(1.2, up) * (k === 0 ? 1 : k === 1 ? s.z / h : side * s.x / h));
     const w = new Float32Array(48), a = A.image.data, b = B.image.data; W.forEach((v, k) => { w[k * 4] = v.x; w[k * 4 + 1] = v.y; w[k * 4 + 2] = v.z; w[k * 4 + 3] = (.2126 * v.x + .7152 * v.y + .0722 * v.z) * 3 / 127; });
     const [nx, ny, nz] = dim; for (let x = 0, i = 0; x < nx; x++) for (let y = 0; y < ny; y++) for (let z = 0; z < nz; z++, i++) {
       let R = 0, G = 0, Bl = 0, X = 0, Y = 0, Z = 0; for (let k = 0, j = i * 12, m = i * 36; k < 12; k++, j++) { const c = base[j], u = k * 4, l = c * w[u + 3]; R += c * w[u]; G += c * w[u + 1]; Bl += c * w[u + 2]; X += l * c1[m + k]; Y += l * c1[m + 12 + k]; Z += l * c1[m + 24 + k]; }
