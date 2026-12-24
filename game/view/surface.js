@@ -135,15 +135,15 @@ vec3 px=dFdx(vP),py=dFdy(vP);vec2 ux=dFdx(vU),uy=dFdy(vU);vec3 r1=cross(py,N0),r
 float ro=1.-m.b*.85;{float up=smoothstep(.35,.8,N0.y)*open_,w=wxB.x*open_;a*=1.-w*.30*(.4+.6*up);ro=mix(ro,min(ro,.38),w*up);a=mix(a,vec3(.76,.79,.84),wxA.w*up*.96);ro=mix(ro,.8,wxA.w*up);N=normalize(mix(N,N0,wxA.w*up*.8));}float nl=max(dot(N,SUND),0.);vec3 r=reflect(-V,N);float occ=min(1.,dot(E,vec3(.2126,.7152,.0722))*1.75);vec3 g=gleam(N,V,ro,.04);if(r.y<0.)g*=.35;
 vec3 o=a*(SUNC*nl*cs+E*(.72+.28*dot(N,N0)))+glint(N,V,ro,.04)*cs+g*occ;gl_FragColor=vec4(air(o),1.);`],
 // Trees are pictures of scanned trees from eight sides, path traced under this very sun, so light and shade in the crown are right from wherever you look
-trees: [`attribute vec4 a,b,lit;varying vec4 vF,vL;varying vec3 vK;varying float vM,vY;const vec2 CE=vec2(.125,${(1 / 6).toFixed(8)});
+trees: [`attribute vec4 a,b,lit;varying vec4 vF,vL;varying vec3 vK;varying float vM,vY,vNr;uniform vec3 nearT;const vec2 CE=vec2(.125,${(1 / 6).toFixed(8)});
 void main(){vec3 up=mat3(modelViewMatrix)*vec3(0.,1.,0.),o=(modelViewMatrix*vec4(a.xyz,1.)).xyz,r=normalize(cross(up,-o));float t=b.y,h=a.w,w=b.x,row,y0=0.,y1=1.;vec2 c=position.xy;
 float k=fract(b.w*7.31);if(t<2.5){row=t<.5?0.:t<1.5?(k<.55?1.:0.):2.;y0=k<.75?.30:.12;w=h*.5*clamp(w/h,.8,1.7)*1.12/(1.-y0);}else if(t<4.5){row=k<.5?3.:4.;y0=.10;w=h*1.25*clamp(w/h,.75,1.35);}else if(t<5.5){row=k<.5?3.:4.;y0=.30;h*=1.15;w*=1.12;}else row=5.;
 vec3 q=r*(c.x*w)+up*(c.y*h);vec3 p=a.xyz+transpose(mat3(modelViewMatrix))*q;put(p);
 vec3 d=back_()*(-o);float an=atan(d.x,-d.z)/6.2831853*8.;an+=8.;float i=floor(an);vM=smoothstep(.12,.88,an-i);float x=clamp(c.x+.5,.004,.996),y=1.-mix(y0,y1,c.y);
 if(t>5.5){float j=t>6.5?7.:floor(k*7.);i=j;vM=0.;}y=clamp(y,.003,.997);vF=vec4((mod(i,8.)+x)*CE.x,(row+y)*CE.y,(mod(i+1.,8.)+x)*CE.x,(row+y)*CE.y);
-vec4 L=t>5.5?lit.xyxy:lit;vL=vec4(mix(L.x,L.z,smoothstep(.1,.9,c.y)),mix(L.y,L.w,smoothstep(.05,.85,c.y)),t,b.w);vY=c.y;vK=b.z*(t>5.5&&t<6.5?mix(vec3(1.5,1.6,1.2),vec3(2.1,1.8,1.2),b.w):mix(vec3(.90,1.,.95),vec3(1.16,1.04,.86),fract(b.w*3.7)));}`,
-`uniform sampler2D tTsun,tTsky;uniform float cut;varying vec4 vF,vL;varying vec3 vK;varying float vM,vY;
-void main(){vec3 s=mix(texture2D(tTsky,vF.xy).rgb,texture2D(tTsky,vF.zw).rgb,vM);float al=s.r;vec2 px=fwidth(vF.xy)*vec2(2048.,3072.);float lod=clamp(log2(max(px.x,px.y)),0.,5.),c0=.46-.055*lod;float w=max(fwidth(al),.12);al=clamp((al-c0)/w+.5,0.,1.);if(al<cut)discard;
+vNr=t<5.5?smoothstep(nearT.z-3.,nearT.z,distance(a.xz,nearT.xy)):1.;vec4 L=t>5.5?lit.xyxy:lit;vL=vec4(mix(L.x,L.z,smoothstep(.1,.9,c.y)),mix(L.y,L.w,smoothstep(.05,.85,c.y)),t,b.w);vY=c.y;vK=b.z*(t>5.5&&t<6.5?mix(vec3(1.5,1.6,1.2),vec3(2.1,1.8,1.2),b.w):mix(vec3(.90,1.,.95),vec3(1.16,1.04,.86),fract(b.w*3.7)));}`,
+`uniform sampler2D tTsun,tTsky;uniform float cut;varying vec4 vF,vL;varying vec3 vK;varying float vM,vY,vNr;
+void main(){if(vNr<.999&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>vNr)discard;vec3 s=mix(texture2D(tTsky,vF.xy).rgb,texture2D(tTsky,vF.zw).rgb,vM);float al=s.r;vec2 px=fwidth(vF.xy)*vec2(2048.,3072.);float lod=clamp(log2(max(px.x,px.y)),0.,5.),c0=.46-.055*lod;float w=max(fwidth(al),.12);al=clamp((al-c0)/w+.5,0.,1.);if(al<cut)discard;
 vec3 u=mix(texture2D(tTsun,vF.xy).rgb,texture2D(tTsun,vF.zw).rgb,vM);u=u*u*2.;float g=s.g*s.g*1.2;if(vL.z>5.5&&vL.z<6.5){u=dot(u,vec3(.3,.6,.1))*vec3(1.05,1.12,.42)*1.7;g*=1.7;}vec3 tint=vL.z>6.5?vec3(1.):vL.z>5.5?vec3(.95,1.12,.50):vL.z>2.5&&vL.z<5.5?vec3(.86,1.10,.62):vec3(.86,1.06,.86);
 vec3 c=(u*vL.x*wxA.x+tint*g*vL.y*1.15*wsky)*vK*(1.-.15*wxB.x);c=mix(c,vec3(.72,.75,.80)*(SUNC*.3+SKYC*.9)*(.45+.55*vL.y),wxA.w*.72*smoothstep(.04,.30,g*vL.y+(u.g*vL.x*.25)));gl_FragColor=vec4(air(c),al);`],
 fence: [`attribute vec3 fence;varying vec3 vF;void main(){vF=fence;put(qlo+position*qext);}`,

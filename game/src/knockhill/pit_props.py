@@ -215,10 +215,13 @@ def marshal(x,z,g):
     SP.box([x,y+r-.12,z],(w+.5,d+.5,.14),yaw,'c_brown',top='greyp')
     for u in(-1,0,1):
         for v in(-1,1): q=K(u*1.3,v*1.15,0); bar([q[0],y-.3,q[2]],[q[0],y+r-.1,q[2]],.10,'c_brown')
-    SP.box([x,y+r,z],(w,d,h),yaw,'c_canvas',skip=('top',)); SP.box([x,y+r+h,z],(w+.9,d+.9,.24),yaw,'c_charcoal',top='c_roof')
+    SP.box([x,y+r,z],(w,d,h),yaw,'c_canvas',skip=('top',)); SP.box([x,y+r+h,z],(w+.9,d+.9,.24),yaw,'c_charcoal',top='c_roof'); e_=[K(u*(w/2+.45),v*(d/2+.45),h) for u,v in((-1,-1),(1,-1),(1,1),(-1,1))]; raw(e_ if np.cross(e_[1]-e_[0],e_[3]-e_[0])[1]<0 else e_[::-1],[(0,0),(1,0),(1,1),(0,1)],'c_charcoal',.7)
     face=lambda P,cell:raw(P if np.dot(np.cross(P[1]-P[0],P[3]-P[0]),P[0]-C-np.array([0,1.,0]))>0 else [P[1],P[0],P[3],P[2]],[(0,0),(1,0),(1,1),(0,1)],cell)
     face([K(-1.15,d/2+.02,1.0),K(.1,d/2+.02,1.0),K(.1,d/2+.02,1.85),K(-1.15,d/2+.02,1.85)],'c_darkglass'); face([K(.35,d/2+.02,.02),K(1.15,d/2+.02,.02),K(1.15,d/2+.02,2.0),K(.35,d/2+.02,2.0)],'c_charcoal')
     for sg in(-1,1): face([K(sg*(w/2+.02),-.5,1.05),K(sg*(w/2+.02),.55,1.05),K(sg*(w/2+.02),.55,1.8),K(sg*(w/2+.02),-.5,1.8)],'c_darkglass')
+    from __main__ import fix; out=lambda v:np.array([v[2],-v[0]]); two=lambda q:np.array([q[0],q[2]])
+    fix('wind',two(K(-.525,d/2+.02,0)),out(o),1.25,y+r+1.0,.85); fix('steeldoor',two(K(.75,d/2+.02,0)),out(o),.8,y+r+.02,1.98,'#5b2d16')
+    for sg in(-1,1): fix('wind',two(K(sg*(w/2+.02),.025,0)),out(a*sg),1.05,y+r+1.05,.75)
     k=int(np.ceil(r/.2))
     for j in range(k if pit_ else 0): q=K(1.95+.27*j,.75,-(j+1)*r/k); SP.box([q[0],q[1],q[2]],(.30,.95,.05),yaw,'c_brown',top='greyp')            # steps down towards the garages, with a handrail
     if pit_: [bar(K(1.7,v,.95),K(1.7+.27*k,v,.95-r),.05,'c_brown') for v in(.28,1.22)]; [bar(K(1.7+.27*j,v,-r*j/k-.05),K(1.7+.27*j,v,.95-r*j/k),.05,'c_brown') for v in(.28,1.22) for j in(0,k)]

@@ -77,9 +77,14 @@ FIX=[]; WINS=dict(greenwin=('winw',[(.069,.254),(.296,.481),(.522,.707),(.749,.9
 HUES=['#7d1216','#12305e','#e9eaea','#2a2e33','#16382b']
 def fix(kind,m,e,w,y0,h,hue='#e9eaea'):
     o=np.array([-e[1],e[0]]); a,b=m-e*w/2+o*.03,m+e*w/2+o*.03; q=SP.Q; SP.quad([[a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y0+h,b[1]],[a[0],y0+h,a[1]]],'c_white'); SP.CAR.add(q); FIX.append([kind,hue,*np.round([m[0]+o[0]*.004,y0,m[1]+o[1]*.004,np.arctan2(o[1],o[0]),w,h],4).tolist()])
+def share(l,m,px,cell):
+    """how much of a cell one stretch of wall shows; never half a window"""
+    U=min(1.,l/m/px); c=cell if isinstance(cell,str) else next((c for c in cell if c in WINS),''); 
+    if c in WINS: L_=WINS[c][1]; U=min([(L_[i][1]+L_[i+1][0])/2 for i in range(len(L_)-1)]+[1.],key=lambda q:abs(q-U))
+    return U
 def fixes(p,e,l,m,y0,hh,cell,px,py,v):
     if v is not None or hh<1.9: return
-    k=max(int(np.ceil(hh/py-.35)),1); w=l/m; U=min(1.,w/px); r=np.random.default_rng(int(abs(p[0]*31+p[1]*17))); hue=HUES[int(abs(p[0]+p[1])/9)%5]; gap=lambda f:float(base(*(p+e*f)))-y0
+    k=max(int(np.ceil(hh/py-.35)),1); w=l/m; U=share(l,m,px,cell); r=np.random.default_rng(int(abs(p[0]*31+p[1]*17))); hue=HUES[int(abs(p[0]+p[1])/9)%5]; gap=lambda f:float(base(*(p+e*f)))-y0
     for j in range(k):
         c=cell[min(j,len(cell)-1)] if isinstance(cell,list) else cell
         if c in WINS:
@@ -96,17 +101,17 @@ def fixes(p,e,l,m,y0,hh,cell,px,py,v):
             elif hh-g>2.4: fix('steeldoor',p+e*(l*.22),e,1.0,y0+gap(l*.22),2.1,hue)
 def wall(p,q,y0,y1,cell,px=8.,py=4.,ao=.6,v=None,flip=False):
     """vertical wall from p to q (x,z), seen with p on the left; repeats the cell every px metres"""
-    l=np.hypot(*(q-p)); m=max(1,int(round(l/px))); hh=y1-y0; e_=(q-p)/max(l,1e-6); fixes(p,e_,l,m,y0,hh,cell,px,py,v)
+    l=np.hypot(*(q-p)); m=max(1,int(round(l/px))); hh=y1-y0; e_=(q-p)/max(l,1e-6); fixes(p,e_,l,m,y0,hh,cell,px,py,v); U_=share(l,m,px,cell)
     for i in range(m):
         a=p+(q-p)*i/m; b=p+(q-p)*(i+1)/m; k=int(np.ceil(hh/py-.35)) if v is None else 1; k=max(k,1)
-        for j in range(k): z0=y0+hh*j/k; z1=y0+hh*(j+1)/k; c=cell[min(j,len(cell)-1)] if isinstance(cell,list) else cell; SP.quad([[a[0],z0,a[1]],[b[0],z0,b[1]],[b[0],z1,b[1]],[a[0],z1,a[1]]],c,u=(0,min(1.,l/m/px)),v=v or (0,1),ao=(ao if j==0 else 1,1))
+        for j in range(k): z0=y0+hh*j/k; z1=y0+hh*(j+1)/k; c=cell[min(j,len(cell)-1)] if isinstance(cell,list) else cell; SP.quad([[a[0],z0,a[1]],[b[0],z0,b[1]],[b[0],z1,b[1]],[a[0],z1,a[1]]],c,u=(0,U_),v=v or (0,1),ao=(ao if j==0 else 1,1))
 def ring_ccw(g):
     """corners so that walking them keeps the wall's outside to the right of travel seen from above with z down -> left end first for a viewer outside"""
     c=np.array(g.exterior.coords)[:-1]; a=np.sum(c[:,0]*np.roll(c[:,1],-1)-np.roll(c[:,0],-1)*c[:,1]); return c if a<0 else c[::-1]
 def toward_track(p,q):
     m=(p+q)/2; e=q-p; o=np.array([-e[1],e[0]])/np.hypot(*e); _,i=KT.query(m); return (C[i]-m)@o/np.hypot(*(C[i]-m))
 def building(b,cells,h,roof='flat',front=None,roofcell='c_roof',fascia=None,fh=1.0):
-    g=b['g'].simplify(.35); c=ring_ccw(g); y=float(yy(c[:,0],c[:,1]).min())-.25; top=b['top'] if 'top' in b else float(yy(c[:,0],c[:,1]).max())+h
+    g=b['g'].simplify(.35); c=ring_ccw(g); y=min(float(yy(c[:,0],c[:,1]).min())-.25,min(base(*(p_+(q_-p_)*f)) for p_,q_ in zip(c,np.roll(c,-1,0)) for f in(0,.25,.5,.75))-.15); top=b['top'] if 'top' in b else float(yy(c[:,0],c[:,1]).max())+h
     if roof=='gable':
         r=np.array(g.minimum_rotated_rectangle.exterior.coords)[:4]; r=ring_ccw(Polygon(r)); 
         if np.hypot(*(r[1]-r[0]))<np.hypot(*(r[2]-r[1])): r=np.roll(r,-1,0)
