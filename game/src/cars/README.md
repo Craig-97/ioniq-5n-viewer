@@ -2,7 +2,7 @@
 One script per car writes `../../assets/cars/<id>.glb`; `python -m lib.manifest` collects `data/*.json` into `../../assets/cars/cars.json`. `ready/` holds a separate set, converted from finished models, with its own scripts; it shares `lib/`.
 
 ## Files
-- `ioniq5n.py` reads the car of the web viewer and writes it in this format. `fiestast8.py`, `golfgti75.py`, `gryaris.py`, `gt3.py`, `cliors182.py` build theirs from nothing.
+- `ioniq5n.py` reads the player's car (`assets/car.glb`; run it again after changing that) and writes it in this format. `fiestast8.py`, `golfgti75.py`, `gryaris.py`, `gt3.py`, `cliors182.py` build theirs from nothing.
 - `data/<id>.json` sizes, masses, engine, gears, colours, sources; `notes` says which numbers are estimated.
 - `measured/<id>/` what was measured in photographs: `marks.txt` (points, pixels), `cams.json` (solved cameras and the points in metres), `sil.txt` (outlines), `form.json` (fitted body curves), `lines.txt` (seams, lamps, windows as traced).
 - `lib/form.py` body from smooth design curves, `lib/photo.py` cameras, `lib/cut.py` and `lib/build.py` cutting, sinking, glazing, thinning, `lib/wheels.py`, `lib/cabin.py`, `lib/rt.py` test renderer, `lib/view.py` sheets of a finished file, `lib/kit.py` what the measured cars share.
