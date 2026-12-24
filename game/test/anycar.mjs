@@ -1,0 +1,15 @@
+// Every car with a player at the keys, on a flat field: 0 to 60 mph against the published time, stopping from 60, and how often keys pressed in a bend end in a spin. node game/test/anycar.mjs [id]
+import fs from 'node:fs';
+const none = () => 0; Object.assign(globalThis, {addEventListener: none, document: {addEventListener: none, pointerLockElement: null}}); Object.defineProperty(globalThis, 'navigator', {value: {getGamepads: () => []}, configurable: true});
+const {Input} = await import('../js/input.js'), PH = await import('../js/physics.js'), {full, HAS} = await import('../js/roster.js'), cars = JSON.parse(fs.readFileSync(new URL('../assets/cars/cars.json', import.meta.url)));
+const flat = {at(x, z, o = {}) { return Object.assign(o, {y: 0, nx: 0, ny: 1, nz: 0, kind: 0, grip: 1, bump: 0}); }}, only = process.argv[2]; let bad = 0;
+const make = (spec, a, v) => { const c = new PH.Car(spec, flat, a), I = new Input({addEventListener: none}, {mouse: 'look', keyFoot: 1, steerSens: 1, keySpeed: 1, dead: .1}); I.start(); I.device = 'keyboard'; c.place(0, 0, 0, 1, v); return {c, I, D: I.down, st() { const o = I.read(1 / 60, c); for (let i = 0; i < 6; i++) c.step(1 / 360, o); }}; };
+for (const q of cars) {
+  if (only && q.id !== only || q.id === 'ioniq5n') continue; const f = full(q), spec = {...PH.carFrom(f), sound: f.sound}, [abs, esc] = HAS[q.id] || [1, 1], real = {...PH.ASSISTS.real, abs, esc, tc: esc}, off = {...PH.ASSISTS.off, abs}; let line = q.id.padEnd(14);
+  { const g = make(spec, real, 0); g.D.throttle = true; let t = 0; while (g.c.speed < 26.82 && t < 25) { g.st(); t += 1 / 60; } line += `0-60 ${t.toFixed(1)} s (${q.zeroTo60}) `; if (Math.abs(t - q.zeroTo60) > 1.6) { bad++; line += 'FAIL '; } }
+  { const g = make(spec, real, 26.82); g.D.brake = true; let d = 0, lock = 0; while (g.c.speed > .5 && d < 120) { g.st(); d += g.c.speed / 60; if (g.c.wheels.some(w => w.lock)) lock++; } line += `60-0 ${d.toFixed(0)} m${lock ? ` locked ${(lock / 60).toFixed(1)} s` : ''} `; if (d > 52) { bad++; line += 'FAIL '; } }
+  for (const [n, a] of [['club', PH.ASSISTS.normal], ['real', real], ['off', off]]) { let N = 0, sp = 0, worst = ''; for (const v of [14, 22, 32]) for (const how of ['throttle', 'brake', 'lift', 'tap', 'flip']) for (const side of ['left', 'right']) { const g = make(spec, {...a}, v); let b = 0; for (let i = 0; i < 210; i++) { const t = i / 60; g.D[side] = t < 2.2; g.D[side === 'left' ? 'right' : 'left'] = how === 'flip' && t >= 2.2; g.D.throttle = t < .8 || how === 'throttle' || how === 'flip'; g.D.brake = how === 'brake' && t > .8 && t < 2.2 || how === 'tap' && t > .8 && t < 1; g.st(); if (g.c.speed > 3) b = Math.max(b, Math.abs(Math.atan2(g.c.v[0] * g.c.R[0] + g.c.v[2] * g.c.R[6], g.c.forward)) * 57.3); } N++; if (b > 60) { sp++; worst += ` ${v}${how}`; } } line += `| ${n} spins ${sp}/${N}${side(worst)} `; if (n === 'club' && sp) bad++; }
+  console.log(line);
+}
+function side(w) { const s = [...new Set(w.trim().split(' '))].filter(Boolean).join(','); return s ? ` (${s})` : ''; }
+process.exit(bad ? 1 : 0);

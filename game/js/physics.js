@@ -27,12 +27,12 @@ export function tuned(spec, x) {
 }
 // a car for the others, from a line of cars.json
 export function carFrom(c) {
-  const engineRear = c.frontWeight < .45, r = c.radiusF || .33, m = c.mass + 80, k = m / 2315;
+  const r = c.radiusF || .33, m = c.mass + 80, k = m / 2315;
   return {...IONIQ, id: c.id, name: c.name, mass: m, h: c.cg || c.height * .335, wheelbase: c.wheelbase, front: c.frontWeight, trackF: c.trackF, trackR: c.trackR, radius: r - .006, length: c.length, width: c.width, height: c.height,
     inertia: [m * (.205 * c.length * .92) ** 2 * 1.9, m * (.29 * c.length) ** 2, m * (.33 * c.width) ** 2 * .9], unsprung: 42, spring: [40e3, 40e3].map((x, i) => x * k * 1.55 * (i ? 2 * (1 - c.frontWeight) : 2 * c.frontWeight)), bump: [3100 * Math.sqrt(k) * 1.2, 3100 * Math.sqrt(k) * 1.2], rebound: [4700 * Math.sqrt(k) * 1.2, 4700 * Math.sqrt(k) * 1.2], bar: [30e3 * k * (c.drive === 'fwd' ? .7 : 1.1), 30e3 * k * (c.drive === 'fwd' ? 1.4 : .7)], tyreRate: 280e3, tyreDamp: 700,
     mu: c.mu || (c.g ? c.g * 1.19 * (c.drive === 'rwd' ? .95 : 1) : 1.2), muX: (c.mu || (c.g ? c.g * 1.19 : 1.2)) * .98, load: m * G / 4, wheelInertia: 1.3, steerRatio: 13,
     drive: {kind: 'ice', layout: c.drive, eff: .87, power: c.powerKW * 1e3, torque: c.torqueNm, gears: c.gears, final: c.finalDrive, redline: c.redline, idle: c.idle || 800, split: c.drive === 'awd' ? .4 : c.drive === 'fwd' ? 1 : 0, lsd: 1300 * (c.lock ?? .8), inertia: c.sound === 'flat6' ? .11 : .15, shift: c.shift || .09, curve: c.curve || null, lag: c.lag || 0, launch: c.launch || 3000},
-    brake: {torque: 13800 * k * r / .3615, bias: engineRear ? .57 : .65, regen: 0}, cdA: c.cdA || .68, clA: c.clA || [.02, .06], top: (c.topSpeedMph || 155) / 2.237};
+    brake: {torque: 13800 * k * r / .3615, bias: clamp(c.frontWeight + .72 * (c.cg || c.height * .335) / c.wheelbase + .01, .57, .80), regen: 0}, cdA: c.cdA || .68, clA: c.clA || [.02, .06], top: (c.topSpeedMph || 155) / 2.237};
 }
 // a rental kart with its driver, after the Sodi GT5 with the Honda GX270 engine: no springs, one solid rear axle that alone is driven and braked, a clutch that takes hold at about 2,000/min.
 // Published: engine 6.3 kW at 3600/min and 19 Nm (a little more here, as karts kept for racing have), wheelbase 1.07 m, tyre sizes. Weight, grip and tyre curves are estimated so that a good driver laps in about the 32 s of the track record.

@@ -1,6 +1,6 @@
 # IONIQ 5 N at Knockhill: the game
 
-A driving game in the browser: the Hyundai IONIQ 5 N on the surveyed Knockhill circuit. Hot laps, a track day with traffic, and races. It is a plain static site: no build step, no server program, no account. Settings, lap times and ghosts stay in the player's own browser.
+A driving game in the browser: the Hyundai IONIQ 5 N, or any of 17 other track day cars, on the surveyed Knockhill circuit. Hot laps, a track day with traffic, and races. It is a plain static site: no build step, no server program, no account. Settings, lap times and ghosts stay in the player's own browser.
 
 ## Play it on your own machine
 
@@ -41,6 +41,7 @@ The action is `.github/workflows/pages.yml`. It publishes only the files the gam
 | NGB (10 s of extra power) | Shift or N | X |
 | Paddles | Q down, E up | LB, RB |
 | N e-Shift off, automatic, paddles | X | cross left |
+| Other cars: change gear (Q, E), or automatic (X) | Q down, E up, X | LB, RB, cross left |
 | Sound theme | Z | cross right |
 | ESC off, sport, full | O | cross down |
 | Camera, look back | C, B | Y, B |
@@ -97,3 +98,9 @@ These run in Chromium without a graphics card. The frame rate on a real one, and
 Published and used as given: size, weight, power, torque, top speed. Estimates: tyre curves (tuned until acceleration, braking and cornering match published tests), gear speeds of N e-Shift, paint shades, the sounds.
 
 Sources and licences of the data are on the game's credits page, `credits.html`. It has to stay with the game: the map and survey licences ask for it.
+
+## Other cars
+
+Under Car in the menu. Weight, power, gears, tyres and driving aids follow published figures where there are any; `js/roster.js` and `assets/cars/cars.json` say which are estimated. The dashboards are drawn in the style of each car (`view/cockpit.js`), not copied part by part. Every car keeps its own lap times and ghost.
+
+`node test/anycar.mjs` checks every car on the keyboard, `node test/guest.cjs` goes through the menu, a race and free roam in one of them.

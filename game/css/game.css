@@ -55,3 +55,6 @@ kbd{display:inline-block;min-width:26px;text-align:center;padding:1px 7px;border
 #hud.foot #h-car,#hud.foot #h-tyre,#hud.foot #h-time,#hud.foot #h-delta,#hud.foot #h-list{display:none}
 #h-ask{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);padding:.6em 1em;font-size:1.05em;white-space:nowrap}#h-ask[hidden]{display:none}#h-ask kbd{margin-right:.5em}
 #hud.kart #h-ngb,#hud.kart #h-reg,#hud.kart #h-lamps{display:none}
+
+#h-rev{display:none;grid-template-columns:1fr auto;gap:.6em;align-items:center;font-variant-numeric:tabular-nums}#h-rev i{display:block;height:.7em;border-radius:2px;background:#e9eff3;transform-origin:0 50%}#h-rev i.hot{background:var(--slow)}#h-rev i.red{background:var(--red)}#h-rev span{min-width:2.6em;text-align:right}
+#hud.ice #h-rev{display:grid}#hud.ice #h-ngb,#hud.ice #h-reg{display:none}#hud.small #h-rev{display:none}

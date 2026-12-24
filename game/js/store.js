@@ -1,9 +1,9 @@
 // Settings and best laps, kept in this browser only.
 const KEY = 'ioniq5n-knockhill-';
-export const DEFAULTS = {units: 'mph', sky: 'sunny', quality: 'high', adapt: true, volume: .7, motor: 1, engine: 'ignition', blur: true, fov: 62, hud: 'full', fps: false, view: 'driver', mouse: 'look', mouseSens: 1, steerSens: 1, keySpeed: 1, keyFoot: true, dead: .10, rumble: true, wheel: null, gears: 'none', coast: 1, pitLimiter: true, preset: 'normal', assists: null, colour: 'ecotronic', ghost: true, damage: true, smoke: 1,
+export const DEFAULTS = {units: 'mph', sky: 'sunny', quality: 'high', adapt: true, volume: .7, motor: 1, engine: 'ignition', blur: true, fov: 62, hud: 'full', fps: false, view: 'driver', mouse: 'look', mouseSens: 1, steerSens: 1, keySpeed: 1, keyFoot: true, dead: .10, rumble: true, wheel: null, gears: 'none', coast: 1, pitLimiter: true, preset: 'normal', assists: null, colour: 'ecotronic', car: 'ioniq5n', paints: {}, box: 'auto', ghost: true, damage: true, smoke: 1,
   practice: {start: 'line', way: 'full'}, trackday: {cars: 7, who: null, start: 'line', way: 'full'}, race: {way: 'full', laps: 5, count: 9, who: null, level: 97, even: true, grid: 'back'}, roam: {start: 'gate', cars: 4}, kart: {type: 'race', laps: 8, count: 7, level: 96, grid: 'back'}};
 const read = (k, d) => { try { const v = localStorage.getItem(KEY + k); return v ? JSON.parse(v) : d; } catch { return d; } }, write = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); return true; } catch { return false; } };
-export const settings = (() => { const s = read('settings', {}), o = {...DEFAULTS, ...s}; for (const k of ['practice', 'trackday', 'race', 'roam', 'kart']) o[k] = {...DEFAULTS[k], ...(s[k] || {})}; return o; })();
+export const settings = (() => { const s = read('settings', {}), o = {...DEFAULTS, ...s}; o.paints = {...o.paints}; for (const k of ['practice', 'trackday', 'race', 'roam', 'kart']) o[k] = {...DEFAULTS[k], ...(s[k] || {})}; return o; })();
 export const save = () => write('settings', settings);
 // each layout keeps its own laps: full, reverse, kart
 export const laps = {id: 'full', tail: '', list: read('laps', []), best: read('best', null), sectors: read('sectors', [null, null, null]),
