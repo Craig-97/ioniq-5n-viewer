@@ -60,7 +60,11 @@ The mouse looks round, or steers if you choose that under Controls (left button 
 | `src/` | Scripts that build the assets |
 | `test/` | Checks, below |
 
+- **Karting** on Knockhill's own kart track: a race or a time trial. Outline from the laser survey; walls, kerbs, red paint, lamps, grid and finish line read off an aerial photograph. The kart is drawn after Knockhill's Sodi karts (`src/cars/kart.py`, its printed skin `src/cars/kart_print.py`).
+- **Reverse layout** for practice, track day and race, with its own line, sectors and records.
+
 ## Checks
+- `node test/kart.mjs`: kart laps, pull and braking. `LAP=kart` or `LAP=reverse` before `node test/contacts.mjs` races that layout.
 
 ```bash
 node test/tests.mjs                       # speeds, braking and grip against published figures
@@ -79,6 +83,8 @@ node test/play.cjs pad                    # the page with a made-up controller (
 These run in Chromium without a graphics card. The frame rate on a real one, and Safari, have to be tried by hand.
 
 ## Known and estimated
+
+- Kart: shape drawn by eye from pictures, grip and gearing set so that laps agree with what Knockhill publishes (34 to 36 s average) and with its timing sheets (best of a July Pro session 34.4 s). The published record is 31.85 s. The place of the grid for the reverse layout is an estimate.
 Published and used as given: size, weight, power, torque, top speed. Estimates: tyre curves (tuned until acceleration, braking and cornering match published tests), gear speeds of N e-Shift, paint shades, the sounds.
 
 Sources and licences of the data are on the game's credits page, `credits.html`. It has to stay with the game: the map and survey licences ask for it.

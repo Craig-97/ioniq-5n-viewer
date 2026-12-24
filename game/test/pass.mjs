@@ -1,7 +1,7 @@
 // a car drives past the player: what the sound thread is told, and how loud each ear is. node game/test/pass.mjs
 import {Sound} from '../js/sound.js'; import {Synth, KINDS} from '../js/synth.js'; import {ROSTER} from '../js/roster.js';
 const sr = 48000, s = new Sound({volume: 1, motor: 1, engine: 'none'}); let msg; s.ok = true; s.node = {port: {postMessage(m) { msg = m; }}}; const wheels = [0, 1, 2, 3].map(() => ({Fz: 0}));
-const car = (z, v, o = {}) => ({p: [0, 0, z], v: [0, 0, v], wheels, speed: Math.abs(v), rpm: 6000, throttle: 1, power: 0, shiftN: 0, avgOm: () => 0, spec: {drive: {kind: 'ice'}, ...o}});
+const car = (z, v, o = {}) => ({p: [0, 0, z], v: [0, 0, v], wheels, speed: Math.abs(v), rpm: 6000, throttle: 1, power: 0, shiftN: 0, avgOm: () => 0, spec: {mass: 2230, drive: {kind: 'ice'}}, ...o});
 let bad = 0; const say = (ok, t) => { console.log(ok ? 'ok ' : 'BAD', t); if (!ok) bad++; };
 // facing +z, so the right hand is towards -x. The other car stands on the right (x -4) and passes from behind at 15 m/s more than the player
 const other = {i: 1, spec: {id: 'gt3', sound: 'flat6', drive: {kind: 'ice'}}, v: 45, car: car(0, 45)}, me = {car: car(0, 30, {}), human: true}, w = {me, cars: [me, other]}, syn = new Synth(sr), out = [];

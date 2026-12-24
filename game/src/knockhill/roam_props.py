@@ -1,38 +1,73 @@
 """What stands along the roads, on the car park and round the kart track, for free roam.  Run inside props.py, after pit_props (setup(globals())).
 Kart track: outline from the survey; tyre walls outside the far bends, red and white blocks, rail and timber fence towards the paddock, floodlights: from the air (2022-24) and from people's own laps.  Car park: how full it is and where the trailers stand is made up."""
-import roads
+import numpy as np, roads
 from pit_props import solid,foot,raw,flat,car,vanm,tent,lampost,frame_
 def setup(g): globals().update({k:v for k,v in g.items() if k not in globals() or k in('SP',)})
 K=roads.KARTR
-def kp(u,off,sd):
-    """point off metres outside the kart track's edge; sd 1: outer edge of the big loop"""
-    u=np.atleast_1d(np.asarray(u,float))%K.len; i=np.arange(len(K.C)+1); q=u/K.len*len(K.C); f=lambda a:np.stack([np.interp(q,i,np.r_[a[:,j],a[0,j]]) for j in(0,1)],1); C_=f(K.C); N_=f(K.N); w=np.interp(q,i,np.r_[K.hw,K.hw[0]]); return C_+N_*((w+off)*sd)[:,None]
+kp=roads.kp
 def runs(P,st):
     P=np.asarray(P,float); d=np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))]; m=max(1,int(round(d[-1]/st))); q=np.linspace(0,d[-1],m+1); return np.stack([np.interp(q,d,P[:,j]) for j in(0,1)],1)
 def blocks(P,name,h=.62,w=.42,st=1.55,cells=('c_red','c_white')):
     P=runs(P,st)
     for i,(p,q) in enumerate(zip(P[:-1],P[1:])): m=(p+q)/2; e=q-p; SP.box([m[0],min(base(*p),base(*q))-.06,m[1]],(np.hypot(*e)-.03,w,h+.06),np.arctan2(e[1],e[0]),cells[i%2])
     solid(name,h,P)
-def tyres(P,name,h=.78,w=.62):
-    P=runs(P,1.9)
-    for i,(p,q) in enumerate(zip(P[:-1],P[1:])): m=(p+q)/2; e=q-p; SP.box([m[0],min(base(*p),base(*q))-.08,m[1]],(np.hypot(*e)+.12,w,h+.08),np.arctan2(e[1],e[0]),'tyres',top='c_black')
-    solid(name,h,P)
+RR=np.random.default_rng(12)
+def heap(x,z,y,k=3,m=8,r=.30,w=.205,hid=0):
+    """old tyres lying on each other, each a little out of line; the top one is open"""
+    an=np.arange(m)*2*np.pi/m+RR.random(); u=np.arange(m+1)/m
+    for j in range(hid,k):                                                     # the lowest `hid` ones cannot be seen
+        c=np.array([x,0,z])+np.r_[RR.normal(0,.016),0,RR.normal(0,.016)]; y0=y+j*w; D=np.stack([np.cos(an),0*an,np.sin(an)],1); q=r*RR.uniform(.95,1.03); R=[(0.,.93,-.7),(w*.5,1.02,0.),(w,.90,.8)]
+        for (a,ra,na),(b,rb,nb) in zip(R[:-1],R[1:]):
+            for i in range(m):
+                i2=(i+1)%m; P=[c+D[i]*q*ra+[0,y0+a,0],c+D[i]*q*rb+[0,y0+b,0],c+D[i2]*q*rb+[0,y0+b,0],c+D[i2]*q*ra+[0,y0+a,0]]; raw(P,[(u[i],a/w),(u[i],b/w),(u[i+1],b/w),(u[i+1],a/w)],'tread',ao=.6 if a==0 else (.8 if j==0 else 1.)); N_=np.array([D[i]+[0,na,0],D[i]+[0,nb,0],D[i2]+[0,nb,0],D[i2]+[0,na,0]]); SP.N[-1]=N_/np.linalg.norm(N_,axis=1,keepdims=True)
+        if j==k-1:
+            for i in range(m): i2=(i+1)%m; P=[c+D[i]*q*.90+[0,y0+w,0],c+D[i]*q*.58+[0,y0+w-.012,0],c+D[i2]*q*.58+[0,y0+w-.012,0],c+D[i2]*q*.90+[0,y0+w,0]]; raw(P,[(u[i],0),(u[i],1),(u[i+1],1),(u[i+1],0)],'tread',ao=1.); SP.N[-1]=np.broadcast_to([0,1.,0],(4,3))
+            for i in range(0,m,2): P=[c+[0,y0+w-.10,0]]+[c+D[q_%m]*q*.60+[0,y0+w-.03,0] for q_ in(i+2,i+1,i)]; raw(P,[(.5,.5)]*4,'c_black',ao=.18); SP.N[-1]=np.broadcast_to([0,1.,0],(4,3))
+def tyres(P,name,h=.62,rows=1,back=1):
+    """a wall of loose tyres, three high; rows: how many deep, back: on which side of the line the others stand"""
+    P=runs(P,.605); t=np.gradient(P,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True); nn=np.stack([-t[:,1],t[:,0]],1)*back
+    for r_ in range(rows):
+        Q=P+nn*.57*r_+t*(.3 if r_%2 else 0)
+        for i,p in enumerate(Q): heap(p[0],p[1],float(base(*p))-.02,3 if r_==0 or i%5 else 2,hid=0 if r_==0 else 1)
+    solid(name,h,P-nn*.0)
 def kart():
-    for a,b,sd in((112,172,1),(284,322,1),(203,254,-1),(436,466,1)): tyres(kp(np.arange(a,b+.1,1.5),1.5,sd),'kart tyre wall')
-    for a,b,sd in((20,60,1),(172,202,1)): blocks(kp(np.arange(a,b+.1,1.5),1.3,sd),'kart blocks')
-    # towards the paddock: yellow and grey rail low down, close-boarded fence behind it
-    q=np.arange(322,427,1.); R_=runs(kp(q,1.7,1),2.4); W_=runs(kp(q,2.7,1),2.4)
-    for i,(p,r) in enumerate(zip(R_[:-1],R_[1:])): m=(p+r)/2; e=r-p; yw=np.arctan2(e[1],e[0]); y=base(*m); SP.box([m[0],y+.22,m[1]],(np.hypot(*e),.10,.30),yw,'yellowp' if i%2 else 'greyp'); SP.box([p[0],y-.1,p[1]],(.09,.09,.55),yw,'c_charcoal',skip=('top',))
-    for p,r in zip(W_[:-1],W_[1:]): sign(p,r,0,1.15,'timber',ya=base(*p)-.05,yb=base(*r)-.05,back='timber')
-    solid('kart rail',.52,R_)
-    # small tyre stacks on the grass inside, where a kart would cut the corner
-    for u,sd in((148,-1),(226,1),(302,-1),(4,-1)): p=kp([u],1.1,sd)[0]; y=base(*p); [SP.box([p[0]+a,y-.05,p[1]+b],(.55,.55,.62),.3,'tyres',top='c_black') for a,b in((-.35,0),(.3,.15))]; foot('tyre stack',.6,p[0],p[1],0,1.3,.8)
-    for u,sd,o in((70,1,3.2),(128,1,4.6),(300,1,4.4),(236,-1,5.),(380,1,4.2),(400,-1,9.)): p=kp([u],o,sd)[0]; e=K.C.mean(0)-p; lampost(p[0],p[1],np.arctan2(e[1],e[0]),9.); foot('floodlight',9.,p[0],p[1],0,.22,.22)
-    # start line across the first straight, on the ground like the rest of the paint
-    for k in range(10):
-        a=kp([29+.0],0,1)[0]*(1-k/10)+kp([29.],0,-1)[0]*k/10; b=kp([29.],0,1)[0]*(1-(k+1)/10)+kp([29.],0,-1)[0]*(k+1)/10; e=b-a; f=np.array([-e[1],e[0]])/np.hypot(*e)*.36
-        for r in(0,1):
-            P=[a+f*r,b+f*r,b+f*(r+1),a+f*(r+1)]; y=[float(roadh(*p))+.018 for p in P]; Q_=[[p[0],h,p[1]] for p,h in zip(P,y)]; n_=np.cross(np.subtract(Q_[1],Q_[0]),np.subtract(Q_[2],Q_[0])); SP.quad(Q_ if n_[1]>0 else Q_[::-1],'c_white' if (k+r)%2 else 'c_black',n=(0,1,0),ao=(1,1))
+    """walls, kerbs, lamps and paint of the kart track: places read off Knockhill's own aerial photograph, laid over the surveyed outline"""
+    def off(T,st=1.5):
+        """a line beside the track: [(u, metres from the edge)...]"""
+        T=np.array(T,float); q=np.arange(T[0,0],T[-1,0]+.1,st); return q,np.interp(q,T[:,0],T[:,1])
+    def line(T,sd): q,o=off(T); return np.array([kp([a],b,sd)[0] for a,b in zip(q,o)])
+    T1,T3=roads.T1,roads.T3; T2=[(219,2.3),(227,2.),(233,1.2),(246,.9)]
+    for T,sd in((([(43,5.8),(50,3.2),(59,2.1),(75,1.4),(86,.9)]+T1),1),(T3,1),(T2,-1),([(226,1.2),(234,1.),(248,.9)],1),([(287,1.5),(296,1.5)],-1),([(143,1.5),(153,1.5)],-1),([(-2,1.5),(2.5,1.5)],-1)): L_=line(T,sd); m_=len(L_)//2; o_=kp([off(T)[0][m_]],off(T)[1][m_]+1.,sd)[0]-L_[m_]; t_=L_[m_+1]-L_[m_] if m_+1<len(L_) else L_[m_]-L_[m_-1]; tyres(L_,'kart tyre wall',rows=2 if T is T3 or T is T2 or len(T)>8 else 1,back=1 if -t_[1]*o_[0]+t_[0]*o_[1]>0 else -1)
+    # the pits: an island of grass behind a tyre wall, two rows of plastic barriers with the karts between them
+    PIT=[[73.8,-78.7],[70.2,-80.4],[66.6,-81.],[63.2,-80.],[59.7,-76.2],[57.2,-70.6],[56.,-68.5],[54.1,-70.4],[53.1,-74.2]]; tyres(PIT,'kart tyre wall'); tyres([[57.6,-60.6],[54.6,-63.2],[51.2,-67.],[49.4,-72.],[49.4,-78.6]],'kart tyre wall')
+    blocks([[72.6,-80.9],[68.6,-82.9],[64.5,-83.9],[60.7,-83.4],[56.3,-80.3],[53.6,-76.9]],'kart blocks',h=.42,w=.36); blocks([[70.4,-85.1],[66.7,-86.3],[62.2,-86.8],[58.1,-85.9],[55.4,-83.6]],'kart blocks',h=.42,w=.36)
+    # paint. strip: bands across lines a and b, both in metres left of the middle at the places u
+    def quad(P,cell,up=.02,h=base):
+        Q_=[[p[0],float(h(*p))+up,p[1]] for p in P]; n_=np.cross(np.subtract(Q_[1],Q_[0]),np.subtract(Q_[2],Q_[0])); SP.quad(Q_ if n_[1]>0 else Q_[::-1],cell,n=(0,1,0),ao=(1,1))
+    for T,sd in((T1[2:],1),(T3[:6],1)):                                                                                                      # red paint on the tarmac outside the hairpins, from the edge to the tyres
+        q,o=off(T,1.); W=np.clip(o-.36,.0,3.6)
+        for i in range(len(q)-1):
+            n_=max(2,int(np.ceil(W[i:i+2].max()/.45)))
+            for f0,f1 in[(k_/n_,(k_+1)/n_) for k_ in range(n_)]: quad([kp([q[i+k]],.02+W[i+k]*f,sd)[0] for k,f in((0,f0),(1,f0),(1,f1),(0,f1))],'c_kred',.05)
+    for a,b,sd in roads.KERBS:                                                                                                                 # raised red and white kerbs inside the corners: a slope up from the tarmac, a flat back, a step down to the grass
+        f=roads.kwid(a,b); m_=int(round((b-a)/.9)); U_=np.linspace(a,b,m_+1); PR=[(0,.008),(.22,.034),(.80,.055),(1.,.055),(1.03,-.03)]
+        for i in range(m_):
+            for (o0,h0),(o1,h1) in zip(PR[:-1],PR[1:]):
+                C_=[(U_[i],o0,h0),(U_[i+1],o0,h0),(U_[i+1],o1,h1),(U_[i],o1,h1)]; P=[]
+                for u_,o_,h_ in C_: p=kp([u_],o_*float(f(u_)),sd)[0]; e_=kp([u_],0,sd)[0]; P.append([p[0],float(base(*p))*min(1,o_*4)+float(base(*e_))*(1-min(1,o_*4))+h_,p[1]])
+                n_=np.cross(np.subtract(P[1],P[0]),np.subtract(P[2],P[0])); SP.quad(P if n_[1]>0 else P[::-1],'c_kwhite' if i%2 else 'c_kred',ao=(1,1))
+    X=lambda u,l:kp([u],0,1)[0]*(.5+l/2)+kp([u],0,-1)[0]*(.5-l/2); hw=lambda u:float(np.hypot(*(kp([u],0,1)[0]-kp([u],0,-1)[0]))/2)                # l from -1 at the right edge to 1 at the left
+    for k in range(12): a,b=-1+k/6,-1+(k+1)/6; s_=.32*(1 if k%2 else -1); quad([X(34+s_,a),X(34-s_,b),X(34.16-s_,b),X(34.16+s_,a)],'c_white',.018,roadh)     # the finish line is a white zigzag
+    for r in range(6):
+        for sd in(-1,1): u=127-4*r; w=hw(u); quad([X(u,(sd*1.75-.8)/w),X(u,(sd*1.75+.8)/w),X(u+.1,(sd*1.75+.8)/w),X(u+.1,(sd*1.75-.8)/w)],'c_white',.018,roadh)     # twelve places, two by two, just before turn 1
+    # post and rail fence towards the paddock
+    R_=runs(np.r_[[[189.8,-24.3]],kp(np.arange(322,427,2.),2.5,1)],2.2)
+    for i,(p,r) in enumerate(zip(R_[:-1],R_[1:])):
+        yp,yr=base(*p),base(*r); SP.box([p[0],yp-.1,p[1]],(.11,.11,1.35),0,'timber')
+        for h_ in(.42,.78,1.12): bar([p[0],yp+h_,p[1]],[r[0],yr+h_,r[1]],.07,'timber')
+    solid('kart fence',1.2,R_)
+    for x,z in((170.,-42.5),(125.3,-71.9),(117.1,-47.9),(82.9,-62.6),(177.9,-72.2),(61.7,-78.2)): e=K.C.mean(0)-[x,z]; lampost(x,z,np.arctan2(e[1],e[0]),9.); foot('floodlight',9.,x,z,0,.22,.22)
+    for x,z in((180.9,-71.),(110.1,-56.3),(89.8,-62.9)): y=base(x,z); SP.box([x,y-.1,z],(1.35,1.35,2.25),.35,'green',top='greyp'); foot('marshal hut',2.2,x,z,.35,1.35,1.35)
     # name over the door of the green building beside the track
     a,b=np.array([97.2,-79.4]),np.array([79.5,-78.3]); b_=[b_ for b_ in BLD if np.hypot(b_['g'].centroid.x-89,b_['g'].centroid.y+89)<2]
     if b_: board(b_[0]['g'],np.array([90.,-60.]),'kartcentre',7.6,.98,2.75)

@@ -35,6 +35,12 @@ export class Ground {
     this.near = H.near; this.w = w; const n = w * w, cls = this.cls = new Uint8Array(n); if (pix) for (let i = 0; i < n; i++) cls[i] = pix[i * 4 + 1] > 127 ? KIND.gravel : pix[i * 4] > 127 ? KIND.hard : KIND.grass; else cls.fill(KIND.grass);
     this.last = new Uint32Array(1);
   }
+  // kerbs and paint that are not part of the ground's own mesh, as outlines: kept on a grid of 15 cm
+  mark(sets) {
+    let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [, L] of sets) for (const p of L) for (const [x, z] of p) { a = Math.min(a, x); b = Math.min(b, z); c = Math.max(c, x); d = Math.max(d, z); } if (c < a) return; const S = .15, w = Math.ceil((c - a) / S) + 1, h = Math.ceil((d - b) / S) + 1, D = new Uint8Array(w * h);
+    for (const [kind, L] of sets) for (const p of L) { let z0 = 1e9, z1 = -1e9; for (const q of p) { z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); } for (let j = Math.floor((z0 - b) / S); j <= (z1 - b) / S; j++) { const z = b + (j + .5) * S, X = []; for (let i = 0; i < p.length; i++) { const u = p[i], v = p[(i + 1) % p.length]; if (u[1] > z !== v[1] > z) X.push(u[0] + (z - u[1]) / (v[1] - u[1]) * (v[0] - u[0])); } X.sort((m, n) => m - n); for (let i = 0; i + 1 < X.length; i += 2) for (let k = Math.max(0, Math.ceil((X[i] - a) / S - .5)); k <= (X[i + 1] - a) / S - .5; k++) D[j * w + k] = kind + 1; } }
+    this.extra = {a, b, S, w, h, D};
+  }
   // o: {y, nx, ny, nz, kind, k}. from: do not look for ground higher than this (a wall top or the footbridge would be), metres
   at(x, z, o, from = 1e9) {
     const S = this.S, i = Math.floor((x - this.x0) / S), j = Math.floor((z - this.z0) / S), N = this.N; o.y = -1e9; o.kind = KIND.none; o.nx = o.nz = 0; o.ny = 1; o.k = -1;
@@ -45,16 +51,32 @@ export class Ground {
     }
     if (hit < 0) { o.y = o.last ?? 0; return o; } const a = I[hit] * 3, b = I[hit + 1] * 3, d = I[hit + 2] * 3, e1x = P[b] - P[a], e1y = P[b + 1] - P[a + 1], e1z = P[b + 2] - P[a + 2], e2x = P[d] - P[a], e2y = P[d + 1] - P[a + 1], e2z = P[d + 2] - P[a + 2];
     let nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x; const l = (ny < 0 ? -1 : 1) / Math.hypot(nx, ny, nz); o.nx = nx * l; o.ny = ny * l; o.nz = nz * l; o.last = o.y;
-    const ka = this.K[I[hit]]; if (ka < 0) { const u = Math.floor((x - this.near[0]) / this.near[2] * this.w), v = Math.floor((z - this.near[1]) / this.near[2] * this.w); o.kind = u < 0 || v < 0 || u >= this.w || v >= this.w ? KIND.grass : this.cls[v * this.w + u]; }
+    const ka = this.K[I[hit]]; if (ka < 0) { const u = Math.floor((x - this.near[0]) / this.near[2] * this.w), v = Math.floor((z - this.near[1]) / this.near[2] * this.w); o.kind = u < 0 || v < 0 || u >= this.w || v >= this.w ? KIND.grass : this.cls[v * this.w + u]; const e = this.extra; if (e) { const i = Math.floor((x - e.a) / e.S), j = Math.floor((z - e.b) / e.S); if (i >= 0 && j >= 0 && i < e.w && j < e.h) { const q = e.D[j * e.w + i]; if (q) { o.kind = q - 1; if (o.kind === KIND.kerb) o.y += .035; } } } }
     else { const k = o.k = ka + U * (this.K[I[hit + 1]] - ka) + V * (this.K[I[hit + 2]] - ka); o.kind = k < .5 ? KIND.asphalt : k > 9.5 ? KIND.kerb : KIND.paint; }
     return o;
   }
 }
 // The lap: middle line at every metre with height, width, racing line and speed; and where on it a point lies
+// What differs from one lap to another. grip: of the tarmac; bold: where the owner drives closer to the limit; margin: from the edge of the road to the middle of a car; look: how far ahead a driver looks at least
+const LAPS = {
+  full: {id: 'full', name: 'Knockhill', sectors: [697, 1508], from: 1905, corner: 1560, lane: 5, margin: 1.15, look: 3.5, far: 45, grid: {front: 69.4, row: 8, back: 2, mid: .2, half: 2.35}, grip: s => s < 330 || s > 1800 ? 1.05 : s < 365 ? 1.05 - (s - 330) / 35 * .08 : s > 1770 ? .97 + (s - 1770) / 30 * .08 : .97, bold: s => s < 330 || s > 1800, boost: (s, hunt) => s > 1690 && s < 2030 || s > 790 && s < 900 || hunt && s > 1150 && s < 1400},
+};
 export class Lap {
   constructor(buf) {
-    const {H, arr} = readCircuit(buf); this.D = arr(Float32Array, H.track.data).slice(); this.n = H.track.n; this.length = H.length; this.corners = H.names.map(([name, s]) => ({name, s})); this.ds = this.length / this.n;
-    const n = this.n, D = this.D; this.tx = new Float32Array(n); this.tz = new Float32Array(n); for (let i = 0; i < n; i++) { const a = ((i + n - 1) % n) * 8, b = ((i + 1) % n) * 8, x = D[b] - D[a], z = D[b + 2] - D[a + 2], l = Math.hypot(x, z); this.tx[i] = x / l; this.tz[i] = z / l; }
+    const {H, arr} = readCircuit(buf); this.lay(arr(Float32Array, H.track.data).slice(), H.length, H.names.map(([name, s]) => ({name, s})), LAPS.full);
+  }
+  lay(D, length, corners, rules) {
+    const n = this.n = D.length / 8; this.D = D; this.length = length; this.corners = corners; this.R = rules; this.id = rules.id; this.ds = length / n; this.tx = new Float32Array(n); this.tz = new Float32Array(n); for (let i = 0; i < n; i++) { const a = ((i + n - 1) % n) * 8, b = ((i + 1) % n) * 8, x = D[b] - D[a], z = D[b + 2] - D[a + 2], l = Math.hypot(x, z); this.tx[i] = x / l; this.tz[i] = z / l; } return this;
+  }
+  // the same road the other way round. off: its own fastest line, metres left of the middle
+  reversed(off) {
+    const n = this.n, D = this.D, E = new Float32Array(n * 8), L = this.length, F = this.R; for (let i = 0; i < n; i++) { const a = (n - i) % n * 8, b = i * 8; E[b] = D[a]; E[b + 1] = D[a + 1]; E[b + 2] = D[a + 2]; E[b + 3] = -D[a + 3]; E[b + 4] = off ? off[i] : -D[a + 4]; E[b + 7] = D[a + 7]; }
+    return Object.create(Lap.prototype).lay(E, L, this.corners.map(c => ({name: c.name, s: L - c.s})).reverse(), {...F, id: 'reverse', name: 'Knockhill, reverse', reverse: true, sectors: [L - F.sectors[1], L - F.sectors[0]], from: 1810, corner: 330, grip: s => F.grip(L - s), bold: () => false, boost: (s, hunt) => s > L - 330 || s < 150 || s > 1130 && s < 1230 || hunt && s > 640 && s < 860});
+  }
+  // the kart track, from roam.json
+  static kart(k, off) {
+    const n = k.p.length, E = new Float32Array(n * 8), at = i => (i % n + n) % n; for (let i = 0; i < n; i++) { const q = k.p[at(i + k.line)]; E.set([q[0], q[1], q[2], q[4], off ? off[at(i + k.line)] : 0, 0, 0, q[3]], i * 8); }
+    return Object.create(Lap.prototype).lay(E, k.length, [], {id: 'kart', name: 'Kart track', sectors: [142, 284], from: 385, corner: 385, lane: 9, margin: .8, look: 2.4, far: 14, grid: {front: 93, row: 4, back: 0, mid: 0, half: 1.75}, grip: () => 1, bold: () => true, boost: () => false, kart: true});
   }
   wrap(s) { return (s % this.length + this.length) % this.length; }
   get(s, c) { const x = this.wrap(s) / this.ds, i = Math.floor(x) % this.n, f = x - Math.floor(x), j = (i + 1) % this.n; return this.D[i * 8 + c] * (1 - f) + this.D[j * 8 + c] * f; }

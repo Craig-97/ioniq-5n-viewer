@@ -7,7 +7,7 @@ export class Line {
   // side: 0 for the ideal line; up to -1 (right edge) or 1 (left edge) for a lane beside it, which bends with the ideal line but uses less of the road
   constructor(lap, side = 0, main) {
     this.lap = lap; const n = this.n = lap.n, D = lap.D; this.len = lap.length; const X = this.X = new Float32Array(n), Z = this.Z = new Float32Array(n), Y = new Float32Array(n), o = this.o = new Float32Array(n); this.hw = new Float32Array(n);
-    if (!main) { const w = i => Math.min(5, D[i * 8 + 7] - 1.15), // the wide patch of tarmac in the hairpin is no lane
+    if (!main) { const w = i => Math.min(lap.R.lane, D[i * 8 + 7] - lap.R.margin), // the wide patch of tarmac in the hairpin is no lane
         l = this.left = new Float32Array(n), r = this.right = new Float32Array(n); for (let i = 0; i < n; i++) { l[i] = Math.max(w(i), D[i * 8 + 4] + .3); r[i] = Math.min(-w(i), D[i * 8 + 4] - .3); }
       const m = this.mid = new Float32Array(n); for (let i = 0; i < n; i++) { const a = (i + n - 4) % n, b = (i + 4) % n; m[i] = (lap.tz[a] * lap.tx[b] - lap.tx[a] * lap.tz[b]) / 8 / lap.ds; } // bend of the middle of the road
     }
@@ -35,12 +35,13 @@ export class Line {
     return out;
   }
   work(spec, use) {
-    const n = this.n, {side = .82, bold = .90, brake = .74, drive = .74} = use, mu = spec.mu, M = spec.mass, v = new Float32Array(n), room = new Float32Array(n), d = spec.drive, P = (d.kind === 'ev' ? (d.front.power + d.rear.power) * .93 : d.power) * d.eff, share = d.kind === 'ev' || d.layout === 'awd' ? 1 : d.layout === 'fwd' ? spec.front * .92 : (1 - spec.front) * 1.12;
-    for (let i = 0; i < n; i++) { const k = Math.abs(this.k[i]), m = mu * (i < 330 || i > 1800 ? bold : side) * trackGrip(i), b = Math.sign(-this.k[i]) * this.bank[i], s = (m + b) * G; v[i] = Math.min(spec.top * .99, Math.sqrt(s / Math.max(k - m * this.vert[i] - (spec.clA[0] + spec.clA[1]) * .6 / M * m, 2e-3))); room[i] = s; }
+    const pull = spec.drive.gears?.length === 1 ? spec.drive.torque * spec.drive.final * spec.drive.eff / spec.radius / spec.mass : 99; // one gear: no more thrust however slowly it goes
+    const T = this.lap.R, ds = this.lap.ds, n = this.n, {side = .82, bold = .90, brake = .74, drive = .74} = {...spec.use, ...use}, mu = spec.mu, M = spec.mass, v = new Float32Array(n), room = new Float32Array(n), d = spec.drive, P = (d.kind === 'ev' ? (d.front.power + d.rear.power) * .93 : d.power) * d.eff, share = d.kind === 'ev' || d.layout === 'awd' ? 1 : d.layout === 'fwd' ? spec.front * .92 : (1 - spec.front) * 1.12;
+    for (let i = 0; i < n; i++) { const k = Math.abs(this.k[i]), m = mu * (T.bold(i * ds) ? bold : side) * T.grip(i * ds), b = Math.sign(-this.k[i]) * this.bank[i], s = (m + b) * G; v[i] = Math.min(spec.top * .99, Math.sqrt(s / Math.max(k - m * this.vert[i] - (spec.clA[0] + spec.clA[1]) * .6 / M * m, 2e-3))); room[i] = s; }
     const vmax = v.slice(), air = .5 * 1.215 * spec.cdA / M, left = (u, i) => Math.sqrt(Math.max(.0, 1 - Math.min(1, u * u * Math.abs(this.k[i]) / Math.max(1, room[i] + mu * this.vert[i] * u * u)) ** 2));
     for (let pass = 0; pass < 2; pass++) {
-      for (let q = 0; q < n * 2; q++) { const i = q % n, j = (i + 1) % n, u = v[i], a = Math.min(drive * mu * G * share * left(u, i), P / M / Math.max(u, 5)) - air * u * u - .013 * G - G * this.g[i]; v[j] = Math.min(v[j], Math.sqrt(Math.max(4, u * u + 2 * a * this.d[i]))); }
-      for (let q = n * 2; q > 0; q--) { const i = q % n, j = (i + n - 1) % n, u = v[i], a = brake * mu * trackGrip(i) * G * left(u, i) + air * u * u + G * this.g[j]; v[j] = Math.min(v[j], Math.sqrt(u * u + 2 * a * this.d[j])); }
+      for (let q = 0; q < n * 2; q++) { const i = q % n, j = (i + 1) % n, u = v[i], a = Math.min(drive * mu * G * share * left(u, i), P / M / Math.max(u, 5), pull) - air * u * u - .013 * G - G * this.g[i]; v[j] = Math.min(v[j], Math.sqrt(Math.max(4, u * u + 2 * a * this.d[i]))); }
+      for (let q = n * 2; q > 0; q--) { const i = q % n, j = (i + n - 1) % n, u = v[i], a = brake * mu * T.grip(i * ds) * G * left(u, i) + air * u * u + G * this.g[j]; v[j] = Math.min(v[j], Math.sqrt(u * u + 2 * a * this.d[j])); }
     }
     let t = 0; for (let i = 0; i < n; i++) t += this.d[i] * 2 / (v[i] + v[(i + 1) % n]); return {v, vmax, time: t, turns: this.turns(v)};
   }
@@ -67,7 +68,7 @@ export class Driver {
     { const e = L.lane(this.q, s) + this.off - f.lat, m = this.q || this.off || this.lo > -9 || this.hi < 9 ? 1 : 1.6; if (Math.abs(e) > m) { const at = f.lat + Math.sign(e) * m, r = L.get(L.o, s), w = Math.max(3, Math.abs(L.get(at > r ? L.left : L.right, s) - r)); this.q = clamp((at - r) / w, -1, 1); this.qv = 0; this.off = at - L.lane(this.q, s); } }
     // where the lane is, a little ahead
     const plain = !this.q && !this.off && !this.dodge, lane = p => { const r = L.lane(this.q, p); if (plain) return r; const w = L.get(L.hw, p) - S.width / 2 - .1, x = Math.abs(this.off) < 1.5 ? 0 : 99, i = L.get(L.o, p); return clamp(r + this.off + this.dodge, Math.min(-w, i) - .3 - x, Math.max(w, i) + .3 + x); };
-    const look = clamp(v * .32, 3.5, 17), a = L.lap.point(s + look, lane(s + look) + this.wide + (plain ? 0 : this.qv * look / v * .6), T0), R = c.R, dx = a.x - c.p[0], dz = a.z - c.p[2], x = dx * R[0] + dz * R[6], z = dx * R[2] + dz * R[8], lat = lane(s) - f.lat; this.latErr = lat; const beta = Math.atan2(c.v[0] * R[0] + c.v[2] * R[6], Math.max(2, c.forward));
+    const look = clamp(v * .32, L.lap.R.look, 17), a = L.lap.point(s + look, lane(s + look) + this.wide + (plain ? 0 : this.qv * look / v * .6), T0), R = c.R, dx = a.x - c.p[0], dz = a.z - c.p[2], x = dx * R[0] + dz * R[6], z = dx * R[2] + dz * R[8], lat = lane(s) - f.lat; this.latErr = lat; const beta = Math.atan2(c.v[0] * R[0] + c.v[2] * R[6], Math.max(2, c.forward));
     let kLine = L.get(L.k, s + v * .13); if (!plain) { // the bend of the lane it really drives
       const q = s + v * .13, h = 5 + v * .12, A = L.lap.point(q - h, lane(q - h), P0), B = L.lap.point(q, lane(q), P1), C = L.lap.point(q + h, lane(q + h), P2), ux = B.x - A.x, uz = B.z - A.z, wx = C.x - B.x, wz = C.z - B.z; kLine = 2 * (uz * wx - ux * wz) / (Math.hypot(ux, uz) * Math.hypot(wx, wz) * Math.hypot(ux + wx, uz + wz) || 1); this.kNow = kLine; } else this.kNow = 0;
     const kGo = 2 * x / Math.max(9, x * x + z * z), k = .62 * kGo + .38 * kLine, us = .00125 * v * v, st = k * (S.wheelbase + us) + lat * .012 / (1 + v * .02) + (k * v - c.w[1]) * .055 + beta * .25;
@@ -76,18 +77,16 @@ export class Driver {
     // speed: what the bend allows, a touch ahead for the feet's delay
     const p = this.pace, ahead = s + v * .06; let t0 = this.speed(this.q, ahead) * p; const t1 = this.speed(this.q, s + v * .06 + 4) * p; if (this.late) { t0 = Math.max(t0, this.speed(this.q, ahead - this.late) * p) + this.over; this.left -= v * dt; if (this.left < 0 || Math.abs(this.off) > .8) this.late = 0; } let push = false; if (this.attack) { const u = this.latest(this.q, ahead, this.attack) * p; if (u > t0) { t0 = u; push = true; } } let target = Math.min(t0, this.cap); const acc = push && t0 <= this.cap ? c.forward > t0 - 1.5 ? -this.attack * S.mu * G * .85 : 0 : this.cap < t0 && this.capA !== null ? this.capA : (t1 * t1 - t0 * t0) / 8, err = target - c.forward; const offLine = clamp(Math.abs(lat) - 1.2, 0, 3) + clamp(Math.abs(this.off) - .5, 0, 3); target -= offLine * 1.5;
     let u = acc / G + err * (err > 0 ? .55 : .42) + .02; const room = Math.sqrt(Math.max(.06, 1 - (Math.abs(c.gLat) / S.mu / 1.0) ** 2)); 
-    if (u >= 0) { o.throttle = clamp(u * 1.4, 0, 1); if (Math.abs(c.gLat) > .55) o.throttle = Math.min(o.throttle, clamp(room * 1.25, .12, 1)); o.brake = 0; if (err > 1.2 && Math.abs(c.gLat) < .5) o.throttle = 1; } else { o.throttle = 0; const b = -u - .05; o.brake = clamp(b / 1.25, 0, room); if (b < .03) o.brake = 0; }
+    if (u >= 0) { o.throttle = clamp(u * 1.4, 0, 1); if (Math.abs(c.gLat) > .55) o.throttle = Math.min(o.throttle, clamp(room * 1.25, .12, 1)); o.brake = 0; if (err > 1.2 && Math.abs(c.gLat) < .5) o.throttle = 1; } else { o.throttle = 0; const b = -u - .05; o.brake = clamp(b / (S.brake.g || 1.25), 0, room); if (b < .03) o.brake = 0; }
     // on the grass: little brake, or it only slides
     if (this.off && c.wheels[0].kind > 2 && c.wheels[1].kind > 2) o.brake = Math.min(o.brake, Math.abs(beta) < .1 ? .6 : .3);
     if (Math.abs(beta) > .22 && v > 8) o.throttle *= .3;
     o.handbrake = this.yank > 0 ? 1 : 0; if (this.yank > 0) this.yank -= dt;
     // nose against a wall: back out, then try again
     o.reverse = false; this.stuck = c.speed < 1 && this.cap > 4 && this.off ? this.stuck + dt : 0; if (this.stuck > 1.2) this.back = 1.8; if (this.back > 0) { this.back -= dt; this.stuck = 0; o.reverse = true; o.steer = -Math.sign(o.steer || 1); o.throttle = .5; o.brake = 0; }
-    o.boost = 0; if (S.drive.boost && this.boost && c.cool <= 0 && !c.boost && o.throttle > .95 && Math.abs(c.gLat) < .55 && ((s > 1690 && s < 2030) || (s > 790 && s < 900) || this.hunt && s > 1150 && s < 1400)) o.boost = 1; o.boostOff = c.boost && o.brake > .3; return o;
+    o.boost = 0; if (S.drive.boost && this.boost && c.cool <= 0 && !c.boost && o.throttle > .95 && Math.abs(c.gLat) < .55 && L.lap.R.boost(s, this.hunt)) o.boost = 1; o.boostOff = c.boost && o.brake > .3; return o;
   }
 }
 const T0 = {}, P0 = {}, P1 = {}, P2 = {};
-// The owner's lap (75 mph at the first kerb, a high 58) asks for more grip in turn 1 and on the main straight than in the infield; the same split as in web/src/knockhill/raceline.py
-export const trackGrip = s => s < 330 || s > 1800 ? 1.05 : s < 365 ? 1.05 - (s - 330) / 35 * .08 : s > 1770 ? .97 + (s - 1770) / 30 * .08 : .97;
 // how the owner drives: bold at turn 1, some in hand elsewhere (a high 58)
 export const OWNER = {side: .765, bold: .97, brake: .67, drive: .72};

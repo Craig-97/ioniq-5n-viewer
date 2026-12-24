@@ -47,6 +47,17 @@ def region():
     global _r
     if _r is None: _r=unary_union([r.poly for r in ALL])
     return _r
+def kp(u,off,sd):
+    """point off metres outside the kart track's edge; sd 1: outer edge of the big loop"""
+    K=KARTR; u=np.atleast_1d(np.asarray(u,float))%K.len; i=np.arange(len(K.C)+1); q=u/K.len*len(K.C); f=lambda a:np.stack([np.interp(q,i,np.r_[a[:,j],a[0,j]]) for j in(0,1)],1); C_=f(K.C); N_=f(K.N); w=np.interp(q,i,np.r_[K.hw,K.hw[0]]); return C_+N_*((w+off)*sd)[:,None]
+# kart track, read off the aerial photograph: where the tyre walls outside the two eastern hairpins stand (place along the lap, metres from the edge), and the red and white kerbs inside the corners (from, to, side)
+T1=[(121,1.),(135,1.1),(140,2.2),(144,3.6),(149,3.8),(157,2.4),(167,2.3),(171,1.6)]; T3=[(280,1.),(286,1.7),(296,2.7),(303,2.),(318,1.7),(330,1.1),(418,1.1),(425,3.6)]
+KERBS=[(140,151,-1),(285,298,-1),(-4,4,-1),(219,232,1)]
+def kwid(a,b): return lambda u:1.25*np.sin(np.pi*np.clip((u-a)/(b-a),.04,.96))**.6
+def band(us,lo,hi,sd): return Polygon(np.r_[np.array([kp([u],lo,sd)[0] for u in us]),np.array([kp([u],hi(u),sd)[0] for u in us])[::-1]]).buffer(0)
+def runoff(more=0.): return [band(np.arange(T[0][0],T[-1][0]+.1,1.),-more,lambda u,T=T:np.interp(u,*np.array(T,float).T)-.36+more,1) for T in(T1[2:],T3[:6])]
+def kerbs(more=0.): return [band(np.arange(a,b+.1,.5),-more,lambda u,f=kwid(a,b):float(f(u))+more,sd) for a,b,sd in KERBS]
 # hard standing seen in the survey: paddock 5, the skid pan, the mouths of the junctions, the loop of the kart pits
 HARD=[Polygon([(-171,-171),(24.5,-158),(24.5,-131),(-171,-140)]),Polygon([(75.5,-123.5),(168,-134.5),(170.5,-107),(76,-107.5)]),Point(47,-327).buffer(8),Point(226,-174).buffer(6),
-      Polygon([(47.5,-65.),(50.,-86.),(63,-88.),(76,-86.),(76,-74.),(60.,-74.),(55.,-66.)]),Polygon([(74,-92),(98,-90),(97,-79),(74,-78)])]
+      Polygon([(80.4,-76.9),(80.5,-79),(76.5,-86.7),(74,-90),(62,-92),(50,-88),(49.5,-74),(50.5,-68),(52.5,-65),(56.5,-61.4),(62,-66),(66,-74),(74,-74)],[[(73.4,-79.4),(70,-81.),(66.6,-81.6),(62.8,-80.6),(59.3,-76.6),(57,-71),(56,-69),(54.3,-70.6),(53.6,-74.5),(54.2,-76.6),(56.8,-79.6),(61,-82.7),(64.7,-83.2),(69,-82.2)]]),
+      Polygon([(74,-92),(98,-90),(97,-79),(74,-78)])]+runoff(.75)+kerbs(.45)

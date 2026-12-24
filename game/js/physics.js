@@ -34,6 +34,15 @@ export function carFrom(c) {
     drive: {kind: 'ice', layout: c.drive, eff: .87, power: c.powerKW * 1e3, torque: c.torqueNm, gears: c.gears, final: c.finalDrive, redline: c.redline, idle: c.idle || 800, split: c.drive === 'awd' ? .4 : c.drive === 'fwd' ? 1 : 0, lsd: 1300 * (c.lock ?? .8), inertia: c.sound === 'flat6' ? .11 : .15, shift: c.shift || .09, curve: c.curve || null, lag: c.lag || 0, launch: c.launch || 3000},
     brake: {torque: 13800 * k * r / .3615, bias: engineRear ? .57 : .65, regen: 0}, cdA: c.cdA || .68, clA: c.clA || [.02, .06], top: (c.topSpeedMph || 155) / 2.237};
 }
+// a rental kart with its driver, after the Sodi GT5 with the Honda GX270 engine: no springs, one solid rear axle that alone is driven and braked, a clutch that takes hold at about 2,000/min.
+// Published: engine 6.3 kW at 3600/min and 19 Nm (a little more here, as karts kept for racing have), wheelbase 1.07 m, tyre sizes. Weight, grip and tyre curves are estimated so that a good driver laps in about the 32 s of the track record.
+export const KART = {
+  id: 'kart', name: 'Sodi SR5', kart: true, sound: 'kart', mass: 238, h: .27, wheelbase: 1.07, front: .42, trackF: 1.13, trackR: 1.14, radius: .1335, length: 1.93, width: 1.34, height: 1.05, inertia: [34, 44, 20], light: .10, tough: true, clear: .045,
+  unsprung: 9, spring: [52e3, 60e3], bump: [900, 950], rebound: [1000, 1050], bar: [9e3, 26e3], travel: [.016, .016], tyreRate: 95e3, tyreDamp: 260, antiRoll: [.2, .2], antiPitch: .2,
+  mu: 1.42, muX: 1.36, load: 584, sens: .06, peakA: .125, peakK: .10, relaxY: .22, relaxX: .14, wheelInertia: .035, trail: .02, steerMax: .46, steerRatio: 1.9, steerRate: 2.6, ackermann: .5, toe: [0, 0], camberGain: 0,
+  drive: {kind: 'ice', layout: 'rwd', eff: .94, power: 6.7e3, torque: 20.5, gears: [1], final: 3.05, redline: 4500, idle: 1500, split: 0, lsd: 60, lockK: 3, inertia: .012, shift: .1, curve: [[1500, 17], [2500, 20.5], [3000, 20], [3600, 17.8], [4100, 14.6], [4500, 10]], lag: 0, launch: 2300},
+  brake: {torque: 235, bias: 0, regen: 0, g: .75}, use: {brake: .34, side: .87, bold: .87, drive: .5}, cdA: .62, clA: [0, 0], roll: .015, top: 21,
+};
 export const ASSISTS = {
   easy: {abs: 1, tc: 2, esc: 2, steer: 1, brake: 1, line: 1}, normal: {abs: 1, tc: 1, esc: 1, steer: 1, brake: 0, line: 1}, real: {abs: 1, tc: 1, esc: 1, steer: 0, brake: 0, line: 0}, off: {abs: 1, tc: 0, esc: 0, steer: 0, brake: 0, line: 0},
 };
@@ -97,7 +106,7 @@ export class Car {
   }
   // one step; input: {steer -1..1 (left is +) or angle at the wheels in radians as steerAngle, throttle, brake, handbrake, boost}
   step(dt, inp) {
-    const S = this.spec, A = this.assists, W = this.wheels, R = this.R, p = this.p, v = this.v, w = this.w, gr = this.ground; this.time += dt;
+    const S = this.spec, lt = S.light || 1, A = this.assists, W = this.wheels, R = this.R, p = this.p, v = this.v, w = this.w, gr = this.ground; this.time += dt;
     const vf = v[0] * R[2] + v[1] * R[5] + v[2] * R[8], vl = v[0] * R[0] + v[1] * R[3] + v[2] * R[6], sp = Math.abs(vf);
     // pedals and steering move no faster than feet and hands
     const thr0 = clamp(inp.throttle || 0, 0, 1), brk0 = clamp(inp.brake || 0, 0, 1); this.throttle += clamp(thr0 - this.throttle, -14 * dt, 9 * dt); this.brakePedal += clamp(brk0 - this.brakePedal, -14 * dt, 11 * dt); this.handbrake = inp.handbrake || 0;
@@ -105,14 +114,14 @@ export class Car {
     let want = clamp(inp.steer || 0, -1, 1) * S.steerMax;
     // steering help: never turn the front tyres far past the angle where they grip best, and steer into a slide
     if (A.steer && sp > 6) { const beta = Math.atan2(vl, sp), free = beta + Math.atan2(w[1] * this.a, sp), room = S.peakA * 1.12 / (1 + .0 * sp); const lo = free - room, hi = free + room; want = clamp(want + clamp(beta, -.5, .5) * .55 * clamp((Math.abs(beta) - .035) / .06, 0, 1), Math.min(lo, 0), Math.max(hi, 0)); want = clamp(want, -S.steerMax, S.steerMax); }
-    this.steer += clamp(want - this.steer, -1.5 * dt, 1.5 * dt); const st = this.steer;
+    { const r_ = (S.steerRate || 1.5) * dt; this.steer += clamp(want - this.steer, -r_, r_); }; const st = this.steer;
     // stability control: compares the turning of the car with what the steering asks for
     let yawT = 0, escCut = 1; this.escOn = Math.max(0, this.escOn - dt * 5);
     if (A.esc && sp > 7 && !this.reverse) { const lim = 1.0 * S.mu * G * this.track / sp, ref = clamp(sp * st / (S.wheelbase + .0022 * sp * sp), -lim, lim), e = w[1] - ref, dead = A.esc === 2 ? .045 : .13, beta = Math.atan2(vl, sp), over = Math.abs(e) > dead && e * w[1] > 0, slip = Math.abs(beta) - (A.esc === 2 ? .06 : .115); if (over) { yawT = -sign(e) * (Math.abs(e) - dead) * (A.esc === 2 ? 34e3 : 22e3); } if (slip > 0) { yawT += sign(beta) * slip * (A.esc === 2 ? 8e4 : 5e4); escCut = clamp(1 - slip * 9, 0, 1); } if (Math.abs(yawT) > 600) this.escOn = 1; }
     let [Tf, Tr] = this.engine(dt, this.throttle * escCut); 
     // traction control: takes away power where an axle spins
     this.tcOn = Math.max(0, this.tcOn - dt * 5); for (let ax = 0; ax < 2; ax++) { let c = 1; if (A.tc && (ax ? Tr : Tf) !== 0) { const s = Math.max(Math.abs(W[ax * 2].slipK), Math.abs(W[ax * 2 + 1].slipK) * 1), lat = Math.min(1, Math.max(Math.abs(W[ax * 2].slipA), Math.abs(W[ax * 2 + 1].slipA)) / S.peakA), t = S.peakK * (A.tc === 2 ? .85 : 1.15) * (1 - .45 * lat * lat) + (S.drive.kind === 'ice' ? .5 * clamp(1 - sp / 6, 0, 1) : 0); c = clamp(1 - (s - t) * 9, .05, 1); if (s > t) this.tcOn = 1; } const cut = this.tcCut[ax] += clamp(c - this.tcCut[ax], -40 * dt, 5 * dt); if (ax) Tr *= cut; else Tf *= cut; }
-    const d = S.drive, split = (T, a, b, lock) => { const L = lock ? clamp((a.om - b.om) * 260, -lock, lock) : 0; a.drive = T / 2 - L; b.drive = T / 2 + L; }; split(Tf, W[0], W[1], d.kind === 'ice' && d.layout === 'fwd' ? 650 : 0); split(Tr, W[2], W[3], d.lsd);
+    const d = S.drive, split = (T, a, b, lock) => { const L = lock ? clamp((a.om - b.om) * (d.lockK || 260), -lock, lock) : 0; a.drive = T / 2 - L; b.drive = T / 2 + L; }; split(Tf, W[0], W[1], d.kind === 'ice' && d.layout === 'fwd' ? 650 : 0); split(Tr, W[2], W[3], d.lsd);
     let bt = this.brakePedal * S.brake.torque; const rg = d.kind === 'ev' && this.throttle < .02 && sp > 1 && !this.reverse ? (this.eshift ? .035 + .15 * clamp(this.rpmIn(this.gear) / 8000, 0, 1) * (1.12 - .06 * this.gear) : COAST[this.coast]) * S.mass * G * S.radius * clamp(sp / 6, 0, 1) : 0; this.regen = Math.min(1, rg / 1500 + this.brakePedal);
     // what flows back into the battery: the motors do up to about .6 g of the braking, less than 210 kW
     { const want = d.kind === 'ev' ? Math.min(210, (rg / S.radius + Math.min(this.brakePedal * S.brake.torque / S.radius, .6 * S.mass * G)) * Math.max(0, this.forward) * .90 / 1000) : 0; this.regenKW = (this.regenKW || 0) + (want - (this.regenKW || 0)) * Math.min(1, dt * 14); }
@@ -123,7 +132,7 @@ export class Car {
       const rx = R[0] * o.x + R[1] * (o.y0 + o.travel) + R[2] * o.z, ry = R[3] * o.x + R[4] * (o.y0 + o.travel) + R[5] * o.z, rz = R[6] * o.x + R[7] * (o.y0 + o.travel) + R[8] * o.z, X = p[0] + rx, Y = p[1] + ry, Z = p[2] + rz;
       // the tread rests on the highest place under it
       const gx = R[0] * .085, gz = R[6] * .085, a = gr.at(X + gx, Z + gz, T1, Y + .25), b = gr.at(X - gx, Z - gz, T2, Y + .25); let q = a; if (b.y - (b.nx * 0) > a.y) q = b; let gy = Math.max(a.y, b.y); const kind = q.kind, sf = SURFACE[kind]; o.kind = kind; const nx = (a.nx + b.nx) / 2, ny = (a.ny + b.ny) / 2, nz = (a.nz + b.nz) / 2; o.nx = nx; o.ny = ny; o.nz = nz;
-      if (sf.rough > .001) { gy += sf.rough * (kind === KIND.kerb ? Math.max(0, Math.sin(q.k * 12.566)) * 1.2 : Math.sin(X * 2.9 + Z * 1.7) * Math.sin(Z * 2.3 - X * 1.1) + .5 * Math.sin(X * 7.1) * Math.sin(Z * 6.3)); }
+      if (sf.rough > .001) { gy += sf.rough * (kind === KIND.kerb ? Math.max(0, Math.sin((q.k < 0 ? (X + Z * .7) * .8 : q.k) * 12.566)) * 1.2 : Math.sin(X * 2.9 + Z * 1.7) * Math.sin(Z * 2.3 - X * 1.1) + .5 * Math.sin(X * 7.1) * Math.sin(Z * 6.3)); }
       // speed of the ground point of the wheel
       const wx = R[0] * w[0] + R[1] * w[1] + R[2] * w[2], wy = R[3] * w[0] + R[4] * w[1] + R[5] * w[2], wz = R[6] * w[0] + R[7] * w[1] + R[8] * w[2], cy = ry - S.radius, vx = v[0] + wy * rz - wz * cy, vy = v[1] + wz * rx - wx * rz + o.tv * uy, vz = v[2] + wx * cy - wy * rx;
       const def = S.radius - (Y - gy) * ny, vn = vx * nx + vy * ny + vz * nz; let N = def > 0 ? Math.max(0, S.tyreRate * def - S.tyreDamp * vn) : 0; if (N > 42e3) N = 42e3; o.Fz = N; o.gy = gy; o.cx = X; o.cz = Z;
@@ -133,19 +142,19 @@ export class Car {
       // slip builds up over a short stretch of road, not at once
       const den = Math.max(aVx, .5); { const e = dt * den / S.relaxY; o.sy += (Vy / den - o.sy) * (e / (1 + e)); const f = dt * den / S.relaxX; o.sx += ((roll - Vx) / den - o.sx) * (f / (1 + f)); } o.sy = clamp(o.sy, -3, 3); o.sx = clamp(o.sx, -3, 3);
       const n = N / S.load, wide = 1 + .12 * (n - 1), pa = S.peakA * wide, pk = S.peakK * wide * (kind > 2 ? 2.4 : 1), X_ = o.sx / pk, Y_ = o.sy / (pa * (kind > 2 ? 2 : 1)), rho = Math.hypot(X_, Y_), T = o.temp, heat = 1 - clamp(Math.abs(T - 88) - 14, 0, 90) * .0016, mu = sf.grip * this.track * heat * Math.max(.6, 1 - S.sens * (n - 1)), g = grip(rho) / Math.max(rho, 1e-4), hold = clamp((den - .5) / 2.5, 0, 1);
-      let Fl = X_ * g * N * mu * S.muX, Fs = -Y_ * g * N * mu * S.mu; if (hold < 1) { const c = (1 - hold) * N * .9; Fs -= clamp(Vy * 4000 / N * 2, -1, 1) * c * .5; if (o.brake > 200 || Math.abs(o.drive) < 1) Fl -= clamp(Vx * 4000 / N * 2, -1, 1) * c * .35 * (o.brake > 200 ? 1 : .06); const m = N * mu * S.mu; const l = Math.hypot(Fl, Fs); if (l > m) { Fl *= m / l; Fs *= m / l; } }
+      let Fl = X_ * g * N * mu * S.muX, Fs = -Y_ * g * N * mu * S.mu; if (hold < 1) { const c = (1 - hold) * N * .9; Fs -= clamp(Vy * 4000 * lt / N * 2, -1, 1) * c * .5; if (o.brake > 200 * lt || Math.abs(o.drive) < lt) Fl -= clamp(Vx * 4000 * lt / N * 2, -1, 1) * c * .35 * (o.brake > 200 * lt ? 1 : .06); const m = N * mu * S.mu; const l = Math.hypot(Fl, Fs); if (l > m) { Fl *= m / l; Fs *= m / l; } }
       // soft ground: the tyre sinks in and pushes stones and earth ahead of it. That holds the car itself, whatever the motors do, and more so when the tyre goes sideways
       let Dl = 0, Ds = 0; if (sf.dig) { const V_ = Math.hypot(Vx, Vy) + 1e-6, k_ = N * sf.dig * clamp(V_ / .6, 0, 1) * (.45 + .55 * Math.min(1, V_ / 11)) / V_; Dl = -Vx * k_; Ds = -Vy * k_ * 1.8; }
       o.Fx = Fl; o.Fy = Fs; o.slipA = o.sy; o.slipK = o.sx; o.slip = rho; o.grip = N > 50 ? Math.hypot(Fl / S.muX, Fs / S.mu) / (N * mu) : 0; const slideV = Math.hypot(roll - Vx, Vy); o.slide = N > 200 ? slideV : 0; if (o.slide * (rho > 1 ? 1 : 0) > this.sliding) this.sliding = o.slide; used = Math.max(used, rho);
       // heat: from sliding, lost to air and road, passed on to the core
       const heatIn = (Math.abs(Fl * (roll - Vx)) + Math.abs(Fs * Vy)) * .55 + N * .012 * aVx * .5; o.temp += dt * (heatIn / 1750 - (o.temp - 22) * (.010 + .0011 * aVx) * 1.15 - (o.temp - o.core) * .18); o.core += dt * (o.temp - o.core) * .035;
       // brakes: disc brakes and motors together; each wheel is eased when it is about to lock
-      let B = bt * (o.front ? S.brake.bias : 1 - S.brake.bias) / 2 + rg / 4; if (!o.front && this.handbrake) B += this.handbrake * 3400;
+      let B = bt * (o.front ? S.brake.bias : 1 - S.brake.bias) / 2 + rg / 4; if (!o.front && this.handbrake) B += this.handbrake * 3400 * lt;
       if (yawT && N > 0) { const need = yawT > 0 ? (o.side > 0 ? yawT : 0) : (o.side < 0 ? -yawT : 0); const outerFront = o.front && ((yawT > 0) === (o.side > 0)); if (outerFront) B += Math.min(4200, need / (S.trackF / 2) * S.radius * .8); }
-      if (A.abs && sp > 1.6 && !(this.handbrake && !o.front)) { const lat = Math.min(1, Math.abs(o.sy) / pa), t = -pk * (1.02 - .34 * lat * lat), e = (o.sx - t) / pk; o.abs = clamp(o.abs + clamp(e * 26, -34, 9) * dt, .12, 1); if (e < 0 && B > 500) this.absOn = 1; if (o.abs < 1) B *= o.abs; } else o.abs = 1;
+      if (A.abs && sp > 1.6 && !(this.handbrake && !o.front)) { const lat = Math.min(1, Math.abs(o.sy) / pa), t = -pk * (1.02 - .34 * lat * lat), e = (o.sx - t) / pk; o.abs = clamp(o.abs + clamp(e * 26, -34, 9) * dt, .12, 1); if (e < 0 && B > 500 * lt) this.absOn = 1; if (o.abs < 1) B *= o.abs; } else o.abs = 1;
       o.brake = B; const RR = (S.roll + sf.roll * clamp(aVx / 4, 0, 1)) * N * S.radius, I = S.wheelInertia + (d.kind === 'ev' ? (o.front ? d.front.inertia : d.rear.inertia) * d.ratio * d.ratio / 2 : d.inertia * (d.gears[this.gear - 1] * d.final) ** 2 * (o.front ? d.split : 1 - d.split) / 2 * (this.shiftT > 0 ? 0 : .5));
       // the tyre's hold on the wheel is stiff: solved for the end of the step, so it cannot swing up
-      const Cx = N * mu * S.muX * Math.max(.05, g) / pk, gain = Cx * S.radius * S.radius * dt * dt / (S.relaxX + dt * den); let om = o.om + (o.drive - Fl * S.radius) * dt / (I + gain * 1); const stop = (B + RR) * dt / (I + gain); om = Math.abs(om) <= stop ? 0 : om - sign(om) * stop; o.om = om; o.lock = B > 300 && Math.abs(om) * S.radius < .35 * aVx && aVx > 2; o.turn = (o.turn + om * dt) % (Math.PI * 2);
+      const Cx = N * mu * S.muX * Math.max(.05, g) / pk, gain = Cx * S.radius * S.radius * dt * dt / (S.relaxX + dt * den); let om = o.om + (o.drive - Fl * S.radius) * dt / (I + gain * 1); const stop = (B + RR) * dt / (I + gain); om = Math.abs(om) <= stop ? 0 : om - sign(om) * stop; o.om = om; o.lock = B > 300 * lt && Math.abs(om) * S.radius < .35 * aVx && aVx > 2; o.turn = (o.turn + om * dt) % (Math.PI * 2);
       // spring, damper, anti-roll bar, bump stops
       const lim = S.travel[o.front ? 0 : 1], comp = o.travel; let Fsp = o.k * (comp + o.rest) + (o.tv > 0 ? o.c : o.r) * clamp(o.tv, -1.2, 1.2) + (o.side > 0 ? 1 : -1) * cs[o.front ? 0 : 1]; if (comp > lim * .62) Fsp += (comp - lim * .62) ** 2 * 6.5e7 * .5; if (comp < -lim) Fsp += (comp + lim) * 1.5e5; Fsp = Math.max(Fsp, -2000);
       // part of the sideways and lengthways force goes straight through the links instead of the springs
@@ -162,7 +171,7 @@ export class Car {
     const m = S.mass, ms = this.sprung + 0, ax = Fx / m, ay = Fy / ms, az = Fz / m; v[0] += ax * dt; v[1] += ay * dt; v[2] += az * dt; const k1 = 1 - Math.exp(-dt * 14); this.gLat += ((ax * R[0] + ay * 0 + az * R[6]) / G - this.gLat) * k1; this.gLong += ((ax * R[2] + az * R[8]) / G - this.gLong) * k1;
     const I = S.inertia, tx = R[0] * Mx + R[3] * My + R[6] * Mz, ty = R[1] * Mx + R[4] * My + R[7] * Mz, tz = R[2] * Mx + R[5] * My + R[8] * Mz; w[0] += (tx - (I[2] - I[1]) * w[1] * w[2]) / I[0] * dt; w[1] += (ty - (I[0] - I[2]) * w[2] * w[0]) / I[1] * dt; w[2] += (tz - (I[1] - I[0]) * w[0] * w[1]) / I[2] * dt;
     // underside on the ground (over a crest, on the raised kerb, on its roof)
-    this.scrape = 0; for (let i = 0; i < 6; i++) { const lx = (i % 2 ? -1 : 1) * S.width * .42, lz = (i < 2 ? .44 : i < 4 ? -.44 : 0) * S.length, ly = i < 4 ? -S.h + .16 : S.height - S.h - .03, rx = R[0] * lx + R[1] * ly + R[2] * lz, ry = R[3] * lx + R[4] * ly + R[5] * lz, rz = R[6] * lx + R[7] * ly + R[8] * lz; if (i > 3 && uy > .5) continue; const g = gr.at(p[0] + rx, p[2] + rz, T1, p[1] + ry + .6), dep = g.y - p[1] - ry; if (dep > 0 && dep < .8) this.push(rx, ry, rz, g.nx, g.ny, g.nz, Math.min(dep, .1) * 9e5 * dt / 1, .35, true); }
+    this.scrape = 0; for (let i = 0; i < 6; i++) { const lx = (i % 2 ? -1 : 1) * S.width * .42, lz = (i < 2 ? .44 : i < 4 ? -.44 : 0) * S.length, ly = i < 4 ? -S.h + (S.clear || .16) : S.height - S.h - .03, rx = R[0] * lx + R[1] * ly + R[2] * lz, ry = R[3] * lx + R[4] * ly + R[5] * lz, rz = R[6] * lx + R[7] * ly + R[8] * lz; if (i > 3 && uy > .5) continue; const g = gr.at(p[0] + rx, p[2] + rz, T1, p[1] + ry + .6), dep = g.y - p[1] - ry; if (dep > 0 && dep < .8) this.push(rx, ry, rz, g.nx, g.ny, g.nz, Math.min(dep, .1) * 9e5 * lt * dt, .35, true); }
     p[0] += v[0] * dt; p[1] += v[1] * dt; p[2] += v[2] * dt;
     const q = this.q, hx = (R[0] * w[0] + R[1] * w[1] + R[2] * w[2]) * dt / 2, hy = (R[3] * w[0] + R[4] * w[1] + R[5] * w[2]) * dt / 2, hz = (R[6] * w[0] + R[7] * w[1] + R[8] * w[2]) * dt / 2, [a, b, c, e] = q; q[0] = a + hx * e + hy * c - hz * b; q[1] = b + hy * e + hz * a - hx * c; q[2] = c + hz * e + hx * b - hy * a; q[3] = e - hx * a - hy * b - hz * c; const l = 1 / Math.hypot(q[0], q[1], q[2], q[3]); q[0] *= l; q[1] *= l; q[2] *= l; q[3] *= l; this.matrix();
   }
@@ -173,7 +182,7 @@ export class Car {
   }
   // a knock at r (from the centre of gravity, in the world), pushed along n with v m/s: kept in the car's own frame for the bodywork. Below 1.5 m/s only the paint suffers. The depths are estimates: about 20 cm at 10 m/s
   dent(rx, rz, nx, nz, v, give = 1) {
-    if (v < .6) return; const R = this.R, S = this.spec, L = this.dents ||= []; let x = rx * R[0] + rz * R[6], z = rx * R[2] + rz * R[8], a = -(nx * R[0] + nz * R[6]), b = -(nx * R[2] + nz * R[8]); const l = Math.hypot(a, b) || 1; a /= l; b /= l; x = clamp(x, -S.width / 2, S.width / 2); z = clamp(z, -S.length / 2, S.length / 2);
+    if (v < .6 || this.spec.tough) return; const R = this.R, S = this.spec, L = this.dents ||= []; let x = rx * R[0] + rz * R[6], z = rx * R[2] + rz * R[8], a = -(nx * R[0] + nz * R[6]), b = -(nx * R[2] + nz * R[8]); const l = Math.hypot(a, b) || 1; a /= l; b /= l; x = clamp(x, -S.width / 2, S.width / 2); z = clamp(z, -S.length / 2, S.length / 2);
     const d = Math.min(.30, Math.max(0, v - 1.5) * .024 * give), k = Math.min(1, .22 + v * .075), r = Math.min(.85, .34 + v * .035), o = L.find(q => q.nx * a + q.nz * b > .85 && Math.hypot(q.x - x, q.z - z) < .75); this.dentN = (this.dentN || 0) + 1;
     if (o) { o.d = Math.min(.34, Math.max(o.d, d) + Math.min(o.d, d) * .35); o.k = Math.min(1, Math.max(o.k, k) + .03); o.r = Math.max(o.r, r); return; } const q = {x, z, y: .52, nx: a, nz: b, d, k, r}; if (L.length < 8) L.push(q); else { let w = 0; L.forEach((p, i) => { if (p.d < L[w].d) w = i; }); if (L[w].d <= d) L[w] = q; }
   }

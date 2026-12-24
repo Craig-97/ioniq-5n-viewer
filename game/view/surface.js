@@ -60,7 +60,7 @@ export const TURF = `vec3 turf(vec2 p,vec3 a,float mow){float d2=texture2D(tDeta
 export const turfAt = TURF.replace('*p*.113,.7)', '*p*.113,2.)').replace('*p*.0181,3.2)', '*p*.0181,4.)').replace(/texture2D/g, 'textureLod'), lightGLSL = G => LIGHT(G).replace(/texture2D\((\w+),u\)/g, 'textureLod($1,u,0.)');
 export const shaders = G => { const L = LIGHT(G); return {
 road: [`attribute vec4 track;attribute vec2 map;varying vec4 vT;varying vec2 vM;void main(){vT=track;vM=map;put(qlo+position*qext);}`,
-L + CARS + MATTER + `uniform sampler2D tRoad;uniform float lap;varying vec4 vT;varying vec2 vM;
+L + CARS + MATTER + `uniform sampler2D tRoad;uniform float lap,rev;varying vec4 vT;varying vec2 vM;
 float band(float x,float a,float b,float w){return clamp((min(x+w*.5,b)-max(x-w*.5,a))/w,0.,1.);}
 void main(){float spc=1.,lat=vT.x,s=vT.y,e=vT.z-abs(lat),k=vT.w,wl=fwidth(lat)+1e-4,ws=fwidth(s)+1e-4,dist=length(vD);vec2 p=vP.xz,dx=dFdx(p),dy=dFdy(p);vec3 V=-vD/dist,m=texture2D(tRoad,vM).rgb,Ng=normalize(cross(dFdy(vP),dFdx(vP)));if(dot(Ng,V)<0.)Ng=-Ng;if(Ng.y<.5)Ng=vec3(0.,1.,0.);
 Lit L=lightAt(p,dx,dy);L.sun*=carSun(vP);dy+=go*(dot(dy,go)<0.?-1.:1.);vec3 c0=vec3(1.),n0=vec3(0.,0.,.5),c1,n1;float cl=1.-smoothstep(45.,80.,dist);if(cl>0.){scan(0.,p,1.45,.5,dx,dy,c0,n0);c0=mix(vec3(1.),c0,cl);n0=mix(vec3(0.,0.,.5),n0,cl);}scan(0.,p,5.3,2.1,dx,dy,c1,n1);
@@ -79,7 +79,7 @@ if(k<.5){
  float wear=clamp(1.10-.75*smoothstep(.62,.95,h+g2*.6+st*.3)-.45*m.g,.08,1.),pt=band(e,.11,.22,wl);
  float sl=s>lap*.5?s-lap:s;pt=max(pt,band(sl,-.15,.15,ws)*step(.1,e));
  // grid (numbers from GRID in js/world.js): two by two, a line across the front of each place with short arms back along its sides
- float gr=0.;if(sl>4.&&sl<71.){float f=69.4-(lat>.2?2.:0.)-sl,i=floor((f+1.)/8.),q=f-i*8.,m=abs(abs(lat-.2)-2.35),w=min(ws,6.);gr=max(band(q,-.06,.06,w)*band(m,-1.,1.3,wl),band(q,0.,1.1,w)*band(m,1.19,1.3,wl))*step(-.5,i)*step(i,7.5);}
+ if(rev>.5){sl=-sl;lat=-lat;}float gr=0.;if(sl>4.&&sl<71.){float f=69.4-(lat>.2?2.:0.)-sl,i=floor((f+1.)/8.),q=f-i*8.,m=abs(abs(lat-.2)-2.35),w=min(ws,6.);gr=max(band(q,-.06,.06,w)*band(m,-1.,1.3,wl),band(q,0.,1.1,w)*band(m,1.19,1.3,wl))*step(-.5,i)*step(i,7.5);}
  pt=max(pt*wear,gr*max(wear,.6));a=mix(a,vec3(.56,.555,.53)*(.62+.38*grit),pt);rough=mix(rough,.55,pt);b*=1.-.4*pt;c=a;
 }else{
  float dirt=clamp(.36+g2*1.7+g3*1.2+st*.9,0.,1.),chip=smoothstep(.70,.92,h+g2*.55+st*.25);

@@ -58,6 +58,10 @@ for name,k,gl in(('concrete',2.6,.18),('steel',1.2,.62)):
     r=cell(name); hh,ww=A[r].shape[:2]; f=cv2.GaussianBlur(q.standard_normal((hh,ww)).astype('f4'),(0,0),1.3)*2.2+cub(hh,ww,14,38)*.5; put(name,relief(f,.10*k),gl+.05*cub(hh,ww,6,10)); A[r]=np.clip(A[r]*(1+.05*f)[...,None],0,1)
 for name in UV:
     if name[:2]=='c_': r=cell(name); N[r[0],r[1],2]=.86 if 'glass' in name else .62 if name in('c_silver','c_white','c_black','c_red','c_blue','c_navy') else .3
+# worn kerb paint: tarmac shows through, black streaks of rubber, dust
+for name in('c_kred','c_kwhite'):
+    x0,y0,x1,y1=[v*2 for v in UV[name]]; r=(slice(y0-6,y1+6),slice(x0-6,x1+6)); hh,ww=A[r].shape[:2]; a=A[r]**2.2; g=cub(hh,ww,5,6)*.5+cub(hh,ww,14,16)*.35; fine=q.standard_normal((hh,ww)); wo=np.clip(g*.9+fine*.16-.42,0,1)*.95; ru=np.clip(cub(hh,ww,9,3)*.6-.35,0,1)*.6
+    a=a*(1+.10*g+.05*fine)[...,None]*(1-wo[...,None])+np.array([.075,.072,.068])*wo[...,None]; a=a*(1-ru[...,None])+np.array([.03,.03,.03])*ru[...,None]; A[r]=np.clip(a,0,1)**(1/2.2); N[r[0],r[1],:]=np.dstack([.5+.5*relief(cv2.GaussianBlur(fine.astype('f4'),(0,0),1.),.35)[...,:2],np.full((hh,ww),.10)])
 import pit_atlas
 _a,_n,_c=pit_atlas.page(); A=np.concatenate([A,_a]); N=np.concatenate([N,_n]); UV.update(_c); UV['_h']=[0,0,0,2048]; json.dump(UV,open(OUT+'/circuit_atlas.json','w'))          # second page: pit lane and garages
 jp=[1,88,cv2.IMWRITE_JPEG_SAMPLING_FACTOR,cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444,cv2.IMWRITE_JPEG_OPTIMIZE,1]

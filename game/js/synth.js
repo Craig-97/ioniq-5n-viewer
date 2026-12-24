@@ -2,12 +2,13 @@
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, TAU = Math.PI * 2;
 class Band { constructor() { this.a = this.b = 0; } run(x, f, q) { this.a += f * this.b; const h = x - this.a - q * this.b; this.b += f * h; return this.b; } }      // small state filter; f = 2 sin(pi F / rate)
 const N = 1 << 16, NOISE = new Float32Array(N); { let s = 12345; for (let i = 0; i < N; i++) { s = Math.imul(s, 1664525) + 1013904223 | 0; NOISE[i] = s / 2147483648; } }
-export const KINDS = {none: 0, ignition: 1, evolution: 2, supersonic: 3, four: 4, three: 5, six: 6, flat6: 7, v8: 8, electric: 9, triple: 10, four_turbo: 11, six_turbo: 12, four_na: 13, four_race: 14, four_small: 15, vtec: 16, six_na: 17};
+export const KINDS = {none: 0, ignition: 1, evolution: 2, supersonic: 3, four: 4, three: 5, six: 6, flat6: 7, v8: 8, electric: 9, triple: 10, four_turbo: 11, six_turbo: 12, four_na: 13, four_race: 14, four_small: 15, vtec: 16, six_na: 17, kart: 18};
 // firing per turn, main tones of the exhaust, roughness, brightness
 const ENGINE = {1: [2, [95, 210, 520, 1450], .5, .8, [1, .86, .97, .9]], 4: [2, [110, 250, 610, 1500], .32, .62, [1, .92, .97, .94]], 5: [1.5, [100, 230, 560, 1350], .4, .6, [1, .8, .92]], 6: [3, [140, 330, 800, 2100], .28, .72, [1, .95, .98, .93, .99, .96]], 7: [3, [150, 390, 960, 2700], .36, .95, [1, .82, .95, .84, .98, .8]], 8: [4, [80, 170, 430, 1200], .5, .75, [1, .7, .95, .9, .72, 1, .85, .78]],
   // cars of the track day. After the cylinders: how much turbo, how many crackles off the throttle, the rpm at which a second cam opens the lungs
   10: [1.5, [105, 215, 540, 1500], .48, .66, [1, .84, .94], {turbo: .8, pop: .8}], 11: [2, [92, 205, 520, 1350], .36, .52, [1, .9, .97, .93], {turbo: 1, pop: .9}], 12: [3, [120, 275, 700, 1750], .34, .62, [1, .93, .98, .92, .99, .95], {turbo: .7, pop: 1}], 13: [2, [115, 270, 680, 1750], .34, .72, [1, .9, .97, .93], {pop: .25}],
-  14: [2, [130, 330, 860, 2300], .55, .95, [1, .82, .95, .88], {pop: .7}], 15: [2, [125, 260, 640, 1500], .30, .48, [1, .93, .98, .95], {}], 16: [2, [135, 310, 850, 2500], .42, .74, [1, .9, .97, .92], {cam: 5900}], 17: [3, [125, 340, 900, 2500], .42, .92, [1, .88, .97, .9, .99, .93], {pop: .5}]};
+  14: [2, [130, 330, 860, 2300], .55, .95, [1, .82, .95, .88], {pop: .7}], 15: [2, [125, 260, 640, 1500], .30, .48, [1, .93, .98, .95], {}], 16: [2, [135, 310, 850, 2500], .42, .74, [1, .9, .97, .92], {cam: 5900}], 17: [3, [125, 340, 900, 2500], .42, .92, [1, .88, .97, .9, .99, .93], {pop: .5}],
+  18: [.5, [78, 165, 390, 1050], .34, .5, [1, .96], {pop: .12}]};
 ENGINE[1][5] = {turbo: 1, pop: 1}; ENGINE[4][5] = {turbo: .6}; ENGINE[7][5] = {pop: .5};
 class Motor {
   constructor(sr) { this.sr = sr; this.ph = 0; this.n = 0; this.amp = 1; this.t = 1; this.bands = [0, 0, 0, 0].map(() => new Band()); this.rpm = 900; this.load = 0; this.vol = 0; this.pan = 0; this.kind = 0; this.w = [0, 0, 0, 0, 0]; this.lp = 0; this.dc = 0; this.pop = 0; this.k = 0; this.dull = 1; this.to = {rpm: 900, load: 0, vol: 0, pan: 0, dull: 1}; this.jit = 0; this.brap = 0; this.gap = 0; this.other = false; this.over = 0; this.wasP = 0; this.chop = 0; this.blow = 0; this.wasL = 0; this.sh = 0; this.B = [0, 0, 0].map(() => new Band()); }
@@ -36,7 +37,7 @@ class Motor {
 }
 export class Synth {
   constructor(sr) {
-    this.sr = sr; this.i = 0; this.main = new Motor(sr); this.main.kind = 1; this.ev = new Motor(sr); this.ev.kind = 9; this.others = Array.from({length: 6}, () => Object.assign(new Motor(sr), {other: true})); this.p = {sqF: 0, sqR: 0, lock: 0, speed: 0, rough: 0, kerb: 0, soft: 0, scrape: 0, inside: 1, pan: 0, volume: 1, alarm: 0, kerbHz: 20}; this.s = {...this.p}; this.b = Array.from({length: 14}, () => new Band()); this.sq = [0, 0, 0, 0]; this.knock = []; this.lpW = 0; this.lpL = this.lpR = 0; this.kp = 0; this.wob = [0, 0]; this.beep = null; this.gain = 0; this.limit = 1;
+    this.sr = sr; this.i = 0; this.main = new Motor(sr); this.main.kind = 1; this.ev = new Motor(sr); this.ev.kind = 9; this.others = Array.from({length: 6}, () => Object.assign(new Motor(sr), {other: true})); this.p = {sqF: 0, sqR: 0, lock: 0, speed: 0, rough: 0, kerb: 0, soft: 0, scrape: 0, inside: 1, pan: 0, volume: 1, alarm: 0, kerbHz: 20}; this.s = {...this.p}; this.b = Array.from({length: 15}, () => new Band()); this.sq = [0, 0, 0, 0]; this.knock = []; this.lpW = 0; this.lpL = this.lpR = 0; this.kp = 0; this.wob = [0, 0]; this.beep = null; this.gain = 0; this.limit = 1;
   }
   hit(v) { this.knock.push({t: 0, a: clamp(v / 9, .04, 1.1)}); if (this.knock.length > 6) this.knock.shift(); }
   tone(f, t, a = .16) { this.beep = {f, t, a, x: 0}; }
@@ -53,7 +54,7 @@ export class Synth {
       for (let q = 0; q < 2; q++) { const a = q ? s.sqR : s.sqF; if (a < .004) continue; this.wob[q] += (NOISE[(i >> 7) + q * 911 & N - 1] - this.wob[q]) * 30 / sr; const f = sf[q] * (1 + this.wob[q] * .16); this.sq[q] += f / sr; if (this.sq[q] > 1) this.sq[q] -= 1; const x = (this.sq[q] < .22 + .1 * this.wob[q] ? .75 : -.21) + n1 * .55, y = b[4 + q * 3].run(x, fs[q][0], .16) * .34 + b[5 + q * 3].run(x, fs[q][1], .2) * .20 + b[6 + q * 3].run(x, fs[q][2], .3) * .09, e = y * a * (.75 + .25 * this.wob[q] * 2) * .36; l += e; r += e * .9; }
       if (s.lock > .004) { const x = b[10].run(n2, g5 * .55, .5) * .22 * s.lock; l += x; r += x; }
       if (s.soft > .004) { const x = (b[11].run(n1 * (n2 > .3 ? 1.6 : .4), g6, .7) * .6 + n2 * (n1 > .93 ? .3 : .02)) * s.soft * 1.25; l += x; r += x * .95; }
-      if (s.kerb > .004) { this.kp += s.kerbHz / sr; if (this.kp > 1) this.kp -= 1; const x = (Math.sin(TAU * this.kp) + .5 * Math.sin(TAU * 2 * this.kp + 1) + n1 * .3) * s.kerb * .24, y = b[12].run(x, g7 * 1.6, .5) + x * .35; l += y * (1 + s.pan * .5); r += y * (1 - s.pan * .5); }
+      if (s.kerb > .004) { this.kp += s.kerbHz / sr; if (this.kp > 1) this.kp -= 1; const e = Math.exp(-this.kp * 5.5) * (this.kp < .04 ? this.kp * 25 : 1), x = e * (n1 * 1.5 + Math.sin(TAU * this.kp * 2.5)), y = (b[12].run(x, g6 * .75, .45) * 1.1 + b[14].run(x, g6 * 2.6, .8) * .38 + e * Math.sin(TAU * this.kp) * .5) * s.kerb * 1.15; l += y * (1 + s.pan * .5); r += y * (1 - s.pan * .5); }
       if (s.scrape > .004) { const x = (b[13].run(n1, g5, .28) * .5 + n2 * .1) * s.scrape * .5; l += x; r += x; }
       for (const h of this.knock) { h.t += 1 / sr; const e = Math.exp(-h.t * 13), x = (Math.sin(TAU * 62 * h.t * (1 - h.t * .4)) * .9 + n1 * Math.exp(-h.t * 45) * .8 + Math.sin(TAU * 231 * h.t) * .25 * Math.exp(-h.t * 22)) * e * h.a * .8; l += x; r += x; }
       for (const o of this.others) if (o.vol > 1e-4 || o.to.vol > 1e-4) { const x = o.sample(i + o.k); l += x * Math.min(1, 1 + o.pan) * .9; r += x * Math.min(1, 1 - o.pan) * .9; }
