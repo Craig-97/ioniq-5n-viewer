@@ -219,7 +219,7 @@ export class Stage {
   }
   // the weather of this moment: light, haze, what falls. The car's own light is worked out anew when the sky has changed enough to see
   sky_(dt) {
-    const w = this.w.weather, l = setWeather(w, dt); this.pic.film.gain.value = 1.52 * l.gain; if (!this.kart) { this.sun.intensity = Math.PI * l.sun; if (Math.abs(l.cloud - (this.litCloud ?? 0)) > .22) this.stale = true; }
+    const w = this.w.weather, l = setWeather(w, dt); this.pic.film.gain.value = 1.52 * l.gain; if (!this.kart) { this.sun.intensity = Math.PI * l.sun; if (Math.abs(l.cloud - (this.litCloud ?? 0)) > .12 && !this.stale) { this.litCloud = l.cloud; this.scene.environment = this.lamp.renew(this.outside); } }
     const e = this.eyeWorld || this.at, L = this.litAt(e.x, e.z, G2), roof = clamp((.2126 * L.r + .7152 * L.g + .0722 * L.b - .10) / .14, 0, 1); this.under = roof; this.wetPlace.matrix.copy(this.place.matrix); this.wetPlace.matrixWorldNeedsUpdate = true; this.fall.amount = {low: .35, medium: .6}[this.level] || 1; this.fall.step(w, e, dt, 2 * Math.tan(this.far.fov * Math.PI / 360) / (this.H * this.r.getPixelRatio() * this.scale), roof); this.screen.step(w, dt, roof, !this.outsideView);
   }
   rainOn(cam) { if (this.fall.mesh.visible || this.screen.mesh.visible) this.r.render(this.wetScene, cam); }

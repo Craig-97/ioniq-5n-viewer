@@ -118,6 +118,8 @@ export function buildLight(renderer, data) {
     place(centre) { U.mid_.value.copy(centre); eye.position.set(centre.x, .95, -.3); look.position.set(centre.x + EYE[0], EYE[1], centre.z + EYE[2]); },
     // parked: everything at once; without 'full' the reflections are only turned, for while a slider moves
     now(o, side, full = true) { const r = renderer.getRenderTarget(); sync(eye); for (let f = 0; f < 6; f++) one(o, f); measure(); renderer.readRenderTargetPixels(nine, 0, 0, 9, 1, px); read(px); L.set(want); spread(o, side); if (full || !env) { soft.uniforms.t.value = cube.texture; soft.uniforms.m.value = 0; env?.dispose(); env = pm.fromScene(ball, 0, .1, 20, {size: 256}); at.copy(o.circuit.sky.quaternion); } api.turn(o); face = 0; fresh = false; renderer.setRenderTarget(r); },
+    // the sky has changed while driving: reflections anew from the picture that go() keeps up to date, without waiting for the graphics card
+    renew(o) { const r = renderer.getRenderTarget(), old = env; soft.uniforms.t.value = cube.texture; soft.uniforms.m.value = 0; env = pm.fromScene(ball, 0, .1, 20, {size: 256}); at.copy(o.circuit.sky.quaternion); api.turn(o); renderer.setRenderTarget(r); old?.dispose(); return env.texture; },
     turn(o) { q.copy(at).multiply(now.copy(o.circuit.sky.quaternion).invert()); U.turn_.value.setFromMatrix4(M4.makeRotationFromQuaternion(q)); },   // the car has turned since the picture was taken
     // driving: one side of the picture for each frame, then the numbers a little later, without waiting for them
     apply(o, side) { api.turn(o); spread(o, side); },
