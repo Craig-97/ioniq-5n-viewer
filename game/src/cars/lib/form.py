@@ -57,10 +57,10 @@ def basic(c, p, side=None, top=None):
     def F(x, y): return c('Fc', y) - c('f2', y) * x * x - c('f6', y) * x ** 6
     def R(x, y): return c('Rc', y) + c('r2', y) * x * x + c('r6', y) * x ** 6
     return _n(1, x, S, z, y), _n(1, y, T, x, z), _n(1, z, F, x, y), _n(-1, z, R, x, y)
-def cabin(c, p, back=False):
+def cabin(c, p, back=False, under=0.):
     """side windows and roof (with windscreen); back = True adds a steep rear window z = B(x, y) from curves Bc, b2"""
     x, y, z = p.T
-    def S(z, y): u = y - .9; return c('G', z) - c('tum', z) * u - .25 * u * u
+    def S(z, y): u = y - .9; return c('G', z) - c('tum', z) * u - .25 * u * u - (under * soft(-u - .02, .04) ** 2 if under else 0)
     def T(x, z): return c('roof', z) - c('rcr', z) * x * x - c('rdr', z) * x ** 4
     def B(x, y): return c('Bc', y) + c('b2', y) * x * x
     r = _n(1, x, S, z, y), _n(1, y, T, x, z); return r + (_n(-1, z, B, x, y),) if back else r
@@ -68,8 +68,12 @@ def flare(c, zf, zr, yh, r0):
     """wheel arch lips and a shoulder line, for `side`. Curves: flare (F, R amplitudes), cra (how much more the panel leans in above the line), cry (its height)"""
     def g(z, y): a = c('flF') * bell(soft(np.hypot(y - yh, z - zf) - r0, .01) / .055) + c('flR') * bell(soft(np.hypot(y - yh, z - zr) - r0, .01) / .055); return a - c('cra', z) * soft(y - c('cry', z), .012) - c('low', z) * bell((y - c('lowy', z)) / .075)
     return g
-def hatch(c, p, wb, yh=.31, r0=.345, k=(.07, .09, .07), bottom=((-2.2, .20), (-1.3, .15), (1.4, .13), (2.1, .16)), blend=.05, spoiler=None, top=None):
+def hatch(c, p, wb, yh=.31, r0=.345, k=(.07, .09, .07), bottom=((-2.2, .20), (-1.3, .15), (1.4, .13), (2.1, .16)), blend=.05, spoiler=None, top=None, side=None, under=0.):
     """two-box car: lower body, cabin with steep tail, roof spoiler (tip distance beyond the rear window, thickness)"""
-    s, t, f, r = basic(c, p, flare(c, wb / 2, -wb / 2, yh, r0), top); y, z = p[:, 1], p[:, 2]; low = smax(smax(s, t, k[0]), smax(f, r, .001), k[1]); a, b, h = cabin(c, p, True); cab = smax(smax(smax(a, b, k[2]), smax(h, r, .05), .03), np.interp(z, [1.25, 1.7], [.72, 1.15]) - y, .05); q = smin(low, cab, blend)
+    fl = flare(c, wb / 2, -wb / 2, yh, r0); s, t, f, r = basic(c, p, (lambda z, y: fl(z, y) + side(z, y)) if side else fl, top); y, z = p[:, 1], p[:, 2]; low = smax(smax(s, t, k[0]), smax(f, r, .001), k[1]); a, b, h = cabin(c, p, True, under); cab = smax(smax(smax(a, b, k[2]), smax(h, r, .05), .03), np.interp(z, [1.25, 1.7], [.72, 1.15]) - y, .05); q = smin(low, cab, blend)
     if spoiler is not None: d, th = spoiler; w = smax(smax(smax(a + .02, b, .03), h - d, .02), -(b + th), .015); w = smax(w, -(z + 1.0 if d > 0 else z), .02) if False else w; q = smin(q, smax(w, z + 1.15, .02), .012)
     B = np.array(bottom); return smax(q, np.interp(z, B[:, 0], B[:, 1]) - y, .015)
+def hips(c, zf, zr, y0=(.74, .70), y1=(.80, .70), reach=((.62, 1.05), (.40, 1.00))):
+    """fenders that stand out over the wheels, for `hatch(side=...)`: amplitudes hF, hR; y0 and y1 = height of the shoulder at the inner end and over the wheel (front, rear)"""
+    def one(a, t, y, yi, yo, r): k = 1 - sm((t - r[0]) / (r[1] - r[0])); top = yi + (yo - yi) * k; return a * k * (1 - sm((y - top) / .17)) * (.35 + .65 * sm((y - .16) / .30))
+    return lambda z, y: one(c('hF'), soft(zf - z, .05), y, y0[0], y1[0], reach[0]) + one(c('hR'), soft(z - zr, .05), y, y0[1], y1[1], reach[1])

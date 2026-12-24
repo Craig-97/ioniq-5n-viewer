@@ -18,6 +18,10 @@ class Kit:
         for j, v in enumerate(views):
             cam = k.C[v]; x0, y0, x1, y1 = (crops or {}).get(j, (0, 0, cam['w'], cam['h'])); cam = dict(cam, f=cam['f'] * s, c=((cam['c'][0] - x0) * s, (cam['c'][1] - y0) * s), w=int((x1 - x0) * s), h=int((y1 - y0) * s)); a = cv2.resize(cv2.imread(f'{WORK}/ref/{folder or k.id}/{v}.jpg')[y0:y1, x0:x1], (cam['w'], cam['h']), interpolation=cv2.INTER_AREA); ims.append(np.hstack([a, rt.render(sc, cam, aa)]))
         w = max(i.shape[1] for i in ims); cv2.imwrite(out or f'{WORK}/c.png', np.vstack([np.pad(i, ((0, 0), (0, w - i.shape[1]), (0, 0))) for i in ims]))
+class Clip:
+    """an outline that also ends where g(V) rises above zero: a clean edge along another surface"""
+    def __init__(k, sh, g): k.sh, k.g = sh, g
+    def d(k, p, n): return np.maximum(k.sh.d(p, n), np.clip(k.g(p), -.5, .5))
 def mirrored(P): return [(a, -b) for a, b in P][::-1]
 def strip(c, sh, r, m, lift=.4, zone=None, n=5, both=True):
     """a bar along an open traced line, lying on the skin; tapers at its ends"""
