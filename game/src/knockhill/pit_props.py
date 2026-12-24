@@ -30,6 +30,17 @@ def cyl(c,ax,r,h,side,cap=None,m=14,both=True,r2=None,ur=(0,1)):
         uv=lambda q,s:(.5+.49*np.cos(q)*s,.5+.49*np.sin(q))
         for o,rr,s in((h,r2,1),(0,r,-1))[:2 if both else 1]:
             for i in range(1,m-1): t=[0,i,i+1] if s>0 else [0,i+1,i]; P=[R(an[j],rr,o) for j in t]; U=[uv(an[j],s) for j in t]; raw(P+P[2:],U+U[2:],cap)
+def wheel_(c,ax,r,w,m=24):
+    """a tyre on its wheel, lying round the axis ax from c on: crowned tread, round shoulders, bulged sidewall; shaded smooth"""
+    c=np.asarray(c,float); ax=np.asarray(ax,float); ax/=np.linalg.norm(ax); a=np.cross(ax,[0,1.,0]) if abs(ax[1])<.9 else np.array([1.,0,0]); a/=np.linalg.norm(a); b=np.cross(ax,a); an=np.arange(m+1)*2*np.pi/m; D=a*np.cos(an)[:,None]+b*np.sin(an)[:,None]
+    O=np.array([.02,.10,.5,.90,.98])*w; Q=np.array([.945,.993,1.,.993,.945])*r; S=np.array([-.80,-.32,0,.32,.80]); C=np.sqrt(1-S*S); u=np.arange(m+1)/m*3%1.0001
+    for k in range(4):
+        for i in range(m): u0=(i*3/m)%1; pq=((k,i,u0,k/4),(k,i+1,min(1,u0+3/m),k/4),(k+1,i+1,min(1,u0+3/m),(k+1)/4),(k+1,i,u0,(k+1)/4)); raw([c+ax*O[j]+D[q]*Q[j] for j,q,_,_ in pq],[(x,y) for _,_,x,y in pq],'tread'); SP.N[-1]=np.array([D[q]*C[j]+ax*S[j] for j,q,_,_ in pq])
+    for s_,o0 in((1,O[-1]),(-1,O[0])):                                         # sidewall out to its bulge, then in to the rim, which sits a little deeper
+        R_=np.array([.945,.80,.70])*r; z=np.array([o0,o0+s_*.010,o0-s_*.012]); nz=np.array([.85,1.,.8]); nr=np.array([.52,-.05,-.6])
+        for k in range(2):
+            for i in range(m): pq=[(k,i),(k,i+1),(k+1,i+1),(k+1,i)]; pq=pq if s_<0 else pq[::-1]; uv=[(.5+.5*R_[j]/r*np.cos(an[q])*s_,.5+.5*R_[j]/r*np.sin(an[q])) for j,q in pq]; raw([c+ax*z[j]+D[q]*R_[j] for j,q in pq],uv,'tyreside'); N_=np.array([D[q]*nr[j]+ax*s_*nz[j] for j,q in pq]); SP.N[-1]=N_/np.linalg.norm(N_,axis=1,keepdims=True)
+        for i in range(0,m,2): t=[i,i+1,i+2] if s_>0 else [i+2,i+1,i]; P=[c+ax*z[2]]+[c+ax*z[2]+D[q%m]*R_[2] for q in t]; raw(P,[(.5,.5)]+[(.5+.35*np.cos(an[q%m])*s_,.5+.35*np.sin(an[q%m])) for q in t],'tyreside'); SP.N[-1]=np.broadcast_to(ax*s_,(4,3))
 def g3(a,v,y): p=G2(np.array([a]),np.array([v]))[0]; return np.array([p[0],y,p[1]])
 def gp(a,v): return G2(np.array([a]),np.array([v]))[0]
 def fl(a,v): return float(pit.surf(*gp(a,v)))
@@ -96,7 +107,7 @@ def inside(i):
     for a,h_ in((a0,1),(a1,-1)): p=g3(a+h_*.02,4.5,fl(a,4.5)+1.15); e=np.r_[GO[0],0,GO[1]]*.13*(1 if h_>0 else -1); raw([p-e,p+e,p+e+[0,.26,0],p-e+[0,.26,0]],[(0,0),(1,0),(1,1),(0,1)],'socket'); gbar((a+h_*.02,4.5,fl(a,4.5)+1.41),(a+h_*.02,4.5,H0),.03,'greyp')
     furnish(i,a0,a1,V)
 def tyre(a,v,y,up=True,r=.33,w=.26,yawd=0):
-    ax=np.array([0,1.,0]) if up else np.array([GO[0],0,GO[1]])*-1; c=g3(a,v,y+(0 if up else r)); c=c if up else c-ax*w/2; cyl(c,ax,r,w,'tread','tyreside',18)
+    ax=np.array([0,1.,0]) if up else np.array([GO[0],0,GO[1]])*-1; c=g3(a,v,y+(0 if up else r)); c=c if up else c-ax*w/2; wheel_(c,ax,r,w,24)
 def stack(a,v,k): y=fl(a,v); [tyre(a+(.015 if j%2 else -.01),v,y+.262*j) for j in range(k)]; p=gp(a,v); solid('tyres',.26*k,[p+[-.32,-.32],p+[.32,-.32],p+[.32,.32],p+[-.32,.32]],True)
 def rack(a,v,w=2.5,d=.46,k=3):
     """tyres standing on a steel rack, two rows"""
@@ -104,7 +115,7 @@ def rack(a,v,w=2.5,d=.46,k=3):
     for x in(-w/2,0,w/2): [gbar((a+x,v+z,y),(a+x,v+z,y+1.75),.045,'bluep') for z in(-d/2,d/2)]
     for h in(.12,1.0): 
         for z in(-.15,.15): gbar((a-w/2,v+z,y+h),(a+w/2,v+z,y+h),.04,'orangep')
-        n_=int(w/.31); [cyl(g3(a-w/2+.17+j*(w-.30)/(n_-1)-.12,v,y+h+.33),(GE[0],0,GE[1]),.325,.245,'tread','tyreside',16) for j in range(n_)]
+        n_=int(w/.31); [wheel_(g3(a-w/2+.17+j*(w-.30)/(n_-1)-.12,v,y+h+.33),(GE[0],0,GE[1]),.325,.245,20) for j in range(n_)]
     solid('tyre rack',1.75,[gp(a-w/2,v-d/2),gp(a+w/2,v-d/2),gp(a+w/2,v+d/2),gp(a-w/2,v+d/2)],True)
 def chest(a,v,cell='chest',c='redp',w=.72,h=.98): y=fl(a,v); gbox(a,v,w,.48,y+.13,h-.13,c,top='blackp',front=cell); [gbox(a+x,v+z,.05,.10,y,.13,'c_black') for x in(-w*.4,w*.4) for z in(-.17,.17)]; solid('tool chest',h,[gp(a-w/2,v-.24),gp(a+w/2,v-.24),gp(a+w/2,v+.24),gp(a-w/2,v+.24)],True)
 def bench(a,v,w=2.4,d=.65):
@@ -122,7 +133,7 @@ def furnish(i,a0,a1,V):
         # rack for tyres along the left wall, seen from the side of the car
         for h in(.12,1.0):
             for z in(-.16,.16): gbar((a0+.42+z,2.6,fl(a0,3.5)+h),(a0+.42+z,5.2,fl(a0,4)+h),.04,'orangep')
-            [cyl(g3(a0+.42,2.78+.62*0+j*.315-.12,fl(a0,3.5)+h+.33),(GO[0],0,GO[1]),.325,.245,'tread','tyreside',18) for j in range(8)]
+            [wheel_(g3(a0+.42,2.78+.62*0+j*.315-.12,fl(a0,3.5)+h+.33),(GO[0],0,GO[1]),.325,.245,32) for j in range(8)]
         for v in(2.6,3.9,5.2): [gbar((a0+.42+z,v,fl(a0,v)-.02),(a0+.42+z,v,fl(a0,v)+1.8),.045,'bluep') for z in(-.24,.24)]
         solid('tyre rack',1.8,[gp(a0+.16,2.55),gp(a0+.68,2.55),gp(a0+.68,5.25),gp(a0+.16,5.25)],True)
         # against the right wall: compressor, hose reel, trolley jack, stands, bin, chairs

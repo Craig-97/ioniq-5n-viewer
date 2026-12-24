@@ -87,7 +87,8 @@ if(k<.5){
  else if(k<2.5)c=vec3(.21,.205,.19);else if(k<3.5)c=vec3(.355,.030,.014);else if(k<4.5)c=vec3(.27,.262,.240);else if(k>7.5)c=vec3(.62,.37,.018);
  else if(k>5.5){float w=max(wl,.03);c=vec3(.030,.265,.092);if(k>6.5)c=mix(c,vec3(.355,.030,.014),smoothstep(3.15-w,3.15+w,-e+g2*.05));}
  else{float q=-e,w=max(wl,.03);c=mix(vec3(.330,.032,.011),vec3(.070,.082,.030),smoothstep(1.86-w,1.86+w,q+g2*.06));c=mix(c,vec3(.060,.270,.095),smoothstep(2.70-w,2.70+w,q+g2*.06));}
- c*=mix(vec3(1.),grit,.55);c=mix(c,vec3(.115,.110,.100)*grit,chip*.75);c=mix(c,vec3(.085,.076,.058)*grit,dirt*.55);float tyre=smoothstep(.36,.0,-e)*clamp(.5+st*2.6+su*1.5,0.,1.);c=mix(c,vec3(.022),.72*tyre);rough=mix(.66,.82,dirt);b*=.8;spc=.38;
+ float gf=step(e,0.)*step(5990.,s)*step(3.5,k)*step(k,4.5);   // the painted floor of the player's garage: rolled on, worn in places, not rough
+ c*=mix(vec3(1.),grit,.55-.43*gf)*(1.-gf*(.10+.16*(g2+g3)));c=mix(c,vec3(.115,.110,.100)*mix(grit,vec3(1.),.6*gf),chip*mix(.75,.16,gf));c=mix(c,vec3(.085,.076,.058)*mix(grit,vec3(1.),.7*gf),dirt*mix(.55,.22,gf));float tyre=smoothstep(.36,.0,-e)*clamp(.5+st*2.6+su*1.5,0.,1.);c=mix(c,vec3(.022),.72*tyre);rough=mix(mix(.66,.82,dirt),.40+.22*dirt,gf);b*=mix(.8,.16,gf);spc=mix(.38,.9,gf);
 }
 b*=1.-.5*smoothstep(15.,120.,dist);vec3 N=normalize(Ng+vec3(b.x,0.,b.y));float nl=max(dot(N,SUND),0.),ao=mix(.62,1.08,smoothstep(.0,.7,h))*(.85+.15*N.y);
 float grz=1.-clamp(V.y,0.,1.);rough=clamp(rough-.04*grz*grz*grz*grz,.3,1.);
