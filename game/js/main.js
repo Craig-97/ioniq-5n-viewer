@@ -1,4 +1,5 @@
 // The game: loading, menus, sessions, results.
+import './again.js';
 import {KINDS as SKIES, Weather} from './weather.js';
 import {Walker} from './walk.js';
 import {Stage, COLOURS, QUALITY, VIEWS, KARTVIEWS, DIAL, css} from './stage.js';
