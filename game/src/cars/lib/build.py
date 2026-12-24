@@ -177,12 +177,12 @@ def crease(p, a=.6):
 def thin(p, k, big=False):
     """thin one piece by what it is: paint by its reflections, dark parts by shape only. k = level"""
     P = p['P'] > .5; L = (p['L'] > .02) | (p['M'] > .85); dk = ~P & ~L & (p['C'].max(1) < .03); o = []; s = (1, 4)[k]
-    for sel, err, wn in ((P, (.0009, .006)[k], (.05, .035)[k]), (L & ~P, .0016 * s, .004), (dk, (.003, .014)[k], (.0025, .002)[k]), (~P & ~L & ~dk, .0018 * s, .005)):
+    for sel, err, wn in ((P, (.0009, .006)[k], (.05, .035)[k]), (L & ~P, .0016 * s, (.004, .001)[k]), (dk, (.003, .014)[k], (.0025, .002)[k]), (~P & ~L & ~dk, .0018 * s, (.005, .001)[k])):
         if not sel.any(): continue
-        q, _ = groups(p, sel); mt = q['R'] >= .5 if sel is dk else np.zeros(len(q['V']), bool)
+        q, _ = groups(p, sel); mt = (q['R'] >= .5) | (k == 1 and not P.any()) if sel is dk else np.zeros(len(q['V']), bool)
         for r, flat in ((groups(q, mt)[0], True), (groups(q, mt)[1], False)):      # matt black: no seams from its normals, they are made again afterwards
             if not len(r['F']): continue
-            if flat: r['N'][:] = [0, 1, 0]; n0 = len(r['F']); r = simplify(r, target=8, err=err, wn=0., wc=.01); r = sloppy(r, len(r['F']) // 4, .012) if k and len(r['F']) > 160 and len(r['F']) > .15 * n0 else r; r = crease(r)
+            if flat: r['N'][:] = [0, 1, 0]; n0 = len(r['F']); r = simplify(r, target=8, err=err, wn=0., wc=.01); r = sloppy(r, len(r['F']) // 4, .012) if k and len(r['F']) > 160 and len(r['F']) > .09 * n0 else r; r = crease(r)
             else: r = simplify(r, target=8, err=err, wn=wn, wc=.02)
             o.append(r)
     return join(o)
