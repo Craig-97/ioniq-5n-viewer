@@ -65,7 +65,7 @@ def page():
     sign('s_kinn',(58,64,74),kin); sign('s_k',SL,lambda im,d,w,h:(d.rectangle((w*.2,h*.2,w*.8,h*.8),outline=WH,width=int(w*.05)),d.text((w/2,h/2),'K',font=ser.font_variant(size=int(h*.42)),fill=WH,anchor='mm')))
     def ga(im,d,w,h):
         for y0,y1,c in((.12,.20,DK),(.24,.42,RED),(.46,.56,WH),(.60,.70,DK),(.76,.88,DK)): d.rectangle((0,y0*h,w,y1*h),fill=c)
-        d.rectangle((w*.22,0,w*.78,h),fill=(246,246,244)); txt(im,(w/2,h*.34),'GARRY STAGG','bi',h*.27,RED,'mm'); txt(im,(w/2,h*.74),'COMMENTARY TOWER','bi',h*.16,(40,52,78),'mm')
+        d.rectangle((w*.15,0,w*.85,h),fill=(246,246,244)); txt(im,(w/2,h*.34),'GARRY STAGG','bi',h*.24,RED,'mm'); txt(im,(w/2,h*.74),'COMMENTARY TOWER','bi',h*.15,(40,52,78),'mm')
     sign('s_garry',(246,246,244),ga)
     def kr(im,d,w,h): d.polygon([(w*.60,h*.98),(w*.74,h*.98),(w*.97,h*.42),(w*.90,h*.28),(w*.62,h*.10),(w*.86,h*.34),(w*.86,h*.46)],fill=RED); txt(im,(w*.40,h*.20),'KNOCKHILL','xi',h*.20,DK,'mm'); txt(im,(w*.41,h*.55),'KARTING','xi',h*.50,RED,'mm',.12)
     sign('s_kart',(246,246,246),kr); sign('s_kartred',(38,46,42),many(T('KNOCKHILL KARTING','b',.32,(206,40,38),y=.36),T('On a gas','ser',.36,(206,40,38),y=.76)))

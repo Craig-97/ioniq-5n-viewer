@@ -28,9 +28,9 @@ def board(a,b,y0,y1,cell,out=.05,u=(0,1),v=(0,1),edge='c_charcoal'):
     SP.quad([Y(p,y0),Y(q,y0),Y(q,y1),Y(p,y1)],cell,u=u,v=v); SP.quad([Y(p,y1),Y(q,y1),Y(b,y1),Y(a,y1)],edge); SP.quad([Y(a,y0),Y(b,y0),Y(q,y0),Y(p,y0)],edge,ao=(.5,.5)); SP.quad([Y(a,y0),Y(p,y0),Y(p,y1),Y(a,y1)],edge); SP.quad([Y(q,y0),Y(b,y0),Y(b,y1),Y(q,y1)],edge)
 class Block:
     """a flat-roofed box with a deep ribbed fascia standing out all round, as nearly every building here has"""
-    def __init__(s,f,u0,v0,u1,v1,top,clad='gclad',fas='fasg',fh=.95,over=.28,skip='',fl=None,nofas='',roof='roofg',drop=.30,foot=.25,name=None):
+    def __init__(s,f,u0,v0,u1,v1,top,clad='gclad',fas='fasg',fh=.95,over=.28,skip='',fl=None,nofas='',roof='roofg',drop=.30,foot=.25,name=None,lo=None):
         s.f=f; s.r=(u0,v0,u1,v1); s.top=top; s.fh=fh; s.over=over; c=dict(S=((u0,v1),(u1,v1)),N=((u1,v0),(u0,v0)),E=((u1,v1),(u1,v0)),W=((u0,v0),(u0,v1))); s.S={k:(f(*a),f(*b)) for k,(a,b) in c.items()}
-        g=[base(*(a+(b-a)*t)) for a,b in s.S.values() for t in(0,.33,.67)]; s.lo=min(g)-foot; s.fl=float(np.median(g)) if fl is None else fl
+        g=[base(*(a+(b-a)*t)) for a,b in s.S.values() for t in(0,.33,.67)]; s.lo=min(g)-foot if lo is None else lo; s.fl=float(np.median(g)) if fl is None else fl
         for k,(a,b) in s.S.items():
             if k in skip: continue
             face(a,b,s.lo,top-fh+.05,clad)
@@ -212,7 +212,7 @@ def tower():
     B=Block(f,.0,mid,W,D,wy+.2,fh=.01,over=.01,fl=gm,nofas='NESW',drop=.0); 
     for a,b in(((0,0),(0,mid)),((W,mid),(W,0)),((W,0),(0,0))): face(f(*a),f(*b),fy,wy,'gclad',1)
     SP.quad([P(0,0,fy),P(W,0,fy),P(W,mid,fy),P(0,mid,fy)],'c_charcoal',ao=(.45,.45)); [bar(P(u,v,g-.3),P(u,v,fy),.13,'c_navy') for u,v in((.08,.08),(W-.08,.08),(.08,mid-.1),(W-.08,mid-.1))]
-    U=Block(f,0,0,W,D,t-.55,fh=.01,over=.01,fl=wy,nofas='NESW',skip='',foot=0,drop=.0); 
+    U=Block(f,0,0,W,D,t-.55,fh=.01,over=.01,fl=wy,nofas='NESW',lo=wy,drop=.0); 
     # the glazed band: white frames edge to edge
     for k,n in(('N',2),('S',2),('E',4),('W',4)):
         l=W if k in 'NS' else D; [U.put(k,l*(i+.5)/n,l/n-.10,.06,1.02,'winw') for i in range(n)]
