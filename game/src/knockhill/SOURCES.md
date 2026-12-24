@@ -51,6 +51,10 @@ The kerb blocks are 2 m long, a pair every 4.0 m along the kerb: measured from t
 | Taylor's inside 1632-1700 | red strip up to 1.4 m with yellow humps every 3 m, one orange post near its end | `aFvAt6XnTn4`, `eDUI7E8oW98`, owner's stills |
 | Taylor's outside 1604-1652, 1684-1756 | bare concrete before, green strip 0.55 m after the corner | owner's stills, `bVp4aoyGpk0` |
 
+**Raised red kerbs behind the painted ones.** Leslie's inside (about 468-481, bendy orange markers behind it) and McIntyre's inside (627-650): photographs of 2022 at https://ukcircuits.net/knockhill-marshal-posts/ (only looked at). Clark's inside (1047-1097): onboard stills of 23 February and 21 June 2025. Chicane: see above. Lengths by counting blocks, heights by eye.
+
+**Marshals' posts, foot of the bridge.** Same page and its pit lane pictures, SMRC drivers' briefing of 2021, `lmIhqbd6HwA`: cream huts under a dark roof, the one at the pit entry on legs with steps; grey ribbed cladding and white pier of the bridge; wrapped tyre stacks; blue block at the end of the pit wall. The lamp by the pit lane stands at the fence (survey: s 2068, lat 24.4), not in the lane.
+
 There is no kerb on the right at 981-1016, only worn earth. All gravel outlines were laid over the survey's brightness and agree; two follow the 2026 pictures instead: inside the hairpin is grass, and gravel fills the corner behind the chicane's exit kerb. The height of the raised red kerb (0.13 m) and of the humps (0.09 m) is judged from the pictures, not measured.
 Not visible in any still, so plain or estimated: barriers and boards at the chicane, at Duffus Dip and McIntyre's, the paddock side of the pit buildings, the back of the stand.
 Published lap length (about 2.04 km) and climb (37 m, 121 ft) came from search summaries of circuit guides. The survey gives 2039.8 m and 32.3 m between the lowest and the highest point of the lap; the model follows the survey.

@@ -199,10 +199,31 @@ def laneside():
     # pit exit: charcoal foot on the bridge pier, box with the lights on the side the driver sees
     s=90.6; l0,l1=14.6,13.1; e=lambda l:L+s-1.1-l*.045-.03
     def onpier(la,lb,y0,y1,cell,o=0.): a,b=at((e(la)-o)%L,la),at((e(lb)-o)%L,lb); y=float(road_y(s,0)); raw([[a[0],y+y0,a[1]],[b[0],y+y0,b[1]],[b[0],y+y1,b[1]],[a[0],y+y1,a[1]]],[(0,0),(1,0),(1,1),(0,1)],cell); return a,b,y
-    onpier(l0,l1,-.3,.9,'c_charcoal'); onpier(l0-.05,l1+.05,2.55,3.3,'pitexit',.02); a,b,y=onpier(14.32,13.38,1.55,2.45,'blackp',.14)
+    onpier(l0-.05,l1+.05,2.55,3.3,'pitexit',.02); a,b,y=onpier(14.32,13.38,1.55,2.45,'blackp',.14)
     for q0,q1 in((a,at((e(14.32))%L,14.32)),(at((e(13.38))%L,13.38),b)): raw([[q1[0],y+1.55,q1[1]],[q0[0],y+1.55,q0[1]],[q0[0],y+2.45,q0[1]],[q1[0],y+2.45,q1[1]]],[(0,0),(1,0),(1,1),(0,1)],'blackp')
     pa,pb=at((e(14.32)-.14)%L,14.32),at((e(13.38)-.14)%L,13.38); raw([[a[0],y+2.45,a[1]],[b[0],y+2.45,b[1]],[*(lambda q:(q[0],y+2.45,q[1]))(at(e(13.38)%L,13.38))],[*(lambda q:(q[0],y+2.45,q[1]))(at(e(14.32)%L,14.32))]],[(0,0),(1,0),(1,1),(0,1)],'blackp')
     onpier(14.24,13.88,1.82,2.18,'lamp_off',.15); onpier(13.82,13.46,1.82,2.18,'lamp_g',.15)
+    # foot of the bridge as photographed in 2021 and 2022: tyre stacks wrapped in black in front of the pier, loose tyres and white drums beside it, board "keep to the left"; at the end of the pit wall a block wrapped in blue
+    for u,l_,w_,d_,h_ in((87.6,14.35,2.0,1.1,1.05),(88.9,13.75,1.5,.9,1.05),(94.3,14.0,2.4,1.0,1.05)): p=at(u,l_); f=T[int(u/ds)%n]; yw=np.arctan2(f[1],f[0]); y=base(*p); SP.box([p[0],y-.05,p[1]],(w_,d_,h_+.05),yw,'tarp',top='blackp'); foot('tyre stack',h_,p[0],p[1],yw,w_,d_)
+    for u,l_ in((85.9,14.6),(95.9,14.2),(96.6,14.5)): p=at(u,l_); y=base(*p); [wheel_(np.array([p[0]+.02*(j%2),y+.13+.24*j,p[1]]),np.array([0,1.,0]),.33,.24,16) for j in range(3 if u<90 else 2)]; foot('tyres',.6,p[0],p[1],0.,.6,.6)
+    p=at(91.6,13.0); y=base(*p); cyl([p[0],y,p[1]],(0,1,0),.29,.88,'c_white','c_white',14); foot('drum',.88,p[0],p[1],0.,.55,.55)
+    e_=pit.WALL[1]+.9; p=at(e_%L,float(col(hw,e_%L))+.75); f=T[int((e_%L)/ds)%n]; yw=np.arctan2(f[1],f[0]); y=float(road_y(e_%L,float(col(hw,e_%L)))); SP.box([p[0],y-.1,p[1]],(1.9,1.0,1.15),yw,'c_blue',top='c_blue'); foot('end of the pit wall',1.05,p[0],p[1],yw,1.9,1.0)
+# ------------------------------------------------------------------ marshals' posts: small cream huts under a dark roof that stands out all round, light panel beside them (photographs of 2022)
+def marshal(x,z,g):
+    s,l,_=frenet(np.array([[x,z]])); s,l=float(s[0]),float(l[0]); f=T[int((s%L)/ds)%n]; yaw=np.arctan2(f[1],f[0]); sd=1 if l>0 else -1; y=min(base(x+a,z+b) for a in(-1.4,1.4) for b in(-1.2,1.2)); a=np.array([f[0],0,f[1]]); o=np.asarray(at(s,l-sd))-np.array([x,z]); o=np.array([o[0],0,o[1]])/np.hypot(*o)     # a: the way the lap goes; o: towards the track
+    pit_=1840<s<1890; r=.85 if pit_ else .25; w,d,h=2.7,2.3,2.25; C=np.array([x,y+r,z]); K=lambda u,v,t:C+a*u+o*v+np.array([0,t,0])
+    SP.box([x,y+r-.12,z],(w+.5,d+.5,.14),yaw,'c_brown',top='greyp')
+    for u in(-1,0,1):
+        for v in(-1,1): q=K(u*1.3,v*1.15,0); bar([q[0],y-.3,q[2]],[q[0],y+r-.1,q[2]],.10,'c_brown')
+    SP.box([x,y+r,z],(w,d,h),yaw,'c_canvas',skip=('top',)); SP.box([x,y+r+h,z],(w+.9,d+.9,.24),yaw,'c_charcoal',top='c_roof')
+    face=lambda P,cell:raw(P if np.dot(np.cross(P[1]-P[0],P[3]-P[0]),P[0]-C-np.array([0,1.,0]))>0 else [P[1],P[0],P[3],P[2]],[(0,0),(1,0),(1,1),(0,1)],cell)
+    face([K(-1.15,d/2+.02,1.0),K(.1,d/2+.02,1.0),K(.1,d/2+.02,1.85),K(-1.15,d/2+.02,1.85)],'c_darkglass'); face([K(.35,d/2+.02,.02),K(1.15,d/2+.02,.02),K(1.15,d/2+.02,2.0),K(.35,d/2+.02,2.0)],'c_charcoal')
+    for sg in(-1,1): face([K(sg*(w/2+.02),-.5,1.05),K(sg*(w/2+.02),.55,1.05),K(sg*(w/2+.02),.55,1.8),K(sg*(w/2+.02),-.5,1.8)],'c_darkglass')
+    k=int(np.ceil(r/.2))
+    for j in range(k if pit_ else 0): q=K(1.95+.27*j,.75,-(j+1)*r/k); SP.box([q[0],q[1],q[2]],(.30,.95,.05),yaw,'c_brown',top='greyp')            # steps down towards the garages, with a handrail
+    if pit_: [bar(K(1.7,v,.95),K(1.7+.27*k,v,.95-r),.05,'c_brown') for v in(.28,1.22)]; [bar(K(1.7+.27*j,v,-r*j/k-.05),K(1.7+.27*j,v,.95-r*j/k),.05,'c_brown') for v in(.28,1.22) for j in(0,k)]
+    q=K(-w/2-.5,d/2+.5,0); bar([q[0],y-.2,q[2]],[q[0],y+r+2.9,q[2]],.09,'c_galv'); t=K(-w/2-.5,d/2+.5,0); SP.box([t[0],y+r+2.0,t[2]],(.16,.95,.80),yaw,'blackp')                                       # light panel, facing the cars that come
+    foot('marshals',2.4+r,x,z,yaw,w+.5,d+.5)
 # ------------------------------------------------------------------ vehicles
 def frame_(x,z,yaw): a=np.array([np.cos(yaw),0,np.sin(yaw)]); b=np.array([-np.sin(yaw),0,np.cos(yaw)]); o=np.array([x,base(x,z),z]); return lambda f,s,y:o+a*f+b*s+np.array([0,y,0]),a,b          # f forwards, s to the right, y up
 def wheels(Q,b,xs,hw_,r,cell='wheel',w=.22,m=12):

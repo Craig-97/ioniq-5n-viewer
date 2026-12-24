@@ -70,7 +70,7 @@ def cover(name,k):
     if name=='timber':                                 # close-boarded fence, boards 15 cm wide, 4 m of it
         n_=26; c=np.floor(X*n_).astype(int); t=q.normal(0,.075,n_)[np.clip(c,0,n_-1)]; p=(X*n_)%1; s=np.minimum(p,1-p)<.05; gr=cub(q,h,w,6,w//2)*.05; a=o*np.array([.74,.60,.44])*(1+t+gr+.03*f)[...,None]; a[s]*=.42; r_=np.abs(Y-.16)<.012; a[r_]*=.8; a*=(1-.22*np.clip((Y-.75)*4,0,1))[...,None]; return a,(np.where(s,-2.5,0)+gr*6).astype('f4'),.18
     if name=='cream':                                  # box-profile cladding on the bridge's stair ends
-        n_=22; p=(X*n_)%1; b=np.clip(np.minimum(p,1-p)*8-.8,0,1)*3.; a=o*np.array([.815,.735,.575])*(1+.02*f-.06*np.clip(cub(q,h,w,3,60),0,2)*Y)[...,None]; a*=np.where((p>.08)&(p<.14),.80,1.)[...,None]; return a,b,.45
+        n_=22; p=(X*n_)%1; b=np.clip(np.minimum(p,1-p)*8-.8,0,1)*3.; a=o*np.array([.745,.755,.745])*(1+.02*f-.06*np.clip(cub(q,h,w,3,60),0,2)*Y)[...,None]; a*=np.where((p>.08)&(p<.14),.80,1.)[...,None]; return a,b,.45
 def draw(A):
     """paste everything into the atlas picture; returns the cells"""
     k=A.size[0]//1024; st=stand(k)

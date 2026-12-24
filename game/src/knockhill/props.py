@@ -150,7 +150,7 @@ for b in BLD:
     elif a>200: building(b,'grey' if nb%2 else 'green',h,'gable')
     elif a<24 and near_pit and l.min()>20 and np.median(np.where(s<1000,s+L,s))>1960: pit_props.container(cx.x,cx.y,pit_props.YAWG)          # rusty container by the marquee (drone, 2025)
     elif a<24 and d.min()<34:                                                                             # marshals' posts: small orange-topped huts on their mapped spots
-        r=ring_ccw(Polygon(np.array(b['g'].minimum_rotated_rectangle.exterior.coords)[:4])); y=base(cx.x,cx.y)-.15; e=r[1]-r[0]; SP.box([cx.x,y,cx.y],(np.hypot(*e),np.hypot(*(r[2]-r[1])),2.5),np.arctan2(e[1],e[0]),'white',top='c_orange'); SP.box([cx.x,y+1.35,cx.y],(np.hypot(*e)+.06,np.hypot(*(r[2]-r[1]))+.06,.75),np.arctan2(e[1],e[0]),'c_darkglass',skip=('top',)); SP.box([cx.x,y+2.2,cx.y],(np.hypot(*e)+.1,np.hypot(*(r[2]-r[1]))+.1,.35),np.arctan2(e[1],e[0]),'c_orange')
+        pit_props.marshal(cx.x,cx.y,b['g'])
     else: building(b,['white','grey','green','whitewin'][nb%4],h,'gable' if a>60 else 'flat')
 # ------------------------------------------------------------------ footbridge over the straight: parapets from the survey (7.4 m over the road on the left, 6.3 m on the right), banner, stair ends and boards from the dashcam still
 sb=BRIDGE_S; yr=float(road_y(sb,0)); TOP=lambda l:yr+6.85+.040*l; hb=3.10
@@ -167,15 +167,16 @@ def slab(poly,cell='cream',thick=(-1.2,1.2),ur=None):
     """clad side of a stair: quads as (lat, height) seen by the oncoming driver, on both faces"""
     for q in poly:
         w=abs(q[1][0]-q[0][0])/2.4; w=min(1.,w); both(q,thick[0],cell,u=(0,w)); both([q[1],q[0],q[3],q[2]],thick[1],cell,u=(0,w)); both([q[3],q[2],q[2],q[3]],thick[0],cell) if False else None
-        SP.quad([BP(q[3][0],thick[0],yr+q[3][1]),BP(q[2][0],thick[0],yr+q[2][1]),BP(q[2][0],thick[1],yr+q[2][1]),BP(q[3][0],thick[1],yr+q[3][1])],'c_cream')
+        SP.quad([BP(q[3][0],thick[0],yr+q[3][1]),BP(q[2][0],thick[0],yr+q[2][1]),BP(q[2][0],thick[1],yr+q[2][1]),BP(q[3][0],thick[1],yr+q[3][1])],'c_silver')
 slab([((16.4,4.6),(14.6,4.3),(14.6,7.5),(16.4,7.6)),((17.6,4.7),(16.4,4.6),(16.4,7.6),(17.6,6.0)),((20.9,4.7),(17.6,4.7),(17.6,6.0),(20.9,5.1)),
       ((-15.6,2.8),(-17.6,2.8),(-17.6,4.9),(-15.6,6.25)),((-17.6,2.8),(-19.6,2.8),(-19.6,3.6),(-17.6,4.9)),((-19.6,2.75),(-22.5,2.7),(-22.5,2.85),(-19.6,3.6)),((-22.6,-.6),(-24.6,-.6),(-24.6,1.4),(-22.6,2.6))])
 for q,c in((((20.8,2.0),(16.0,2.0),(16.0,4.7),(20.8,4.7)),'jclark'),(((-16.5,.0),(-22.5,.0),(-22.5,2.8),(-16.5,2.8)),'jclark')): both(q,-1.22,c); both([q[1],q[0],q[3],q[2]],1.22,'c_black')
-for l0,l1,y0_,y1_,c in((14.6,13.1,-.2,4.35,'c_cream'),(-14.7,-16.4,-.6,3.1,'c_white'),(-13.6,-14.6,-.6,3.2,'c_charcoal')):          # piers
+for l0,l1,y0_,y1_,c in((14.6,13.1,-.2,4.35,'c_white'),(-14.7,-16.4,-.6,3.1,'c_white'),(-13.6,-14.6,-.6,3.2,'c_charcoal')):          # piers
     for of,(a,b) in((-1.1,(l0,l1)),(1.1,(l1,l0))): SP.quad([BP(a,of,yr+y0_),BP(b,of,yr+y0_),BP(b,of,yr+y1_),BP(a,of,yr+y1_)],c,ao=(.7,.9))
     for l_,sg in((l0,-1),(l1,1)): q=[BP(l_,-1.1,yr+y0_),BP(l_,1.1,yr+y0_),BP(l_,1.1,yr+y1_),BP(l_,-1.1,yr+y1_)]; SP.quad(q if sg>0 else [q[1],q[0],q[3],q[2]],c,ao=(.7,.9)); SP.quad([q[1],q[0],q[3],q[2]] if sg>0 else q,c,ao=(.7,.9))
 def post(s,l,h,w=.12,cell='c_silver'): p=at(s%L,l); y=base(*p); SP.box([p[0],y-.1,p[1]],(w,w,h+.1),0.,cell,skip=()); return p,y
 post(POST[1],POST[0]*float(col(hw,POST[1])+col(ED[POST[0]][0],POST[1])+POST[2]),1.05,.09,'c_orange')      # the lone post at the end of the hairpin's red strip (owner's still, race pictures of 2026)
+for s_ in(471.5,475.,478.5): post(s_,float(col(hw,s_)+col(ED[1][0],s_)+col(ED[1][1],s_))+.18,.95,.10,'c_orange')      # bendy markers behind the raised kerb at Leslie's (2022)
 def col_dir(s): i=int(s/ds)%n; return T[i]
 yawt=lambda s:np.arctan2(*col_dir(s)[::-1])
 # ------------------------------------------------------------------ on the pit wall: mesh up to a tube at 2.45 m over the road, posts whose tops lean over the track, three wires
@@ -187,7 +188,7 @@ for (p,r,t_),(p2,r2,t2) in zip(PF[:-1],PF[1:]):
     for f_ in(.35,.68,1.): a=p+(t_-p)*f_; b=p2+(t2-p2)*f_; bar([a[0],r+2.42+.44*f_,a[1]],[b[0],r2+2.42+.44*f_,b[1]],.012,'c_galv')
 # timber fence behind the pit lane, vans over it, the lamp with its T top
 pit_props.setup(globals()); pit_props.laneside(); pit_props.paddock()
-p,y=post(2067.,11.6,5.3,.11,'c_galv'); a,b=at(2067.%L,12.1),at(2067.%L,11.1); bar([a[0],y+5.32,a[1]],[b[0],y+5.22,b[1]],.12,'c_galv')
+p,y=post(2068.3,24.35,6.0,.11,'c_galv'); a,b=at(2068.3%L,24.85),at(2068.3%L,23.85); bar([a[0],y+6.02,a[1]],[b[0],y+5.92,b[1]],.12,'c_galv')      # by the fence: the only thin tall thing the survey shows here (it once stood in the lane, placed by eye from a still)
 # low white boards on the grass by the left edge before the hairpin
 for s_,l in((1488.5,4.8),(1512.5,4.35)):
     l=max(l,float(col(hw,s_))+.45); f=T[int(s_/ds)%n]; p=at(s_,l); r_=np.array([-f[1],f[0]]); y=base(*p); sign(p-r_*.5,p+r_*.5,y+.12,.5,'marker',back='c_white'); [SP.box([*(lambda c:(c[0],y-.1,c[1]))(p+r_*k_+f*.03)],(.05,.05,.4),0.,'c_silver',skip=('top',)) for k_ in(-.35,.35)]

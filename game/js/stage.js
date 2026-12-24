@@ -11,7 +11,7 @@ import {plate} from '../view/plate.js';
 import {buildDriver} from '../view/parts/driver.js';
 import {buildLight, buildPicture, lightState, twin, outdoors} from '../view/light.js';
 import {dentable, dentShadow, dentUni, outline, showDents} from '../view/damage.js';
-import {buildOthers, buildMarks, buildSmoke, DRAPE, drapeUni, layOn} from '../view/others.js';
+import {buildOthers, buildMarks, buildSmoke, buildSpray, throwUp, DRAPE, drapeUni, layOn} from '../view/others.js';
 import {IONIQ} from './physics.js';
 const A = new URL('../assets/', import.meta.url).href, LIVE = 2, GLASS = 3, GRASS = 4, HAND = -1, SEAT = .371, GROUND = -.265;
 const CG = new T.Vector3(HAND * SEAT, GROUND + IONIQ.h - .017, 1.63 - IONIQ.wheelbase * (1 - IONIQ.front));      // centre of gravity in the car's scene
@@ -47,7 +47,7 @@ export class Stage {
     const buf = file('circuit'), models = Promise.all((carsList || []).map(async c => [c.id, await new GLTFLoader().parseAsync(await get(`cars/${c.id}.glb`), '')]));
     const [c, buffer, car, cab, seat, drv, gi, others] = await Promise.all([loadCircuit(f => { world = f; bytes(); }, r, buf), buf, glb('car'), glb('cabin'), glb('seat'), glb('driver'), file('light'), models, ...['500 24px Figtree', '600 24px Figtree', 'italic 700 24px Saira'].map(f => Promise.race([document.fonts.load(f), new Promise(q => setTimeout(q, 2500))]).catch(() => 0))]);
     this.circuit = c; this.buffer = buffer; say('Building the cabin', .74); await breathe(); this.world(c); this.cabin(cab.scene, seat.scene, aniso, tex); this.figure = await buildDriver(drv, {aniso, belt: twin(this.mat.belt), live: LIVE}); this.car.add(this.figure.root); say('Building the bodywork', .78); await breathe(); this.body(car.scene, aniso);
-    this.lamp = buildLight(r, gi); this.sun.color.setRGB(...this.lamp.sun, T.LinearSRGBColorSpace); this.pic = buildPicture(r); this.mask = buildMask(r); this.casters = new T.Scene(); this.kit = buildOthers(c.uni, c.uni.tSkyTex?.value || c.sky.material.uniforms.tSky.value, this.place, this.casters); this.marks = buildMarks(this.place); this.smoke = buildSmoke(this.place); this.models = Object.fromEntries(others); this.lightMaps(); await this.lightWait; this.shadows(QUALITY[this.level].shadow); this.setHand(); this.quality(this.level); tyreMaps(aniso); await new Promise(q => { if (tyreState.tread_.value?.image && tyreState.side_.value?.image) q(); else { let n = 0; tyreState.ready = () => ++n > 1 && q(); setTimeout(q, 4000); } });
+    this.lamp = buildLight(r, gi); this.sun.color.setRGB(...this.lamp.sun, T.LinearSRGBColorSpace); this.pic = buildPicture(r); this.mask = buildMask(r); this.casters = new T.Scene(); this.kit = buildOthers(c.uni, c.uni.tSkyTex?.value || c.sky.material.uniforms.tSky.value, this.place, this.casters); this.marks = buildMarks(this.place); this.smoke = buildSmoke(this.place); this.spray = buildSpray(this.place); this.models = Object.fromEntries(others); this.lightMaps(); await this.lightWait; this.shadows(QUALITY[this.level].shadow); this.setHand(); this.quality(this.level); tyreMaps(aniso); await new Promise(q => { if (tyreState.tread_.value?.image && tyreState.side_.value?.image) q(); else { let n = 0; tyreState.ready = () => ++n > 1 && q(); setTimeout(q, 4000); } });
     return buffer;
   }
   // ---- the circuit round the car
@@ -106,7 +106,7 @@ export class Stage {
   castAll(at) { const c = this.shadeCam, u = this.circuit.uni, n = this.shade.width, s = 80 / n; c.up.set(0, 0, -1); const L = this.sl ||= (() => { const m = new T.Matrix4().lookAt(SUN, V(), V(0, 1, 0)); return {x: V().setFromMatrixColumn(m, 0), y: V().setFromMatrixColumn(m, 1), m}; })(); const a = Math.round(at.dot(L.x) / s) * s - at.dot(L.x), b = Math.round(at.dot(L.y) / s) * s - at.dot(L.y); c.position.copy(at).addScaledVector(L.x, a).addScaledVector(L.y, b).addScaledVector(SUN, 45); c.quaternion.setFromRotationMatrix(L.m); c.updateMatrixWorld(true); this.r.setRenderTarget(this.shade); this.r.clear(); this.r.render(this.casters, c); this.r.setRenderTarget(null); u.mCars.value.makeTranslation(.5, .5, .5).multiply(MS.makeScale(.5, .5, .5)).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); }
   // ---- cars of this session
   field(world, cars) {
-    for (const o of this.others) o?.dispose(); this.others = []; this.marks.clear(); this.smoke.clear(); this.chase = null; this.w = world; this.dentN = -1; const me = this.models.ioniq5n, info = cars.find(c => c.id === 'ioniq5n');
+    for (const o of this.others) o?.dispose(); this.others = []; this.marks.clear(); this.smoke.clear(); this.spray.clear(); this.chase = null; this.w = world; this.dentN = -1; const me = this.models.ioniq5n, info = cars.find(c => c.id === 'ioniq5n');
     world.cars.forEach((e, i) => { const id = i ? (e.spec.id === 'ioniq' ? 'ioniq5n' : e.spec.id) : 'ioniq5n', c = i ? e.colour : null; const o = new this.kit.Other((this.models[id] || me).scene, {length: e.spec.length, width: e.spec.width, ...(cars.find(c => c.id === id) || info)}, c); this.others[i] = o; if (!i) { o.root.visible = o.patch.visible = false; } });
   }
   // models of other cars, fetched when a session needs them
@@ -150,9 +150,9 @@ export class Stage {
   }
   effects(dt) {
     const w = this.w, eye = this.at; for (const e of w.cars) { const c = e.car, d = Math.hypot(c.p[0] - eye.x, c.p[2] - eye.z); if (d > 130) continue; c.wheels.forEach((o, i) => {
-      const x = o.cx, z = o.cz, soft = o.kind === 3 || o.kind === 4, sl = o.slide, hot = clamp((o.slip - 1.05) * 1.1, 0, 1) * clamp(sl / 5, 0, 1) * clamp(o.Fz / 6000, .1, 1.3), R = c.R; const s = soft ? (c.speed > 4 && o.Fz > 500 ? .35 + clamp(sl / 8, 0, .5) : 0) : o.kind === 1 ? hot * .5 : hot * .95; this.marks.add(e.i * 4 + i, x, o.gy + .008, z, R[0], R[6], o.front ? .115 : .12, o.Fz > 100 ? s : 0, soft); if (this.smoke.amount <= 0) return;
+      const x = o.cx, z = o.cz, soft = o.kind === 3 || o.kind === 4, sl = o.slide, hot = clamp((o.slip - 1.05) * 1.1, 0, 1) * clamp(sl / 5, 0, 1) * clamp(o.Fz / 6000, .1, 1.3), R = c.R; const s = soft ? (c.speed > 4 && o.Fz > 500 ? .35 + clamp(sl / 8, 0, .5) : 0) : o.kind === 1 ? hot * .5 : hot * .95; this.marks.add(e.i * 4 + i, x, o.gy + .008, z, R[0], R[6], o.front ? .115 : .12, o.Fz > 100 ? s : 0, soft); if (this.smoke.amount <= 0) return; if (soft && d < 70) throwUp(this.spray, c, o, dt, this.smoke.amount);
       if (!soft && hot > .28 && sl > 4 && Math.random() < dt * (24 + 26 * hot) * hot * this.smoke.amount) this.smoke.add(x + (Math.random() - .5) * .2, o.gy + .12, z, c.v[0] * .28 + (Math.random() - .5), .5 + Math.random() * .5, c.v[2] * .28 + (Math.random() - .5), .28, 1.2 + Math.random() * 1.3, .34 * hot + .24 * hot * hot, 0); if (soft && c.speed > 5 && Math.random() < dt * (o.kind === 4 ? 26 : 9) * Math.min(1, c.speed / 18) * this.smoke.amount) this.smoke.add(x, o.gy + .1, z, c.v[0] * .35 + (Math.random() - .5) * 2, .7 + Math.random() * 1.2, c.v[2] * .35 + (Math.random() - .5) * 2, .25, .7 + Math.random() * 1.0, o.kind === 4 ? .5 : .28, o.kind === 4 ? 2 : 1); }); }
-    this.marks.flush(); this.smoke.step(dt, this.eyeWorld || eye);
+    this.marks.flush(); this.smoke.step(dt, this.eyeWorld || eye); this.spray.step(dt);
   }
   // ---- cameras. World places for the outside ones, turned into the car's scene at the end
   aimCamera(dt) {
