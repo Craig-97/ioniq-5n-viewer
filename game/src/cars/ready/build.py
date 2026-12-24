@@ -71,7 +71,7 @@ def finish(id, body, glass, wheel, table, cab, plates, wheelr=None, spec=None, g
         if k: w['A'][:] = np.where(w['V'][:, 0] < -.02, .4, .85)
         w = join([w, ty]); w = {q: v for q, v in w.items() if q != 'err'}
         # shade of the finished thing by the finished thing, without the plates, whose edges would darken whole panels behind them
-        full = join([own(b), c, g, put(w, spec)]); occ = trimesh.Trimesh(full['V'], full['F'], process=False); b = bake(b, occ, 96 if k == 0 else 48, floor=.04); b['A'] = np.clip(.42 + .58 * b['A'], 0, 1) if k else b['A']; no = join([own(b), c, g]); c = bake(c, trimesh.Trimesh(no['V'], no['F'], process=False), 64, floor=.06)
+        full = join([own(b), c, g, put(w, spec)]); occ = trimesh.Trimesh(full['V'], full['F'], process=False); b = bake(b, occ, 96 if k == 0 else 48, floor=.04); b['A'] = np.clip(.42 + .58 * b['A'], 0, 1) if k else b['A']; h = (tess[0](b['V']) & (b['P'] > .5)) if tess and len(tess) > 2 else np.zeros(len(b['V']), bool); b['A'][h] = np.maximum(b['A'][h], tess[2]); no = join([own(b), c, g]); c = bake(c, trimesh.Trimesh(no['V'], no['F'], process=False), 64, floor=.06)
         out[f'body{k}'] = join([b, c]); out[f'glass{k}'] = g; out[f'wheel{k}_l'] = w
     f = HERE + '/../../../assets/cars/' + id + '.glb'; print(round(__import__('time').time() - t0), 's', glb.write(f, out), os.path.getsize(f) // 1024, 'kB'); return out
 def plate_(text, rear, at, tilt, far=False): from plate import plate; return plate(text, rear, at, tilt, far=far)
