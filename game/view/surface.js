@@ -78,10 +78,9 @@ if(k<.5){
  float marb=smoothstep(.62,.95,texture2D(tDetail,p*1.7).g+g2*.35)*smoothstep(1.6,3.4,abs(lat-0.))*smoothstep(.35,.1,m.g)*smoothstep(40.,10.,dist);a=mix(a,vec3(.018),marb*.55);
  float wear=clamp(1.10-.75*smoothstep(.62,.95,h+g2*.6+st*.3)-.45*m.g,.08,1.),pt=band(e,.11,.22,wl);
  float sl=s>lap*.5?s-lap:s;pt=max(pt,band(sl,-.15,.15,ws)*step(.1,e));
- // grid: rows of three and two by turns, a line across the front of each place and its number behind it
- if(sl>14.&&sl<80.){float r=(sl-17.4)/6.5,i=floor(r+.7),d=sl-17.4-i*6.5,w=min(ws,6.),od=mod(i,2.),m=lat-(od>.5?.6:.15),cx=od>.5?(m>0.?1.55:-1.55):clamp(floor(m/3.05+.5),-1.,1.)*3.05;
-  float ln=band(d,-.04,.04,w)*.9*band(m-cx,-.46,.46,wl),nr=band(d+1.55,-.07,.07,w)*band(m-cx-.12,-.15,.15,wl)*(.45+.35*sin(m*47.+i*9.));pt=max(pt,max(ln,nr*.8)*step(i,8.5)*step(-.5,i));}
- pt*=wear;a=mix(a,vec3(.56,.555,.53)*(.62+.38*grit),pt);rough=mix(rough,.55,pt);b*=1.-.4*pt;c=a;
+ // grid (numbers from GRID in js/world.js): two by two, a line across the front of each place with short arms back along its sides
+ float gr=0.;if(sl>4.&&sl<71.){float f=69.4-(lat>.2?2.:0.)-sl,i=floor((f+1.)/8.),q=f-i*8.,m=abs(abs(lat-.2)-2.35),w=min(ws,6.);gr=max(band(q,-.06,.06,w)*band(m,-1.,1.3,wl),band(q,0.,1.1,w)*band(m,1.19,1.3,wl))*step(-.5,i)*step(i,7.5);}
+ pt=max(pt*wear,gr*max(wear,.6));a=mix(a,vec3(.56,.555,.53)*(.62+.38*grit),pt);rough=mix(rough,.55,pt);b*=1.-.4*pt;c=a;
 }else{
  float dirt=clamp(.36+g2*1.7+g3*1.2+st*.9,0.,1.),chip=smoothstep(.70,.92,h+g2*.55+st*.25);
  if(k>9.5){float q=fract((k-10.)*.25),w=min((fwidth(k)+1e-4)*.25,1.),z=abs(q-.5)-.25,f=clamp(.5+z/w,0.,1.);f=mix(f,.5,smoothstep(.35,1.,w));c=mix(vec3(.52,.515,.49),vec3(.040,.290,.385),f);float jn=abs(z);c*=1.-.6*band(jn,0.,.006,w)*step(w,.15);}
