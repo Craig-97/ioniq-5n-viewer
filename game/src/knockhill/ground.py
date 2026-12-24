@@ -1,9 +1,9 @@
 """Rasters: 1 m height field, ground colours, surface classes, sun and shadow for the near square; 10 m colours for the land beyond.
 near square: 1024 m, texel centres at NX0+i+.5, NZ0+j+.5"""
 from layout import *
-import pit
+import pit,roads
 from scipy.ndimage import gaussian_filter as GF,distance_transform_edt as EDT
-NW=1024; NX0,NZ0=45-512.,190-512.; LW=1024; LR=10.; LX0,LZ0=45-5120.,190-5120.
+NW=1024; NX0,NZ0=45-512.,150-512.; LW=1024; LR=10.; LX0,LZ0=45-5120.,190-5120.
 AZ,EL=np.radians(222),np.radians(29); SUN=np.array([np.sin(AZ)*np.cos(EL),np.sin(EL),-np.cos(AZ)*np.cos(EL)])          # towards the sun
 gx,gz=np.meshgrid(NX0+np.arange(NW)+.5,NZ0+np.arange(NW)+.5); GP=np.stack([gx.ravel(),gz.ravel()],1)
 def mask(gs,ss=8,line=None):
@@ -56,7 +56,7 @@ def pg(*p): return Polygon(p).buffer(0)
 def fl(*p): return Polygon([at(np.array(a%L),np.array(b)) for a,b in p]).buffer(0)
 FLARE=[fl((1484,-4.),(1492,-9.),(1499,-16.),(1532,-16.),(1540,-9.),(1549,-4.)),fl((1788,-4.),(1802,-9.),(1811,-17.),(1814,-26.),(1831,-26.),(1838,-17.),(1848,-10.),(1860,-4.5)),fl((396,-4.),(401,-9.),(407,-9.),(415,-4.))]
 PADD=[shapely.transform(pg(*p),lambda c:c+OLD0) for p in(((-315,-128),(-150,-117),(-60,-108),(40,-95),(70,-88),(60,-60),(95,-52),(100,-30),(30,-22),(-60,-32),(-110,-36),(-140,-56),(-205,-62),(-320,-78)),((20,-20),(100,-12),(100,-3),(20,-12)))]+[pg((225,-79),(292,-74),(290,-36),(220,-41))]
-HARDP=[PITL,buf(LINK,6.5),buf(RX,4.5),buf(KART,3.5)]+FLARE+PADD+pave+[b['g'].buffer(1.2) for b in BLD if near(b['g'],560) and b['area']>60]
+HARDP=[PITL,buf(LINK,6.5),buf(RX,4.5),roads.region().buffer(.25)]+roads.HARD+FLARE+PADD+pave+[b['g'].buffer(1.2) for b in BLD if near(b['g'],560) and b['area']>60]
 GRITP=GRAVEL+grit+[pg((-42,33),(87,35),(86,62),(75,75),(60,85),(-30,85),(-32,73),(-60,73),(-61,55),(-42,55))]
 if __name__=='__main__':
     H,d=heightfield(); hard=sdf(mask(HARDP)); np.savez_compressed(KH+'height.npz',H=H,d=d)

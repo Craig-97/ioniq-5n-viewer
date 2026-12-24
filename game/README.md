@@ -65,6 +65,8 @@ The mouse looks round, or steers if you choose that under Controls (left button 
 ```bash
 node test/tests.mjs                       # speeds, braking and grip against published figures
 node test/robot.mjs                       # laps driven by a robot
+node test/roam.mjs                            # free roam: drives between the start places and onto the track
+node test/pass.mjs                            # a car goes past: loudness in each ear, pitch
 node test/contacts.mjs race 5 11 130 1    # a race of robots: contacts, trips off the road
 node test/keys.mjs                        # laps with keys that are only on or off, reacting late: can a person drive it?
 node test/roster.mjs                      # the other cars against published figures

@@ -81,12 +81,12 @@ def lamps(P,N,tmp):
             t=R.run(p[i].astype('f4'),u[i].astype('f4'),output=1); free=(t['primID']<0)|(t['tfar']/R.scale>l[i]-np.where(u[i,1]>0,.12,.35)); o[k[i[free]]]+=q[3:6]*(g[i[free]]/(2 if q[6] else 3))[:,None]
     return o
 def main(bin_,atlas,out):
-    log=lambda *a: print('%5.0f s'%(time.time()-T0),*a,flush=True); H,M,TR=load(bin_); tmp=out+'/tmp_gi'; os.makedirs(tmp,exist_ok=True); near=np.maximum(np.abs(TR[:,0]-45),np.abs(TR[:,2]-190))<620; LV=crowns(TR[near]); at_=cv2.cvtColor(cv2.imread(atlas),cv2.COLOR_BGR2RGB)/255.; at_=cv2.GaussianBlur((at_**2.2).astype('f4'),(0,0),5)
+    log=lambda *a: print('%5.0f s'%(time.time()-T0),*a,flush=True); H,M,TR=load(bin_); tmp=out+'/tmp_gi'; os.makedirs(tmp,exist_ok=True); near=np.maximum(np.abs(TR[:,0]-45),np.abs(TR[:,2]-150))<620; LV=crowns(TR[near]); at_=cv2.cvtColor(cv2.imread(atlas),cv2.COLOR_BGR2RGB)/255.; at_=cv2.GaussianBlur((at_**2.2).astype('f4'),(0,0),5)
     V=[];F=[];kind=[];off=0; pr=[k for k in M if k[:5]=='props']
     for k,m in M.items():
         if k[:4] in('road','grou','prop','land'):
             f=m['F']; c=m['P'][f].mean(1); 
-            if k[:4]=='land': f=f[(np.abs(c-[45,0,190])[:,[0,2]].max(1)<1600)]
+            if k[:4]=='land': f=f[(np.abs(c-[45,0,150])[:,[0,2]].max(1)<1600)]
             V.append(m['P']);F.append(f+off);kind+=[k]*len(f);off+=len(m['P'])
     F.append(np.arange(len(LV)*3).reshape(-1,3)+off);V.append(LV.reshape(-1,3));kind+=['leaf']*len(LV); V=np.concatenate(V);F=np.concatenate(F);kind=np.array(kind); log('triangles',len(F),'leaves',len(LV)); isg=np.char.startswith(kind,'road')|np.char.startswith(kind,'grou'); isp=np.char.startswith(kind,'prop')
     np.savez(tmp+'/ground.npz',V=V,F=F[isg],rad=np.zeros((1,3),'f4')); np.savez(tmp+'/all0.npz',V=V,F=F,rad=np.zeros((1,3),'f4'))
@@ -136,7 +136,7 @@ def main(bin_,atlas,out):
     # ---- crowns: sun and sky low and high
     q=TR; hh=q[:,3]*np.where((q[:,5]>4.5)&(q[:,5]<5.5),2,1); L_=[]
     for f in(.25,.8):
-        p=np.c_[q[:,0],q[:,1]+hh*f,q[:,2]]; off=np.maximum(q[:,4]*.40,.12)[:,None]; r_=np.random.default_rng(1); v=0; UPN=np.repeat(np.array([[0,1.,0]]),len(p),0); far=np.maximum(np.abs(q[:,0]-45),np.abs(q[:,2]-190))>600
+        p=np.c_[q[:,0],q[:,1]+hh*f,q[:,2]]; off=np.maximum(q[:,4]*.40,.12)[:,None]; r_=np.random.default_rng(1); v=0; UPN=np.repeat(np.array([[0,1.,0]]),len(p),0); far=np.maximum(np.abs(q[:,0]-45),np.abs(q[:,2]-150))>600
         for g in range(6): j_=r_.normal(0,.35,(len(p),3))*np.c_[q[:,4],hh*.25,q[:,4]]; v=v+run(sun_job,p+j_+SUN*off*1.1,UPN,tmp+'/all0.npz',2,0,0)/6
         e_=run(sky_job2,p+UPN*off*.3,UPN,tmp,48)@LUM/(LUM@SKYC); L_+=[np.where(far,1,v),np.where(far,.5+.4*f,e_)]
     np.savez(out+'/gl_trees.npz',xz=q[:,[0,2]],L=np.stack(L_,1)); log('trees',np.stack(L_,1).mean(0).round(3))

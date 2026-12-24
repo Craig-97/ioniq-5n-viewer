@@ -22,7 +22,7 @@ def road_y(s,lat):
 def frenet(P):
     """s, lateral of the nearest centre line point"""
     d,i=KT.query(P); r=P-C[i]; return (i+(r*T[i]).sum(1)/ds)*ds%L,(r*NL[i]).sum(1),d
-def near(g,m=700): c=g.centroid; return abs(c.x-45)<m and abs(c.y-190)<m
+def near(g,m=700): c=g.centroid; return abs(c.x-45)<m and abs(c.y-150)<m
 ROAD=Polygon(C+NL*hw[:,None]).symmetric_difference(Polygon(C-NL*hw[:,None])).buffer(0)
 GRAVEL=[]; WOOD=[]; CLIFF=[]
 for r in rows('land_far'):

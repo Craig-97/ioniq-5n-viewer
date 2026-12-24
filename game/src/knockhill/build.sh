@@ -11,5 +11,6 @@ case "$1" in *m*) $PY props.py $O/c0.bin $O/circuit_atlas.json;; esac
 case "$1" in *i*) JOBS=${JOBS:-3} $PY gi.py $O/c0.bin $O/circuit_atlas.jpg $G;; esac
 $PY pack_light.py $O/c0.bin $G $A/circuit.bin
 [ -f ${SITE:-x}/barriers.json ] && $PY pit_json.py $A/pit.json $SITE/barriers.json
+$PY roam_json.py $A/roam.json
 cp $O/circuit_atlas.jpg $O/gl_atlasn.jpg $O/circuit_class.jpg $O/circuit_land.jpg $O/circuit_near.jpg $G/gl_*.jpg $A/
 $PY -c "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[2],quality=75,subsampling=0,optimize=True)" $O/circuit_road.jpg $A/circuit_road.jpg

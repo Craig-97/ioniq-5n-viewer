@@ -6,7 +6,7 @@ OUT=sys.argv[1] if len(sys.argv)>1 else KH+'out'
 def save(a,n,q,ss=0): Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).save(f'{OUT}/{n}',quality=q,subsampling=ss,optimize=True)
 def cloudshade(x,z): 
     """soft moving-cloud shadows, none near the circuit"""
-    n1=noise(1024,120,77,3); c=bil(n1,np.asarray(x)/14.+512,np.asarray(z)/14.+512); r=np.hypot(np.asarray(x)-45,np.asarray(z)-190); return 1-.62*sm(.35,1.1,c)*sm(560,1100,r)
+    n1=noise(1024,120,77,3); c=bil(n1,np.asarray(x)/14.+512,np.asarray(z)/14.+512); r=np.hypot(np.asarray(x)-45,np.asarray(z)-150); return 1-.62*sm(.35,1.1,c)*sm(560,1100,r)
 if __name__=='__main__':
     n=np.load(KH+'near.npz'); A,grav,hard=n['A'],n['grav'],n['hard']; H=GH; gz_,gx_=np.gradient(cv2.GaussianBlur(H,(0,0),1.)); Nn=np.stack([-gx_,np.ones_like(H),-gz_],-1); Nn/=np.linalg.norm(Nn,axis=-1,keepdims=True); nl=np.clip(Nn@SUN,0,1)
     P=np.stack([gx,H+.03,gz],-1).reshape(-1,3); v=np.concatenate([sunvis(P[i:i+262144],self_=.0) for i in range(0,len(P),262144)]).reshape(NW,NW); sunl=v*nl/SUN[1]*.62                 # .62 = flat ground in full sun

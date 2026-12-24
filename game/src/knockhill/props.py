@@ -20,7 +20,7 @@ class Soup:
 SP=Soup(); UPV=np.array([0,1.,0])
 def d3(v): return np.array([v[0],0,v[1]])
 def gy(x,z):
-    x=np.asarray(x,float); z=np.asarray(z,float); return np.where(np.maximum(np.abs(x-45),np.abs(z-190))<490,ground_y(x,z),yy(x,z))
+    x=np.asarray(x,float); z=np.asarray(z,float); return np.where(np.maximum(np.abs(x-45),np.abs(z-150))<490,ground_y(x,z),yy(x,z))
 def base(x,z): return float(gy(x,z))
 # ------------------------------------------------------------------ barriers
 def barrier(b,pattern):
@@ -136,13 +136,14 @@ nb=0
 for b in BLD:
     if not near(b['g'],545): continue
     c=np.array(b['g'].exterior.coords); s,l,d=frenet(c); nb+=1; nm=b['name'] or ''; near_pit=np.hypot(b['g'].centroid.x+20,b['g'].centroid.y+60)<150; a=b['area']; h=height_of(b); cx=b['g'].centroid
-    if near_pit and b['cls']!='garages' and nm!='Scrutineering': pit_props.solid(nm or 'building',h,ring_ccw(b['g'].simplify(.35)),True)
+    if b['cls']!='garages' and nm!='Scrutineering' and not (a<24 and d.min()<34): pit_props.solid(nm or 'building',h,ring_ccw(b['g'].simplify(.35)),True)
     if b['cls']=='shelter': stand(b) if b['area']>250 else shelter(b,['c_greenp'])
     elif nm=='Race Control': building(b,['green','greenwin'],h,front=['greenwin','glass'])
     elif nm=='Circuit Office': building(b,['greenwin','greenwin'],h,front=['greenwin','greenwin'])
     elif b['cls']=='garages': pit_props.garages(); pit_props.trench()
     elif nm=='Medical Centre': building(b,'olive',h,'gable',roofcell='c_olive')                                                    # olive walls, white windows, dark gable roof in the dashcam still
     elif nm in('Media Centre','Champions’ Clubhouse'): building(b,'whitewin',h)
+    elif 40<cx.x<110 and -106<cx.y<-65: building(b,['green','greenwin'][a>100],h,'gable' if a>100 else 'flat')                              # kart centre and its sheds: green ribbed metal
     elif nm=='Kinnairds Restaurant': building(b,'greenwin',h,'gable')
     elif nm=='Scrutineering': pit_props.marquee(b['g'],0)
     elif nm=='Commentary Tower': building(b,['green','glass'],h)
@@ -233,6 +234,7 @@ for s0,s1,l0,l1 in((1165,1330,42,58),(1350,1480,44,54),(130,205,37,47)):
             if free(x,z,1.2): car(x,z,yawt(s)+np.pi/2+(np.pi if rv.random()<.5 else 0)+rv.normal(0,.05),van=rv.random()<.1); nv+=1
 for s_,l_,k_ in((2075.,27.6,0),(2082.,27.8,0),(2118.,27.5,0)):
     x,z=at(s_%L,l_); y=base(x,z); yw=yawt(s_%L)+.05; pit_props.vanm(x,z,yw); continue; SP.box([x,y+.35,z],(k_,2.3,2.55),yw,'c_white'); SP.box([x,y+1.55,z],(k_*.8,2.34,.55),yw,'c_darkglass',skip=('top',)); SP.box([x,y+.02,z],(k_*.7,1.9,.5),yw,'c_black',skip=('top',))
+import roam_props; roam_props.setup(globals()); roam_props.everything(free)
 pit_props.finish_(); print('buildings',nb,'vehicles',nv,'quads',SP.Q)
 # bodywork (SP.SM) is smooth: its corners are shared whatever light falls on them
 def finish():
@@ -250,7 +252,7 @@ def fence_mesh():
     V=snap(np.concatenate(V)); emit('fence',8,V,np.concatenate(F),fence=np.concatenate(A).astype(np.float32))
 # ------------------------------------------------------------------ write
 def write(path):
-    T_=np.load(KH+'trees.npz')['T']; g_=mesh.GROUND_Y(T_[:,:2]); g_=np.where(shapely.contains_xy(pit.region(),T_[:,0],T_[:,1]),np.nan,g_); T_[:,6]=np.where(np.isnan(g_)|(np.abs(T_[:,:2]-[45,190]).max(1)>511),T_[:,6],g_); r=np.hypot(T_[:,0]-45,T_[:,1]-190); ch=np.where(r>640,4,chunk_p(T_[:,:2])); blob=bytearray(); H=dict(q=dict(lo=QLO.tolist(),ext=QX.tolist()),meshes=[],trees=[],sun=SUN.round(5).tolist(),lg=LG,sunc=SUNC.tolist(),skyc=SKYC.tolist(),length=L,near=[NX0,NZ0,NW],land=[LX0,LZ0,LW*LR],names=NAMES)
+    T_=np.load(KH+'trees.npz')['T']; g_=mesh.GROUND_Y(T_[:,:2]); g_=np.where(shapely.contains_xy(pit.region(),T_[:,0],T_[:,1]),np.nan,g_); T_[:,6]=np.where(np.isnan(g_)|(np.abs(T_[:,:2]-[45,150]).max(1)>511),T_[:,6],g_); r=np.hypot(T_[:,0]-45,T_[:,1]-150); ch=np.where(r>640,4,chunk_p(T_[:,:2])); blob=bytearray(); H=dict(q=dict(lo=QLO.tolist(),ext=QX.tolist()),meshes=[],trees=[],sun=SUN.round(5).tolist(),lg=LG,sunc=SUNC.tolist(),skyc=SKYC.tolist(),length=L,near=[NX0,NZ0,NW],land=[LX0,LZ0,LW*LR],names=NAMES)
     def put(a): 
         while len(blob)%4: blob.append(0)
         o=len(blob); blob.extend(a.tobytes()); return [o,int(a.size)]
@@ -270,4 +272,4 @@ def write(path):
     j=json.dumps(H,separators=(',',':')).encode(); j+=b' '*(-(len(j)+12)%4); open(path,'wb').write(b'KHC1'+struct.pack('<II',len(j),len(blob))+j+bytes(blob)); print('triangles',tri,'bytes',12+len(j)+len(blob))
     import collections; q=collections.Counter(); [q.update({m['mat']:len(m['F'])}) for m in OUTM]; print(dict(q),'trees',2*len(T_),'meshes',len(OUTM)+5)
 if __name__=='__main__':
-    road(); pit_mesh(); bd=ground_mesh(); land(bd); finish(); fence_mesh(); write(sys.argv[1])
+    road(); pit_mesh(); road_meshes(); bd=ground_mesh(); land(bd); finish(); fence_mesh(); write(sys.argv[1])

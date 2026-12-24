@@ -5,7 +5,7 @@ from scipy.spatial import Delaunay
 from scipy.interpolate import LinearNDInterpolator
 GROUND_Y=None; GMAX=41000
 import mapbox_earcut as earcut
-import pit
+import pit,roads
 UVA=json.load(open(sys.argv[2])); R0=np.random.default_rng(99)
 QLO=np.array([NX0-1.,-90.,NZ0-1.]); QX=np.array([1026.,220.,1026.])                                    # one quantisation box for everything in the near square
 def snap(P): return np.round((P-QLO)/QX*65535)/65535*QX+QLO
@@ -64,6 +64,10 @@ def pit_mesh():
     for P,F,tr,mp in pit.emit_surface(m):
         c=chunk_p(P[F][:,:,[0,2]].mean(1))
         for q in np.unique(c): emit('road',int(q),P,F[c==q],track=tr,map=mp)
+def road_meshes():
+    for r in roads.ALL:
+        P,F,tr,mp,_=r.mesh(snap); c=chunk_p(P[F][:,:,[0,2]].mean(1))
+        for q in np.unique(c): emit('road',int(q),P,F[c==q],track=tr,map=mp)
 def PITEDGE():
     e=outline(1); w=[]
     for u in(pit.U0,pit.U1): p=pit.P2(u,float(pit.HWU(u))); w.append([p[0],road_y(u%L,pit.HWU(u)),p[1]])
@@ -71,7 +75,7 @@ def PITEDGE():
 # ------------------------------------------------------------------ ground
 def ground_mesh():
     """Points along the road edge, both faces of every tyre wall and a loose net; then more points wherever the surface is still further from the survey than the eye would notice"""
-    E={sd:outline(sd) for sd in(1,-1)}; pts=[E[1][:,[0,2]],E[-1][:,[0,2]]]; ys=[E[1][:,1],E[-1][:,1]]; inner=[]; CLR=lambda p:(lambda q,l,_:np.abs(l)-np.where(l>0,edge_lat(q,1),edge_lat(q,-1)))(*frenet(p)); box_=lambda p:np.abs(p-[45,190]).max(1)
+    E={sd:outline(sd) for sd in(1,-1)}; pts=[E[1][:,[0,2]],E[-1][:,[0,2]]]; ys=[E[1][:,1],E[-1][:,1]]; inner=[]; CLR=lambda p:(lambda q,l,_:np.abs(l)-np.where(l>0,edge_lat(q,1),edge_lat(q,-1)))(*frenet(p)); box_=lambda p:np.abs(p-[45,150]).max(1)
     wp=[];wy=[]
     for b in BAR:
         if b['kind']=='pitwall': continue
@@ -79,10 +83,10 @@ def ground_mesh():
     wp=np.concatenate(wp); wy=np.concatenate(wy)
     for off,st in((1.5,2.),(3.8,3.4),(7.5,5.)):
         for sd in(1,-1): s=np.arange(0,L,st)+R0.uniform(0,st); p=at(s,(edge_lat(s,sd)+off)*sd); inner.append(p[CLR(p)>off*.93])
-    a=np.arange(-512+11,512,22.); X,Zz=np.meshgrid(a,a); g=np.stack([X.ravel()+45,Zz.ravel()+190],1)+R0.uniform(-7,7,(X.size,2)); inner.append(g[(CLR(g)>11)&(box_(g)<500)])
-    b=np.linspace(-512,512,65); bd=np.unique(np.concatenate([np.c_[b,np.full(65,-512)],np.c_[b,np.full(65,512)],np.c_[np.full(65,-512),b],np.c_[np.full(65,512),b]]),axis=0)+[45,190]
-    pm=pit.surface_mesh(PITEDGE(),snap); RP=pit.region(); RB=RP.buffer(.45); RC=RP.buffer(1.2); [shapely.prepare(g) for g in(RP,RB,RC)]; outp=lambda p,g:~shapely.contains_xy(g,p[:,0],p[:,1]); k_=outp(wp,RB); wp,wy=wp[k_],wy[k_]
-    pb=pm['B'].reshape(-1,3); pts.append(pb[:,[0,2]]); ys.append(pb[:,1]); a_=np.arange(-.2,pit.GL+.3,.8); t_=a_<37.6; up=pit.G2(a_,np.full(len(a_),11.2)); yu=gh(up[:,0],up[:,1]); fl=pit.surf(*pit.G2(a_,np.full(len(a_),8.)).T)
+    a=np.arange(-512+11,512,22.); X,Zz=np.meshgrid(a,a); g=np.stack([X.ravel()+45,Zz.ravel()+150],1)+R0.uniform(-7,7,(X.size,2)); inner.append(g[(CLR(g)>11)&(box_(g)<500)])
+    b=np.linspace(-512,512,65); bd=np.unique(np.concatenate([np.c_[b,np.full(65,-512)],np.c_[b,np.full(65,512)],np.c_[np.full(65,-512),b],np.c_[np.full(65,512),b]]),axis=0)+[45,150]
+    pm=pit.surface_mesh(PITEDGE(),snap); RP=unary_union([pit.region(),roads.region()]); RB=RP.buffer(.45); RC=RP.buffer(1.2); [shapely.prepare(g) for g in(RP,RB,RC)]; outp=lambda p,g:~shapely.contains_xy(g,p[:,0],p[:,1]); k_=outp(wp,RB); wp,wy=wp[k_],wy[k_]
+    pb=np.concatenate([pm['B'].reshape(-1,3)]+[r.mesh(snap)[4] for r in roads.ALL]); pts.append(pb[:,[0,2]]); ys.append(pb[:,1]); a_=np.arange(-.2,pit.GL+.3,.8); t_=a_<37.6; up=pit.G2(a_,np.full(len(a_),11.2)); yu=gh(up[:,0],up[:,1]); fl=pit.surf(*pit.G2(a_,np.full(len(a_),8.)).T)
     for v_,k_,y_ in((9.72,t_,fl+.02),(9.86,t_,yu),(8.80,~t_,yu)): g_=pit.G2(a_[k_],np.full(k_.sum(),v_)); pts.append(g_); ys.append(y_[k_])          # behind the garages: a trench with a wall, further along the bank comes up to the building
     rest=np.concatenate(inner); rest=rest[np.abs(wall_off(rest)[0])>1.05]; rest=rest[outp(rest,RB)&outp(rest,pit.rectg(-.6,pit.GL+.6,8.,11.))]; by=yy(bd[:,0]*1.,bd[:,1]*1.); gc=CLR(GP); wo=np.abs(wall_off(GP)[0]); use=outp(GP,RC)&outp(GP,pit.rectg(-1.,pit.GL+1.,8.,11.))&(gc>1.3)&(wo>1.1)&(box_(GP)<509); SP_=GP[use]; SY=gh(SP_[:,0],SP_[:,1]).astype(float); r=gc[use]; TOL=np.interp(r,[0,10,40,120,300,600],[.045,.06,.11,.24,.45,.8]); y=gh(rest[:,0],rest[:,1]).astype(float)
     for it in range(20):
@@ -102,23 +106,23 @@ def land(bd):
     d=14.
     while d<46000:
         st=16+.058*d; per=8*(512+d); m=int(per/st); u=(np.arange(m)+q.random(m)*.7)/m*8; e=512+d+q.uniform(-.3,.3,m)*st; k_=np.floor(u/2).astype(int); f=(u%2)-1; rr=np.where(True,1.,1.); 
-        sq=np.stack([np.where(k_==0,f,np.where(k_==1,1,np.where(k_==2,-f,-1))),np.where(k_==0,-1,np.where(k_==1,f,np.where(k_==2,1,-f)))],1); rad=np.hypot(sq[:,0],sq[:,1]); mix=sm(0,2500,d); sq=sq/(rad[:,None]**mix); P.append(sq*e[:,None]+[45,190]); d+=st*.92
+        sq=np.stack([np.where(k_==0,f,np.where(k_==1,1,np.where(k_==2,-f,-1))),np.where(k_==0,-1,np.where(k_==1,f,np.where(k_==2,1,-f)))],1); rad=np.hypot(sq[:,0],sq[:,1]); mix=sm(0,2500,d); sq=sq/(rad[:,None]**mix); P.append(sq*e[:,None]+[45,150]); d+=st*.92
     P=np.concatenate(P); 
     for r in rows('land_far'):                                # hill tops, so that skylines keep their height
-        if r['class']=='peak': g=local_geom(r['geometry']); P=np.r_[P,[[g.x,g.y]]] if max(abs(g.x-45),abs(g.y-190))>560 else P
-    y=yy(P[:,0],P[:,1]); r=np.hypot(P[:,0]-45,P[:,1]-190); y=y+np.interp(np.hypot(P[:,0]+1139,P[:,1]-319),[0,220,420],[7.,3.,0.]); V=np.r_[bd,np.c_[P[:,0],y,P[:,1]]]
-    t=Delaunay(V[:,[0,2]]).simplices; c=V[t][:,:,[0,2]].mean(1); t=t[(np.abs(c-[45,190]).max(1)>511.5)]; a,b_,c_=V[t[:,0]],V[t[:,1]],V[t[:,2]]; fn=np.cross(b_-a,c_-a); t=np.where((fn[:,1]<0)[:,None],t[:,::-1],t); fn=np.where((fn[:,1]<0)[:,None],-fn,fn); N=np.zeros_like(V); [np.add.at(N,t[:,i],fn) for i in range(3)]; N/=np.linalg.norm(N,axis=1)[:,None]
-    asl=V[:,1]+Y0+np.hypot(V[:,0]-45,V[:,2]-190)**2/(2*7.4e6); rr=np.hypot(V[:,0]-45,V[:,2]-190); from tex_maps import cloudshade
+        if r['class']=='peak': g=local_geom(r['geometry']); P=np.r_[P,[[g.x,g.y]]] if max(abs(g.x-45),abs(g.y-150))>560 else P
+    y=yy(P[:,0],P[:,1]); r=np.hypot(P[:,0]-45,P[:,1]-150); y=y+np.interp(np.hypot(P[:,0]+1139,P[:,1]-319),[0,220,420],[7.,3.,0.]); V=np.r_[bd,np.c_[P[:,0],y,P[:,1]]]
+    t=Delaunay(V[:,[0,2]]).simplices; c=V[t][:,:,[0,2]].mean(1); t=t[(np.abs(c-[45,150]).max(1)>511.5)]; a,b_,c_=V[t[:,0]],V[t[:,1]],V[t[:,2]]; fn=np.cross(b_-a,c_-a); t=np.where((fn[:,1]<0)[:,None],t[:,::-1],t); fn=np.where((fn[:,1]<0)[:,None],-fn,fn); N=np.zeros_like(V); [np.add.at(N,t[:,i],fn) for i in range(3)]; N/=np.linalg.norm(N,axis=1)[:,None]
+    asl=V[:,1]+Y0+np.hypot(V[:,0]-45,V[:,2]-150)**2/(2*7.4e6); rr=np.hypot(V[:,0]-45,V[:,2]-150); from tex_maps import cloudshade
     ns_=noise(1024,40,31,3); f=bil(ns_,(V[:,0]/70+512),(V[:,2]/70+512))[:,None]
     low=np.array([.050,.082,.030])*(1+.16*f)+np.array([.03,.012,.008])*np.clip(f-.6,0,1); moor=np.array([.070,.072,.038])*(1+.12*f); c=low+(moor-low)*sm(190,330,asl)[:,None]; insat=rr<8200; cs=sat(V[:,0],V[:,2],sm=2)[:,:3]*[1.,1.1,.92]; c=np.where(insat[:,None],cs,c); c=np.where((asl<1.5)[:,None],[.10,.135,.17],c)
-    lit=c*(SUNC*(np.clip(N@SUN,0,1)*cloudshade(V[:,0],V[:,2]))[:,None]+SKYC*.95); w=1-sm(4700,5050,np.abs(V[:,[0,2]]-[45,190]).max(1))
+    lit=c*(SUNC*(np.clip(N@SUN,0,1)*cloudshade(V[:,0],V[:,2]))[:,None]+SKYC*.95); w=1-sm(4700,5050,np.abs(V[:,[0,2]]-[45,150]).max(1))
     Vs=[V];Cs=[np.c_[lit,w]];Fs=[t];base=len(V)
     def add(P,F,rgb):
         nonlocal base; P=np.asarray(P,float); F=np.asarray(F); Q=P[F].reshape(-1,3); n_=np.cross(Q[1::3]-Q[::3],Q[2::3]-Q[::3]); n_/=np.linalg.norm(n_,axis=1)[:,None]+1e-9; li=np.asarray(rgb)*(SUNC*np.clip(n_@SUN,0,1)[:,None]+SKYC*(.55+.45*n_[:,1:2])); Vs.append(Q); Cs.append(np.c_[np.repeat(li,3,0),np.zeros(len(Q))]); Fs.append(np.arange(len(Q)).reshape(-1,3)+base); base+=len(Q)
     nt=0
     for r_ in rows('infrastructure_far'):
         if r_['class']=='generator' and 'wind' in str(r_.get('source_tags')):
-            g=local_geom(r_['geometry']).centroid; dist=np.hypot(g.x-45,g.y-190)
+            g=local_geom(r_['geometry']).centroid; dist=np.hypot(g.x-45,g.y-150)
             if not 560<dist<6500: continue
             nt+=1; H_=62.; y=float(yy(g.x,g.y)); ph=q.uniform(0,2.1); w=np.array([-.72,0,.69]); rt=np.array([.69,0,.72]); hub=np.array([g.x,y+H_,g.y]); 
             ring=lambda yb,rad:[[g.x+rad*np.cos(a),yb,g.y+rad*np.sin(a)] for a in np.arange(5)*2*np.pi/5]; Pp=ring(y-1,2.1)+ring(y+H_,1.2); add(Pp,[[i,5+i,(i+1)%5] for i in range(5)]+[[(i+1)%5,5+i,5+(i+1)%5] for i in range(5)],[.78,.79,.80])
@@ -127,7 +131,7 @@ def land(bd):
                 a=ph+b*2*np.pi/3; u=np.array([0,1,0])*np.cos(a)+rt*np.sin(a); v=np.array([0,1,0])*-np.sin(a)+rt*np.cos(a); Pp=[fr+v*1.1,fr-v*1.1,fr+u*9-v*1.6,fr+u*9+v*1.3,fr+u*33-v*.35,fr+u*33+v*.15]; f_=[[0,1,2],[0,2,3],[3,2,4],[3,4,5]]; add(Pp,f_+[x[::-1] for x in f_],[.80,.81,.82])
     nb=0
     for b in BLD:
-        g=b['g']; c=g.centroid; e=max(abs(c.x-45),abs(c.y-190))
+        g=b['g']; c=g.centroid; e=max(abs(c.x-45),abs(c.y-150))
         if e<540 or e>1500 or b['area']<45: continue
         r_=np.array(g.minimum_rotated_rectangle.exterior.coords)[:4]; y=float(yy(r_[:,0],r_[:,1]).min()); h=3.2 if b['area']<260 else 5.; l1=np.hypot(*(r_[1]-r_[0])); l2=np.hypot(*(r_[2]-r_[1])); r_=r_ if l1>=l2 else np.roll(r_,-1,0); rd=h+min(l1,l2)*.28; P4=[[*r_[i]] for i in range(4)]; m1=(r_[1]+r_[2])/2; m2=(r_[3]+r_[0])/2
         Pp=[[p[0],y,p[1]] for p in P4]+[[p[0],y+h,p[1]] for p in P4]+[[m1[0],y+rd,m1[1]],[m2[0],y+rd,m2[1]]]; f_=[[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7],[5,6,8],[7,4,9]]; rf=[[4,5,8],[4,8,9],[6,7,9],[6,9,8]]
