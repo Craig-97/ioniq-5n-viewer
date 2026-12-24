@@ -199,3 +199,7 @@ def fine(p, h):
         if not m.any(): break
         V, F, a = split_edges(V, F, m, [p[k] for k in K if k != 'V']); p = dict(zip([k for k in K if k != 'V'], a), V=V, F=F)
     return p
+def wheel_of(src, rims, tyre, rr, unit, sx=1., refine=None, **k):
+    """parts of the source's left wheel with the hub at the origin, rim of radius rr (metres)"""
+    s = Src(OBD + src + '.glb'); V = s.items[tyre]['V']; c = (V.max(0) + V.min(0)) / 2; r = max(np.hypot(*(s.items[i]['V'][:, 1:] - c[1:]).T).max() for i in rims); f = rr / r; print('wheel centre', c, 'tyre r', np.ptp(V[:, 1]) / 2 * unit, 'w', np.ptp(V[:, 0]) * unit, 'rim r', r * unit)
+    return [p for p in load(src, dict(fit=lambda V, i: (V - c) * [unit * sx, f, f], refine=refine or {}, drop=[i for i in range(len(s.items)) if i not in rims], **k))]

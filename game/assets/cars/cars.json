@@ -507,5 +507,75 @@
    "changes": "scaled to the published size, front wheels straightened, thinned, textures baked into vertex colour, tyres, brakes, plates and driver replaced or added, right-hand drive"
   },
   "notes": "Car with catalyst, 195 PS. Weight distribution, redline, idle, frontal area and the screen values of the paints are estimated; tyres 205/55 R15. Gear ratios as published for the five-speed with direct fifth."
+ },
+ {
+  "id": "meganers250",
+  "name": "Renault Megane RS 250 Cup",
+  "year": 2010,
+  "length": 4.299,
+  "width": 1.848,
+  "height": 1.435,
+  "wheelbase": 2.636,
+  "trackF": 1.59,
+  "trackR": 1.546,
+  "radiusF": 0.3236,
+  "radiusR": 0.3236,
+  "mass": 1387,
+  "powerKW": 184,
+  "torqueNm": 340,
+  "drive": "fwd",
+  "frontWeight": 0.63,
+  "cdA": 0.75,
+  "cdANote": "estimated (cd about 0.34, 2.2 m2)",
+  "topSpeedMph": 156,
+  "zeroTo60": 6.1,
+  "redline": 6500,
+  "idle": 800,
+  "cylinders": 4,
+  "layout": "2.0 litre inline four, turbo, front, crossways",
+  "gears": [
+   3.154,
+   2.0,
+   1.421,
+   1.107,
+   0.88,
+   0.745
+  ],
+  "finalDrive": 3.77,
+  "colours": [
+   {
+    "name": "Liquid Yellow",
+    "hex": "#e8c50c",
+    "metallic": true
+   },
+   {
+    "name": "Glacier White",
+    "hex": "#eef0ef",
+    "metallic": false
+   },
+   {
+    "name": "Deep Black",
+    "hex": "#0d0e10",
+    "metallic": true
+   },
+   {
+    "name": "Flame Red",
+    "hex": "#a3131c",
+    "metallic": false
+   }
+  ],
+  "sources": [
+   "https://www.topgear.com/car-reviews/renault/megane-renaultsport",
+   "https://zeperfs.com",
+   "https://lapmeta.com",
+   "https://en.wikipedia.org/wiki/Renault_M%C3%A9gane_Renault_Sport"
+  ],
+  "credit": {
+   "author": "Ddiaz Design",
+   "licence": "CC BY-NC-SA 4.0",
+   "link": "https://sketchfab.com/3d-models/2010-renault-megane-rs-250-cup-9b354d3413c64215a3c576cc6ffb3ca3",
+   "changes": "scaled to the published size, textures baked into vertex colour, cabin, tyres, brakes, plates and driver replaced or added, right-hand drive"
+  },
+  "notes": "Tracks, gear ratios, final drive, redline and idle from memory of the factory data, not found again on the web; weight distribution, cdA and the screen values and exact names of the paints estimated. Tyres 235/40 R18 (option)."
  }
 ]
