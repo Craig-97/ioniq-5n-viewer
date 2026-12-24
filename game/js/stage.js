@@ -1,6 +1,7 @@
 // The picture. The player's car stands still at the middle of its own scene, with all its stored light, and the circuit is turned and moved round it.
 import * as T from '../view/vendor/three.min.js';
 import {GLTFLoader} from '../view/vendor/three.min.js';
+import {load} from './load.js';
 import {seatMaterials, studioEnv} from '../view/looks.js';
 import {cabinMaterials, LIVE as DIAL} from '../view/cabin.js';
 import {buildMask} from '../view/mask.js';
@@ -15,7 +16,7 @@ const A = new URL('../assets/', import.meta.url).href, LIVE = 2, GLASS = 3, GRAS
 const CG = new T.Vector3(HAND * SEAT, GROUND + IONIQ.h - .017, 1.63 - IONIQ.wheelbase * (1 - IONIQ.front));      // centre of gravity in the car's scene
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = T.MathUtils.clamp, ease = (a, b, k) => a + (b - a) * k;
 export const VIEWS = [['driver', 'Driver'], ['passenger', 'Passenger'], ['bonnet', 'Bonnet'], ['bumper', 'Bumper'], ['chase', 'Chase'], ['far', 'Chase, far'], ['side', 'Side'], ['tv', 'Trackside']];
-const FILES = {circuit: ['circuit.bin', 3.5], car: ['car.glb', 7.2], cabin: ['cabin.glb', 13.6], seat: ['seat_lo.glb', 1.1], driver: ['driver.glb', 2.4], light: ['light.bin', .6]};
+const FILES = {circuit: ['circuit.bin', 7.4], car: ['car.glb', 7.2], cabin: ['cabin.glb', 13.6], seat: ['seat_lo.glb', 1.1], driver: ['driver.glb', 2.4], light: ['light.bin', .6]};
 // real paints of the IONIQ 5 N; hex: colour in the open, metal: share of flake
 export const COLOURS = [
   {id: 'ecotronic', name: 'Ecotronic Grey Pearl', lin: [.113, .138, .159], metal: .80, rough: .50},
@@ -31,7 +32,7 @@ export const COLOURS = [
 ];
 export const css = c => '#' + new T.Color().setRGB(...c.lin.map(x => c.metal > .3 && !c.matt ? Math.min(1, x * 1.35) : x), T.LinearSRGBColorSpace).getHexString(T.SRGBColorSpace);
 export const QUALITY = {low: {ratio: .75, msaa: 0, grass: .25, shadow: 1024, mirror: 3, env: 4, glow: false}, medium: {ratio: 1, msaa: 2, grass: .6, shadow: 2048, mirror: 2, env: 2, glow: true}, high: {ratio: 1.25, msaa: 4, grass: 1, shadow: 2048, mirror: 1, env: 1, glow: true}, ultra: {ratio: 2, msaa: 4, grass: 1, shadow: 4096, mirror: 1, env: 1, glow: true}};
-async function get(name, tell) { const r = await fetch(A + name); if (!r.ok) throw Error(name + ' ' + r.status); if (!r.body) return r.arrayBuffer(); const rd = r.body.getReader(), P = []; let n = 0; for (;;) { const {done, value} = await rd.read(); if (done) break; P.push(value); n += value.length; tell?.(n / 1e6); } return new Blob(P).arrayBuffer(); }
+const get = (name, tell) => load(A + name, tell);
 const breathe = () => new Promise(r => setTimeout(r));
 export class Stage {
   constructor(canvas) {
