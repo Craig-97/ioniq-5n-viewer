@@ -141,7 +141,7 @@ def orient_out(p):
     g = np.cross(p['V'][p['F'][:, 1]] - p['V'][p['F'][:, 0]], p['V'][p['F'][:, 2]] - p['V'][p['F'][:, 0]]); m = p['V'][p['F']].mean(1); b = (g * (m + [0, 0, 1e-3])).sum(1) < 0; p['F'][b] = p['F'][b][:, ::-1]; p['N'] = smooth(p['V'], p['F']); return p
 def pipe(c, P, r, l=.12, one=True, squash=1., m='pipe'):
     """exhaust end pointing backwards"""
-    p = wheels.lathe([(0, r * .90), (.006, r), (-l * .1, r * 1.0), (-l, r)], 28, (.45, .45, .46), M=1., R=.2); q = wheels.lathe([(0, r * .90), (-l, r * .86)], 28, (.02, .02, .02), R=.6, flip=True); e = wheels.lathe([(-l * .9, 0), (-l * .9, r)], 28, (.004, .004, .004), R=.9); p = join([p, q, e]); R = np.array([[0, 1., 0], [0, 0, 1], [-1, 0, 0]]); s = R; p = moved(p, (0, 0, 0), np.array([[0, 0, 1.], [0, 1, 0], [-1, 0, 0]])); p['V'][:, 1] *= squash; c.add(moved(p, P), None, one)
+    p = wheels.lathe([(0, r * .90), (.006, r), (-l * .1, r * 1.0), (-l, r)], 28, (.45, .45, .46), M=1., R=.2); q = wheels.lathe([(0, r * .90), (-l, r * .86)], 28, (.02, .02, .02), R=.6, flip=True); e = two(wheels.lathe([(-l * .3, 0), (-l * .3, r * .98)], 28, (.004, .004, .004), R=.9)); p = join([p, q, e]); R = np.array([[0, 1., 0], [0, 0, 1], [-1, 0, 0]]); s = R; p = moved(p, (0, 0, 0), np.array([[0, 0, 1.], [0, 1, 0], [-1, 0, 0]])); p['V'][:, 1] *= squash; c.add(moved(p, P), None, one)
 def orient(p):
     V, F = p['V'], p['F']; g = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); b = np.einsum('ij,ij->i', g, p['N'][F].sum(1)) < 0; p['F'] = F.copy(); p['F'][b] = F[b][:, ::-1]; return p
 def two(p): q = {k: v.copy() for k, v in p.items()}; q['F'] = q['F'][:, ::-1]; q['N'] = -q['N']; return join([orient(p), q])

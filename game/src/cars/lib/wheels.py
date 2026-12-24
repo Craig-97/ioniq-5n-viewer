@@ -53,7 +53,15 @@ def face(polys, dish, r0, r1, hub, h=.0045, bevel=.006, bevd=.004, depth=.05, gr
     e = edges(p); E_ = p['V'][e]; m = E_.mean(1); rr = np.hypot(m[:, 1], m[:, 2]); an = np.arctan2(m[:, 2], m[:, 1]) % (2 * np.pi); ok = (rr < r1 - 1e-4) & (rr > r0 + 1e-4) & ((np.abs((an + 1e-4) % a1) > 2e-4) if fold > 1 else True); e = e[ok]; a, b = p['V'][e[:, 0]], p['V'][e[:, 1]]; k = np.arange(len(e)); nn = len(e); q = np.array([depth, 0, 0])
     w = part(np.vstack([a, b, b - q, a - q]), np.vstack([np.c_[k, k + nn, k + 2 * nn], np.c_[k, k + 2 * nn, k + 3 * nn]]), np.vstack([nz(np.cross(b - a, -q))] * 4), C=side if side is not None else col, M=M, R=min(1, R + .1)); c = nz(np.cross(w['V'][w['F'][:, 1]] - w['V'][w['F'][:, 0]], w['V'][w['F'][:, 2]] - w['V'][w['F'][:, 0]]))
     y = w['V'][w['F']].mean(1); out = f(y[:, 1:] + c[:, 1:] * .0015); fl = out < f(y[:, 1:]); w['F'][fl] = w['F'][fl][:, ::-1]; sg = nz(np.cross(w['V'][w['F'][:, 1]] - w['V'][w['F'][:, 0]], w['V'][w['F'][:, 2]] - w['V'][w['F'][:, 0]])); N = np.zeros_like(w['N']); [np.add.at(N, w['F'][:, j], sg) for j in range(3)]; w['N'] = nz(N); w['A'][2 * nn:] = .35; w['A'][:2 * nn] = .8; w = tidy(w, corner=.6)
-    p = simplify(p, n * .62 / fold, wn=.004, wc=.01); w = simplify(w, n * .38 / fold, wn=.002, wc=.003, wa=.002); o = [p, w]; al = join(o); return join([moved(al, R=rotx(a1 * j)) for j in range(fold)]) if fold > 1 else al
+    p = keep(p, n * .62 / fold, wn=.004, wc=.01); w = keep(w, n * .38 / fold, wn=.002, wc=.003, wa=.002); o = [p, w]; al = join(o); return join([moved(al, R=rotx(a1 * j)) for j in range(fold)]) if fold > 1 else al
+def keep(p, n, **k):
+    """simplify, but with more triangles than asked for when the part would lose surface"""
+    ar = lambda q: np.linalg.norm(np.cross(q['V'][q['F'][:, 1]] - q['V'][q['F'][:, 0]], q['V'][q['F'][:, 2]] - q['V'][q['F'][:, 0]]), axis=1).sum(); a = ar(p)
+    while n < len(p['F']):
+        q = simplify(p, n, **k)
+        if len(q['F']) and ar(q) > .95 * a: return q
+        n *= 1.4
+    return p
 def moved(p, R): r = {k: v.copy() for k, v in p.items() if hasattr(v, 'copy')}; r['V'] = r['V'] @ R.T; r['N'] = r['N'] @ R.T; return r
 def barrel(ro, x0, x1, n=64, lip=.006, col=(.05, .05, .055), M=.6, R=.35, well=.03):
     """rim ring: outer lip at x0 (outside), inside to x1"""

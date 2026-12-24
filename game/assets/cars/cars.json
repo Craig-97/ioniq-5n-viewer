@@ -142,6 +142,80 @@
   "notes": "Track widths, weight distribution, redline and drag area are estimates; colours are matched by eye."
  },
  {
+  "id": "golfgti75",
+  "name": "Volkswagen Golf GTI (Mk 7.5)",
+  "year": 2017,
+  "length": 4.268,
+  "width": 1.799,
+  "height": 1.442,
+  "wheelbase": 2.631,
+  "trackF": 1.538,
+  "trackR": 1.516,
+  "radiusF": 0.313,
+  "radiusR": 0.313,
+  "mass": 1364,
+  "powerKW": 169,
+  "torqueNm": 350,
+  "drive": "fwd",
+  "frontWeight": 0.62,
+  "cdA": 0.69,
+  "cdANote": "Cd 0.31 published for the Mk 7, frontal area 2.21 m2",
+  "topSpeedMph": 155,
+  "zeroTo60": 6.2,
+  "redline": 6500,
+  "idle": 800,
+  "cylinders": 4,
+  "layout": "inline four, turbo, transverse front",
+  "gears": [
+   3.77,
+   2.09,
+   1.47,
+   1.1,
+   0.89,
+   0.74
+  ],
+  "finalDrive": 3.45,
+  "colours": [
+   {
+    "name": "Tornado Red",
+    "hex": "#c00d16",
+    "metallic": false
+   },
+   {
+    "name": "Pure White",
+    "hex": "#e9eaea",
+    "metallic": false
+   },
+   {
+    "name": "Deep Black",
+    "hex": "#0e0f11",
+    "metallic": true
+   },
+   {
+    "name": "Indium Grey",
+    "hex": "#4b4e52",
+    "metallic": true
+   },
+   {
+    "name": "Reflex Silver",
+    "hex": "#b4b8bc",
+    "metallic": true
+   },
+   {
+    "name": "Atlantic Blue",
+    "hex": "#12305c",
+    "metallic": true
+   }
+  ],
+  "sources": [
+   "https://www.auto-data.net/en/compare?carId1=39073 (track widths, manual)",
+   "https://www.encycarpedia.com/volkswagen/17-golf-gti-hatch (mass)",
+   "https://paultan.org/research/volkswagen/golf-gti/mk7.5/5-door-2018/",
+   "Wikimedia Commons: 2017 Volkswagen Golf GTi TSi 2.0 Front.jpg and Rear.jpg, and other Mk 7 and 7.5 photographs (shape)"
+  ],
+  "notes": "Gear ratios and final drive are from memory, not from a source: the real box has two final drives, given here as one with fifth and sixth converted. Weight split and redline are estimates; colours are matched by eye."
+ },
+ {
   "id": "bmwm2",
   "name": "BMW M2 (F87)",
   "year": 2016,
@@ -209,6 +283,73 @@
    "changes": "stand and livery removed, scaled to the published size, thinned, textures baked into vertex colour, tyres, brakes, cabin, plates and driver added"
   },
   "notes": "Six-speed manual, unladen weight to DIN. Overboost torque 500 Nm (465 without). Tracks, gear ratios, redline and idle from memory of BMW's data sheet, not found again on the web; frontWeight, cdA and the screen values of the paints estimated. Tyres 245/35 R19 and 265/35 R19."
+ },
+ {
+  "id": "civicek9",
+  "name": "Honda Civic Type R (EK9)",
+  "year": 1998,
+  "length": 4.18,
+  "width": 1.695,
+  "height": 1.36,
+  "wheelbase": 2.62,
+  "trackF": 1.48,
+  "trackR": 1.48,
+  "radiusF": 0.298,
+  "radiusR": 0.298,
+  "mass": 1050,
+  "powerKW": 136,
+  "torqueNm": 160,
+  "drive": "fwd",
+  "frontWeight": 0.62,
+  "cdA": 0.64,
+  "cdANote": "estimated (cd about 0.34, 1.9 m2)",
+  "topSpeedMph": 140,
+  "zeroTo60": 6.7,
+  "redline": 8400,
+  "idle": 800,
+  "cylinders": 4,
+  "layout": "1.6 litre inline four, front, crossways",
+  "gears": [
+   3.23,
+   2.105,
+   1.458,
+   1.107,
+   0.848
+  ],
+  "finalDrive": 4.4,
+  "colours": [
+   {
+    "name": "Championship White",
+    "hex": "#ece9dc",
+    "metallic": false
+   },
+   {
+    "name": "Starlight Black Pearl",
+    "hex": "#101214",
+    "metallic": true
+   },
+   {
+    "name": "Vogue Silver Metallic",
+    "hex": "#b4b7b8",
+    "metallic": true
+   },
+   {
+    "name": "Milano Red",
+    "hex": "#b8101a",
+    "metallic": false
+   }
+  ],
+  "sources": [
+   "https://www.goo-net-exchange.com/catalog/HONDA__CIVIC/2001466",
+   "https://en.wikipedia.org/wiki/Honda_Civic_Type_R"
+  ],
+  "credit": {
+   "author": "tiedtke",
+   "licence": "CC BY 4.0",
+   "link": "https://sketchfab.com/3d-models/honda-civic-type-r-98-free-asset-b9604dd71c6546ec842702682019492a",
+   "changes": "scaled to the published size, thinned, cabin, tyres, brakes, plates and driver replaced or added, lamps coloured, rims painted white"
+  },
+  "notes": "185 PS. Weight distribution, idle, cdA and the screen values of the paints estimated; only Championship White was confirmed on the web. Tyres 195/55 R15. The model's six-spoke rims are not the factory ones."
  },
  {
   "id": "bmwe46m3",
