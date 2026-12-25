@@ -18,7 +18,7 @@ w.z=0.;
 w.y=0.;
 #endif
 w/=w.x+w.y+w.z;pose(B,w,a2,p,vec4(normalize(n),0.),P,N);if(a3.w>0.){vec3 P2,N2;pose(B,w,vec4(a3.xyz,0.),p,vec4(normalize(n),0.),P2,N2);P=mix(P,P2,a3.w);N=mix(N,N2,a3.w);}
-P.y=max(P.y,a2.w);P*=a1.y;float c=cos(a0.w),s=sin(a0.w);P=vec3(c*P.x+s*P.z,P.y,c*P.z-s*P.x)+a0.xyz;N=normalize(vec3(c*N.x+s*N.z,N.y,c*N.z-s*N.x));vAo=float(t2.w)/255.;return true;}
+P.y=max(P.y,a2.w);P*=a1.y;float c=cos(a0.w),s=sin(a0.w);P=vec3(c*P.x+s*P.z,P.y,c*P.z-s*P.x)+a0.xyz;N=normalize(vec3(c*N.x+s*N.z,N.y,c*N.z-s*N.x));vAo=float(t2.w)/255.;if(t0.w==2u)vAo=max(vAo,.82);return true;}
 `;
 const DRAW = `void main(){vec3 P,N;uvec4 t0,t1;if(!person(P,N,t1,t0))return;vN=N;int who=int(a1.x);fKind=float(t0.w);vec2 u=vec2(t1.xy)/65535.;vec4 r=t0.w==0u?vec4(0.,0.,.5,1.):t0.w==1u?vec4(.5,0.,.5,.625):vec4(.5,.625,.5,.375);u=clamp(u,.004,.996);vU=(vec2(who&3,who>>2)+r.xy+u*r.zw)*.25;fTint=a5;fFade=a1.z;fLum=a1.w;vLit=a4.rgb;vSun=a4.w;put(P);}`;
 const SKIN = `uniform sampler2D tWho,tFold;flat varying vec4 fTint;flat varying float fFade,fKind,fLum;varying vec2 vU;varying vec3 vN,vLit;varying float vSun,vAo;
@@ -29,7 +29,7 @@ if(fKind<1.5){vec3 q=texture2D(tFold,vU).rgb*2.-1.;vec3 px=dFdx(vP),py=dFdy(vP);
 #endif
 if(fKind>3.5)b=fKind<4.5?vec3(.62,.60,.56):fKind<5.5?vec3(.03):fKind<6.5?vec3(.022,.023,.026):fTint.rgb;float cloth=fKind<.5?t.a:0.,skin=fKind>.5&&fKind<1.5?1.:0.;b=mix(b,fTint.rgb*min(dot(b,vec3(.3,.6,.1))/fLum,2.6),cloth*fTint.a);
 float ao=mix(1.,vAo*vAo*.35+vAo*.65,.9),sh=vSun*carSun(vP+N*.05+SUND*.04)*smoothstep(.05,.45,vAo),nl=dot(N,SUND);vec3 wrap=max(vec3(0.),(nl+skin*vec3(.16,.05,.03))/(1.+skin*vec3(.16,.05,.03)));
-vec3 E=vLit*wsky*(.55+.45*N.y)+vec3(.075,.085,.055)*SUNC*.55*vSun*max(0.,.55-.45*N.y);vec3 c=b*(SUNC*wrap*sh+E*ao);float ro=skin>.5?.52:fKind>1.5?.45:.82;c+=glint(N,V,ro,.04)*sh*(skin>.5?.7:1.);float f=pow(1.-max(dot(N,V),0.),4.);c+=skyward(reflect(-V,N))*f*.05*ao*(1.-ro*.6);
+vec3 E=vLit*wsky*(.55+.45*N.y)+vec3(.075,.085,.055)*SUNC*.55*vSun*max(0.,.55-.45*N.y);vec3 c=b*(SUNC*wrap*sh+E*ao);float ro=skin>.5?.52:fKind>3.5?.42:fKind>1.5?.66:.82;c+=glint(N,V,ro,.04)*sh*(skin>.5?.7:1.);float f=pow(1.-max(dot(N,V),0.),4.);c+=skyward(reflect(-V,N))*f*.05*ao*(1.-ro*.6);
 gl_FragColor=vec4(air(c),1.);`;
 // under the feet: a small dark patch, and where no moving shadows are drawn a long soft one away from the sun
 const FOOT = `attribute vec4 a0,a1,a4;varying vec2 q;varying vec2 k;void main(){vec2 d=-SUND.xz/length(SUND.xz);float l=1.72/SUND.y*length(SUND.xz)*a1.y,far=a1.z;vec2 p=position.xz;q=vec2(p.x,p.y);k=vec2(far*a4.w,1.);vec2 at=vec2(d.y,-d.x)*p.x*.42+d*(p.y*(l*.5*far+.42*(1.-far)+.1)+l*.45*far);put(vec3(a0.x+at.x,a0.y+a4.x*at.x+a4.y*at.y+.02,a0.z+at.y));gl_Position.z-=.0006*gl_Position.w;}`;
