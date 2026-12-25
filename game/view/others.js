@@ -86,6 +86,7 @@ export function buildOthers(uni, sky, parent, casters, skin) {
     // seen from the driver's seat: without the helmet the eye is in
     head(on) { const q = models.get(this.model)?.body0, o = this.lods[0][0]; if (q?.cut) o.geometry = on ? q.g : q.cut; }
     show(v) { this.root.visible = this.patch.visible = this.cast.visible = v; }
+    place_() { return this.berth || berth(models.get(this.model), this.info); }
     dispose() { parent.remove(this.root, this.patch); casters.remove(this.cast); for (const m of this.mats) m.dispose(); this.patch.material.dispose(); list.splice(list.indexOf(this), 1); }
   }
   return {Other, list, shared, dark, models, FRAG};
