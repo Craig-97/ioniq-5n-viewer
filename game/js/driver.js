@@ -75,7 +75,7 @@ export class Driver {
     const look = clamp(v * .32, L.lap.R.look, 17), a = L.lap.point(s + look, lane(s + look) + this.wide + (plain ? 0 : this.qv * look / v * .6), T0), R = c.R, dx = a.x - c.p[0], dz = a.z - c.p[2], x = dx * R[0] + dz * R[6], z = dx * R[2] + dz * R[8], lat = lane(s) - f.lat; this.latErr = lat; const beta = Math.atan2(c.v[0] * R[0] + c.v[2] * R[6], Math.max(2, c.forward));
     let kLine = L.get(L.k, s + v * .13); if (!plain) { // the bend of the lane it really drives
       const q = s + v * .13, h = 5 + v * .12, A = L.lap.point(q - h, lane(q - h), P0), B = L.lap.point(q, lane(q), P1), C = L.lap.point(q + h, lane(q + h), P2), ux = B.x - A.x, uz = B.z - A.z, wx = C.x - B.x, wz = C.z - B.z; kLine = 2 * (uz * wx - ux * wz) / (Math.hypot(ux, uz) * Math.hypot(wx, wz) * Math.hypot(ux + wx, uz + wz) || 1); this.kNow = kLine; } else this.kNow = 0;
-    const kGo = 2 * x / Math.max(9, x * x + z * z), k = .62 * kGo + .38 * kLine, us = .00125 * v * v, st = k * (S.wheelbase + us) + lat * .012 / (1 + v * .02) + (k * v - c.w[1]) * .055 + beta * .25;
+    const kGo = 2 * x / Math.max(9, x * x + z * z), k = .62 * kGo + .38 * kLine, us = .00125 * v * v, st = k * (S.wheelbase + us) + lat * .012 / (1 + v * .02) + (k * v - c.w[1]) * .055 + beta * .25 - c.pull;
     // no more steering than the front tyres can use
     const free = Math.atan2(c.v[0] * R[0] + c.v[2] * R[6] + c.w[1] * c.a, v), lim = S.peakA * 1.05; o.steer = clamp(clamp(st, v > 5 ? free - lim : -9, v > 5 ? free + lim : 9) / S.steerMax, -1, 1);
     // speed: what the bend allows, a touch ahead for the feet's delay
