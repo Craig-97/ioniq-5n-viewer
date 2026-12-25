@@ -101,6 +101,6 @@ Sources and licences of the data are on the game's credits page, `credits.html`.
 
 ## Other cars
 
-Under Car in the menu. Weight, power, gears, tyres and driving aids follow published figures where there are any; `js/roster.js` and `assets/cars/cars.json` say which are estimated. The dashboards are drawn in the style of each car (`view/cockpit.js`), not copied part by part. Every car keeps its own lap times and ghost.
+Under Car in the menu. Weight, power, gears, tyres and driving aids follow published figures where there are any; `js/roster.js` and `assets/cars/cars.json` say which are estimated. The cabins are built by `view/cockpit.js` from the layouts in `view/cabins.js`, which were read off photographs and drive videos of the real cars: dials, vents, console, steering wheel, trim. The pictures were only looked at. Sizes are estimates, and small switches are simplified. Every car keeps its own lap times and ghost.
 
 `node test/anycar.mjs` checks every car on the keyboard, `node test/guest.cjs` goes through the menu, a race and free roam in one of them.
