@@ -251,6 +251,16 @@ a,b=np.array([31.75,299.4]),np.array([34.55,308.4]); a,b=[p+np.array([.95,-.30])
 rv=np.random.default_rng(12)
 pit_props.setup(globals()); from pit_props import truck,tent,car
 BU=unary_union([b['g'].buffer(1.5) for b in BLD if near(b['g'],545)]); used=[]
+# kept clear, as painted (view/marks.js): the aisles round the block in the middle, the yellow boxes, the learners' roads, the kart road
+def buf_(p,w): return LineString(p).buffer(w,cap_style=2)
+KEEP=unary_union([Polygon(p) for p in([(-187.1,-98.1),(-181.7,-101.5),(-150,-98.7),(-85,-89.2),(-61.7,-86),(-34.2,-82.3),(-1.7,-78.5),(-1.7,-76.9),(-50.8,-79.2),(-85,-83.75),(-119.6,-89),(-150,-93.6)],[(-191.7,-80.7),(-150,-74.8),(-119.6,-70.6),(-85,-64.6),(-40,-57.9),(-7.9,-53.9),(-7.5,-47),(-40,-51),(-85,-57.5),(-119.6,-64),(-150,-70.4),(-192,-75)],
+    [(-119,-89),(-112.2,-88),(-114.2,-69.8),(-121.2,-70.8)],[(-77.3,-82.7),(-70.4,-81.8),(-72.5,-62.9),(-78.9,-63.8)],[(4.6,-71.7),(10.4,-87.1),(14.2,-92.5),(19.6,-86.7),(17.1,-70)],[(37.3,-56.9),(41.5,-65.8),(45.8,-63.1),(41.9,-55.4)],[(-7.9,-53.9),(-5.8,-72.1),(-1.7,-77),(3,-77),(0,-53)])]
+    +[buf_([(-355,-135.2),(-266.1,-130.9),(-220.6,-127.8),(-226.1,-98.3),(-231.7,-91.1),(-291.1,-97.8)],3.6),buf_([(-296.4,-128.3),(-298,-111.7)],3.4),buf_([(-366.7,-123.9),(-368.6,-97.2),(-345.6,-90.2),(-336.1,-97.2),(-307.8,-99.7)],3.6),Point(-298.4,-103).buffer(8.7),Point(-361.3,-130.2).buffer(7.5),buf_([(46,-59.2),(73.5,-47.3),(95,-33.8),(125,-23.5),(167.5,-14.8)],4.2),buf_([(-205,-66),(-208.6,-35)],3.2)]).buffer(0)
+def row_(x,z,kind):
+    """the lorries of the middle block stand in two rows along its long sides, clear of the paint"""
+    if kind!='t' or not -184<x<-10 or not -105<z<-48: return x,z
+    top=np.interp(x,[-187,-150,-119.6,-85,-50.8,-1.7],[-98.1,-93.6,-89,-83.75,-79.2,-76.9]); bot=np.interp(x,[-191.7,-150,-119.6,-85,-70,-40,-7.9],[-80.7,-74.8,-70.6,-64.6,-62.5,-57.9,-53.9]); return x,(top+5.2 if z<(top+bot)/2 else bot-3.4)
+def clear_(x,z,yaw,l,w): d=np.array([np.cos(yaw),np.sin(yaw)])*(l/2-w/2); return not LineString([(x-d[0],z-d[1]),(x+d[0],z+d[1])]).buffer(w/2).intersects(KEEP)
 def flat_(x,z): h=[base(x+a,z+b) for a in(-1.5,1.5) for b in(-1.5,1.5)]; return max(h)-min(h)<.42
 def free(x,z,r):
     return flat_(x,z) and free_(x,z,r)
@@ -262,7 +272,8 @@ ax=np.arctan2(T[int(1950/ds)][1],T[int(1950/ds)][0]); nv=0
 for s in np.arange(1722,2041,8.5):
     for l_,kind in((52,'c'),(66,'t'),(80,'t'),(92,'c'),(112,'v'),(122,'c')):
         x,z=(lambda a,b:at(a,b))(*old((s+rv.normal(0,1))%2041.8,l_+rv.normal(0,.6))); 
-        if rv.random()<.30 or not PADD[0].contains(Point(x,z)): continue
+        x,z=row_(x,z,kind)
+        if rv.random()<(.30 if kind!='t' else .12) or not clear_(x,z,ax if kind=='t' else ax+np.pi/2,*((15.,2.6) if kind=='t' else (4.8,1.9))) or not PADD[0].contains(Point(x,z)): continue
         if kind=='t' and any(b['g'].distance(Point(x,z))<(24 if 'Office' not in b['name'] else 17) for b in BLD if (b['name'] or '')[:5] in('Champ','Kinna','Circu')): continue          # room in front of the cafe, the bistro and the office
         if kind=='t' and free(x,z,8.4): (truck(x,z,ax+rv.choice([0,np.pi])+rv.normal(0,.03),rv.random()<.6) if rv.random()<.75 else tent(x,z,ax+rv.normal(0,.04))); nv+=1
         elif kind!='t' and free(x,z,2.6): car(x,z,ax+np.pi/2+rv.normal(0,.06),van=kind=='v' or rv.random()<.25); nv+=1
@@ -271,7 +282,7 @@ for s0,s1,l0,l1 in((1165,1330,42,58),(1350,1480,44,54),(130,205,37,47)):
         for s in np.arange(s0,s1,3.1):
             if rv.random()<.52: continue
             x,z=at(*old(s,l_+rv.normal(0,.25)))
-            if free(x,z,1.2): car(x,z,yawt(s)+np.pi/2+(np.pi if rv.random()<.5 else 0)+rv.normal(0,.05),van=rv.random()<.1); nv+=1
+            if clear_(x,z,yawt(s)+np.pi/2,4.8,1.9) and free(x,z,1.2): car(x,z,yawt(s)+np.pi/2+(np.pi if rv.random()<.5 else 0)+rv.normal(0,.05),van=rv.random()<.1); nv+=1
 for s_,l_,k_ in((2075.,27.6,0),(2082.,27.8,0),(2118.,27.5,0)):
     x,z=at(s_%L,l_); y=base(x,z); yw=yawt(s_%L)+.05; pit_props.vanm(x,z,yw); continue; SP.box([x,y+.35,z],(k_,2.3,2.55),yw,'c_white'); SP.box([x,y+1.55,z],(k_*.8,2.34,.55),yw,'c_darkglass',skip=('top',)); SP.box([x,y+.02,z],(k_*.7,1.9,.5),yw,'c_black',skip=('top',))
 buildings.bank(lambda x,z: not(BU.distance(Point(x,z))<1.2 or PADD[0].distance(Point(x,z))<.5)); import roam_props; roam_props.setup(globals()); roam_props.everything(free)

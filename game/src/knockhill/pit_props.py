@@ -346,6 +346,15 @@ def paddock():
             m=max(1,int(np.hypot(*(np.subtract(q_,p)))/2.4)); 
             for j in range(m): a,b=np.array(p)+(np.subtract(q_,p))*j/m,np.array(p)+(np.subtract(q_,p))*(j+1)/m; ya,yb=base(*a)-.06,base(*b)-.06; u=(j%2*.5,j%2*.5+.5); [raw(R_,[(u[0],0),(u[1],0),(u[1],1),(u[0],1)],cell) for R_ in([[a[0],ya,a[1]],[b[0],yb,b[1]],[b[0],yb+h,b[1]],[a[0],ya+h,a[1]]],[[b[0],yb,b[1]],[a[0],ya,a[1]],[a[0],ya+h,a[1]],[b[0],yb+h,b[1]]])]; bar([a[0],ya+h,a[1]],[b[0],yb+h,b[1]],.08,'c_white' if cell=='bluewall' else 'wood2')
         solid(name,h,P)
+    # white rails either side of the closed way down to the track
+    for P in([(-199.,-62.4),(-200.8,-52),(-203.4,-39.2)],[(-212.6,-41.5),(-213.2,-36.2)]):
+        for p,q_ in zip(P[:-1],P[1:]):
+            m=max(1,int(round(np.hypot(*np.subtract(q_,p))/2.4)))
+            for j in range(m):
+                a,b=[np.array(p)+np.subtract(q_,p)*(j+k)/m for k in(0,1)]; ya,yb=base(*a),base(*b)
+                for x_,z_,y_ in((*a,ya),)+(((*b,yb),) if j==m-1 else ()): bar([x_,y_-.1,z_],[x_,y_+1.12,z_],.10,'c_white')
+                for h in(.5,1.0): bar([a[0],ya+h,a[1]],[b[0],yb+h,b[1]],.07,'c_white')
+        solid('white rail',1.1,P)
     lp=lambda s,l:tuple(at(s%L,l)); boards([lp(1912,40.),lp(1912,24.),lp(1936,23.),lp(1957,23.)],1.15,'bluewall',4.8,'yard wall'); boards([lp(1957,29.),lp(1957,39.6),lp(1950,39.6)],1.8,'timber',4.8,'yard fence')
     for s,l,k in((1917,31.,0),(1920.2,31.,1),(1923.4,31.3,0),(1929.8,31.,1),(1946.,34.5,0),(1949.3,34.4,0)): p=at(s,l); car(p[0],p[1],yawt(s)+np.pi/2+(np.pi if k else 0),van=bool(k and s<1925))
     container(-61.6,-38.95,.131,'bluep'); container(-55.0,-38.1,.131)

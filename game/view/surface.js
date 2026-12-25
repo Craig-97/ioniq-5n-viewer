@@ -1,5 +1,6 @@
 // How the circuit is painted. The surfaces are scans (Poly Haven, ambientCG; both CC0), the light is path traced once for the whole place (web/src/knockhill/gi.py) and stored:
 // sun with its shadows, light from the sky, and light sent back by grass, walls and trees. Here both meet: bumps catch the live direction of the sun, wet-looking glare and all.
+import {MARKS} from './marks.js';
 import * as T from './vendor/three.min.js';
 import {WXU, DULL} from './weather.js';
 const EL = 29 * Math.PI / 180, AZ = 222 * Math.PI / 180;
@@ -107,7 +108,7 @@ float grz=1.-clamp(V.y,0.,1.);rough=clamp(rough-.04*grz*grz*grz*grz,flo,1.);
 vec3 o=c*(SUNC*nl*L.sun+L.E*ao)+(glint(N,V,rough,f0)*L.sun+gleam(N,V,rough,f0)*low*min(1.,dot(L.E,LUM)*1.75))*cav*spc;
 gl_FragColor=vec4(air(o),1.);`],
 ground: [`varying vec2 vN,vL;uniform vec4 near,land;void main(){put(qlo+position*qext);vN=(vP.xz-near.xy)*near.z;vL=(vP.xz-land.xy)*land.z;}`,
-L + CARS + MATTER + TURF + WILD + `uniform sampler2D tNear,tClass,tLand;varying vec2 vN,vL;
+L + CARS + MATTER + TURF + WILD + MARKS + `uniform sampler2D tNear,tClass,tLand;varying vec2 vN,vL;
 void main(){vec2 p=vP.xz,dx=dFdx(p),dy=dFdy(p);float dist=length(vD);vec3 V=-vD/dist,k=texture2D(tClass,vN).rgb;Lit L=lightAt(p,dx,dy);L.sun*=carSun(vP);dy+=go*(dot(dy,go)<0.?-1.:1.);
 float hd=(k.r-.5)/.98*8.,gv=(k.g-.5)/.98*8.,mow=k.b,n1=texture2D(tDetail,p*.47).r-.5,n2=texture2D(tDetail,p*.113).r-.5;
 // turf at two sizes at once, so it keeps its grain however far off it is
@@ -117,7 +118,8 @@ vec3 g=turf(p,texture2D(tNear,vN).rgb,mow)*mix(c,vec3(dot(c,vec3(.3,.6,.1))),.25
 float ws=smoothstep(.34,.66,L.wear*1.15+(.52-h)*.55*step(.02,L.wear)+n1*.12*step(.02,L.wear));if(ws>.004){vec3 c2,n2_;scan(5.,p,1.9,.7,dx,dy,c2,n2_);g=mix(g,vec3(.118,.088,.055)*c2,ws);b=mix(b,n2_.xy*1.6,ws);h=mix(h,n2_.z,ws);grass*=1.-ws;}
 float w=max(fwidth(gv),.10),mg=smoothstep(-w,w,gv+n2*1.0+(.5-h)*.35-.05);if(mg>.004){vec3 c2,n2_,c3,n3_;scan(4.,p,1.5,.3,dx,dy,c2,n2_);scan(4.,p,5.7,1.9,dx,dy,c3,n3_);vec3 v=vec3(.262,.240,.196)*c2*mix(vec3(1.),c3,.55)*(1.+n2*.5);
  float ra=dot(p,vec2(.86,.51))*11.+n2*5.+n1*1.2,rake=sin(ra),rf=smoothstep(70.,12.,dist)*smoothstep(1.2,.3,fwidth(ra));v*=1.+.16*cos(ra)*rf;b=mix(b,n2_.xy*1.9+n3_.xy+vec2(.86,.51)*rake*.42*rf,mg);g=mix(g,v,mg);h=mix(h,n2_.z,mg);grass*=1.-mg;}
-w=max(fwidth(hd),.10);float mh=smoothstep(-w,w,hd+n2*.8+(.5-h)*.4);if(mh>.004){vec3 c2,n2_,c3,n3_;scan(1.,p,4.4,.2,dx,dy,c2,n2_);scan(0.,p,2.3,1.4,dx,dy,c3,n3_);g=mix(g,vec3(.088,.086,.083)*c2*mix(vec3(1.),c3,.5)*(1.+n2*.5),mh);b=mix(b,n2_.xy*1.1+n3_.xy*.6,mh);h=mix(h,n2_.z,mh);grass*=1.-mh;}
+w=max(fwidth(hd),.10);float mh=smoothstep(-w,w,hd+n2*.8+(.5-h)*.4);if(mh>.004){vec3 c2,n2_,c3,n3_;scan(1.,p,4.4,.2,dx,dy,c2,n2_);scan(0.,p,2.3,1.4,dx,dy,c3,n3_);g=mix(g,vec3(.088,.086,.083)*c2*mix(vec3(1.),c3,.5)*(1.+n2*.5),mh);b=mix(b,n2_.xy*1.1+n3_.xy*.6,mh);h=mix(h,n2_.z,mh);grass*=1.-mh;
+ vec2 pm=marksAt(p,dx,dy);float pa=max(pm.x,pm.y);if(pa>.002){pa*=mh*clamp(1.02-.62*smoothstep(.50,.85,h+n1*.7+n2*.8)-.3*smoothstep(.05,.3,n2),.12,1.);g=mix(g,(pm.x>=pm.y?vec3(.50,.495,.47):vec3(.52,.36,.075))*(.72+.4*h),pa);b*=1.-.35*pa;}}
 float wt=wxB.x;g*=1.-wt*mix(.45,.20,grass);float ws_=wxA.w*smoothstep(-.10,.42,h*.6+.18+n2*.9+n1*.5-.12*grass);if(ws_>.003){g=mix(g,vec3(.76,.79,.84)*mix(.90,1.06,h),ws_);b*=1.-.55*ws_;grass*=1.-ws_;h=mix(h,.75,.7*ws_);}
 b*=1.-.35*smoothstep(60.,400.,dist);vec3 N=normalize(L.N+vec3(b.x,0.,b.y));float nl=dot(N,SUND),wrap=mix(max(nl,0.),max((nl+.22)/1.22,0.),grass),cav=mix(mix(.72,1.08,h),mix(.40,1.22,smoothstep(.1,.85,h)),grass);
 float bk=max(dot(vD/dist,SUND),0.);vec3 o=g*(SUNC*wrap*L.sun*mix(1.,cav,.8*grass)+L.E*cav*(.78+.22*N.y));
