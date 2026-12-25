@@ -22,7 +22,7 @@ const FRAG = SCAR + 'varying vec4 vDent;' + AIR.replace('varying vec3 vP,vD;', '
 void main(){if(fade<.999){float h_=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(fade>0.?h_>=fade:h_<-fade)discard;}vec3 V=normalize(-vD),N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 g=facet(vP,N);if(vDent.w>.02){if(dot(g,V)<0.)g=-g;N=normalize(mix(N,g,min(.6,vDent.w)));}float ao=vC.a,pm=vM.x,me=mix(vM.y,finish.x,pm),ro=clamp(mix(vM.z,.42,pm),.05,1.);vec3 b=mix(vC.rgb*vC.rgb,paint,pm);
 if(inner.w>.5&&pm>.4){vec3 q=(baseM*vec4(vO,1.)).xyz;if(q.y>inner.y&&q.z<inner.z&&abs(q.x)<inner.x){pm=0.;me=0.;ro=.93;b=vec3(.11,.11,.115);ao=.42;}}   // from the seats the frame round the windows is trimmed, not painted
 #ifdef GRAIN
-if(ro>.6){vec3 q=vO*420.;vec2 u=abs(vN.y)>.6?q.xz:q.xy;float w=length(fwidth(u)),e=1.-smoothstep(.35,1.1,w);vec2 c=floor(u),f=fract(u)-.5;float h=fract(sin(dot(c,vec2(12.99,78.23)))*43758.5);N=normalize(N+(.30*e)*vec3(f.x,(h-.5)*.6,f.y));b*=1.-.22*e*smoothstep(.25,.5,max(abs(f.x),abs(f.y)));}
+if(ro>.6){vec3 q=vO*2300.;q+=1.9*sin(q.yzx*.61+vec3(.3,1.7,4.1))+1.1*sin(q.zxy*1.37);vec3 dq=fwidth(vO)*2300.;float e=1.-smoothstep(.7,2.6,max(dq.x,max(dq.y,dq.z)));vec3 g=cos(q)*sin(q.yzx+.8);N=normalize(N+.20*e*(g-N*dot(g,N)));b*=1.-.16*e*smoothstep(.1,.9,g.x*g.y*3.+.5);}
 #endif
 #ifdef KART
 pm=max(pm,kartSkin(vU,paint,vD,b,ro,N));
