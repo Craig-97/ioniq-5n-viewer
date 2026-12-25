@@ -57,8 +57,14 @@ def paint():
     o+= [(12,strip(1974,L+78,12.0,12.13)),(10,strip(1974,L+78,11.72,12.0)),(12,strip(1976,L+2,15.36,15.47))]
     o+= [(12,strip(1833,1962,lambda u:outer(u)-.36,lambda u:outer(u)-.24)),(12,strip(L+104,L+190,lambda u:outer(u)-.36,lambda u:outer(u)-.24))]
     o+= [(12,strip(LIMIT_IN,LIMIT_IN+.30,8.5,11.35)),(12,strip(LIMIT_OUT,LIMIT_OUT+.30,8.05,12.9))]
-    for i in range(1,NBAY):                                                    # from the line to the posts between the doors
-        a=bay(i)[0]; u=float(frenet(G2(np.array([a]),np.array([0.])))[0][0]); o.append((12,Polygon(np.r_[P2([u-.05,u+.05],15.47),G2(np.array([a+.05,a-.05]),np.array([-.5,-.5]))])))
+    # slanted bays between that line and the garages, on past Race Control as far as the bridge, with one yellow box (aerial view)
+    k0_=len(o); far=lambda u:I(u-L,(0,20.7),(60,20.7),(74,20.1),(80,18.9)); free=region().buffer(-.15).difference(rectg(-.4,GL+.4,-.35,GW+.3)); sl=.55; e0,e1=L+20.3,L+28.5
+    o+= [(12,strip(L+1.9,L+79,15.36,15.47)),(12,strip(L+14.5,L+79+sl*3.4,lambda u:far(u)-.11,far))]
+    def tick(u0,c=12,w=.05): b_=float(far(np.array([u0+2.6]))[0]) if u0>L+8 else 23.; d=(b_-15.42)*sl; return (c,Polygon(P2(np.array([u0-w,u0+w,u0+d+w,u0+d-w]),np.array([15.42,15.42,b_,b_]))))
+    o+= [tick(u) for u in np.arange(1977.6,L+79.2,4.08) if not e0-1.5<u<e1+1.5]+[tick(e0,8),tick(e1,8)]
+    for p,q in(((e0,15.6),(e1+2.8,20.5)),((e0+2.8,20.5),(e1,15.6)),((e0+1.4,18.),(e0+5.6,20.5)),((e1+1.4,18.),(e1-2.8,15.6)),((e0+1.4,18.),(e0+4.,15.6)),((e1+1.4,18.),(e1-1.2,20.5))):
+        d=np.subtract(q,p); n=np.array([-d[1],d[0]])/np.hypot(*d)*.05; o.append((8,Polygon(P2(np.array([p[0]-n[0],p[0]+n[0],q[0]+n[0],q[0]-n[0]]),np.array([p[1]-n[1],p[1]+n[1],q[1]+n[1],q[1]-n[1]])))))
+    o=[(c,g.intersection(free) if i>=k0_ else g) for i,(c,g) in enumerate(o)]
     a,b=bay(PLAYER); o.append((4,rectg(a+.22,b-.22,.35,GW-.38)))               # the player's garage has a painted floor
     m=(a+b)/2; o+= [(8,rectg(m+sg*1.55-.05,m+sg*1.55+.05,.9,6.9)) for sg in(-1,1)]+[(8,rectg(m-1.5,m+1.5,6.8,6.9))]
     return [(c,g.buffer(0)) for c,g in o]
