@@ -43,7 +43,7 @@ export const COLOURS = [
   {id: 'gold', name: 'Gravity Gold Matte', lin: [.40, .335, .245], metal: .72, rough: .55, matt: true},
 ];
 export const css = c => '#' + new T.Color().setRGB(...c.lin.map(x => c.metal > .3 && !c.matt ? Math.min(1, x * 1.35) : x), T.LinearSRGBColorSpace).getHexString(T.SRGBColorSpace);
-export const QUALITY = {low: {still: 0, shade: 0, ratio: .75, msaa: 0, wet: 0, grass: .12, shadow: 1024, mirror: 3, env: 4, glow: false}, medium: {still: 2048, shade: 3, ratio: 1, msaa: 2, wet: 0, grass: .32, shadow: 2048, mirror: 2, env: 2, glow: true}, high: {still: 4096, shade: 5, ratio: 1.25, msaa: 4, wet: 1, grass: .62, shadow: 2048, mirror: 1, env: 1, glow: true}, ultra: {still: 4096, shade: 7, ratio: 2, msaa: 4, wet: 1, grass: .85, shadow: 4096, mirror: 1, env: 1, glow: true}, extreme: {still: 8192, shade: 9, ratio: 2, more: 1.4, msaa: 4, wet: 1, grass: 1, shadow: 4096, mirror: 1, env: 1, glow: true}};
+export const QUALITY = {low: {still: 0, shade: 0, ratio: .75, msaa: 0, wet: 0, grass: .12, shadow: 1024, mirror: 3, env: 4, glow: false}, medium: {still: 2048, shade: 3, ratio: 1, msaa: 2, wet: 0, grass: .32, shadow: 2048, mirror: 2, env: 2, glow: true}, high: {still: 4096, shade: 5, ratio: 1.25, msaa: 4, wet: 1, grass: .54, shadow: 2048, mirror: 1, env: 1, glow: true}, ultra: {still: 4096, shade: 7, ratio: 2, msaa: 4, wet: 1, grass: .85, shadow: 4096, mirror: 1, env: 1, glow: true}, extreme: {still: 8192, shade: 9, ratio: 2, more: 1.4, msaa: 4, wet: 1, grass: 1, shadow: 4096, mirror: 1, env: 1, glow: true}};
 const get = (name, tell) => load(A + name, tell);
 const breathe = () => new Promise(r => setTimeout(r));
 export class Stage {
