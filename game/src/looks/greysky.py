@@ -1,0 +1,6 @@
+# an overcast sky (Poly Haven overcast_soil_puresky, 4k hdr, CC0) as light against its own mean: sqrt(ratio/2.5). Same rows and bearings as gs_sky.jpg.   greysky.py IN.hdr OUT.jpg
+import cv2, numpy as np, sys
+h = np.maximum(cv2.imread(sys.argv[1], -1)[..., ::-1].astype('f4'), 0); H, W = h.shape[:2]; k = cv2.GaussianBlur(h.sum(2), (0, 0), W / 60)[:H * 4 // 9]; k[:H // 6] = 0; j, i = np.unravel_index(k.argmax(), k.shape); sa = 360 * (i + .5) / W; w, hh = 4096, 1024
+el = (np.arange(hh) + .5) / hh; el = 90 * (.55 * el + .45 * el * el); az = (np.arange(w) + .5) / w * 360; X = ((az - 222 + sa) % 360) / 360 * W - .5; Y = (90 - el) / 180 * H - .5; P = np.pad(h, ((0, 0), (8, 8), (0, 0)), mode='wrap'); mx, my = np.meshgrid(X + 8, Y); S = np.maximum(cv2.remap(P, mx.astype('f4'), my.astype('f4'), cv2.INTER_CUBIC), 0)
+wt = np.sin(np.radians(el)) * np.cos(np.radians(el)) * np.gradient(el); m = (S.mean(1) * wt[:, None]).sum(0) / wt.sum(); R = S / m; R /= R.mean((1, 2), keepdims=True) ** .7; L = R.mean(-1, keepdims=True); R = np.clip(L + (R - L) * .8, 0, 2.5); print('sun at', sa, 90 - 180 * j / H, 'mean rows', R.mean((1, 2))[::128].round(2))
+cv2.imwrite(sys.argv[2], (np.sqrt(R / 2.5)[..., ::-1] * 255 + .5).astype(np.uint8), [1, 84, 2, 1])
