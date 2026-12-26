@@ -47,7 +47,7 @@ Lit lightAt(vec2 p,vec2 dx,vec2 dy){Lit o;vec2 u=(p-near.xy)*near.z;vec3 g=textu
   float lx=length(dx)*${(G.px / G.cell).toFixed(3)},ly=length(dy)*${(G.px / G.cell).toFixed(3)},m=max(lx,ly),far=smoothstep(7.,14.,min(lx,ly));dx*=min(1.,12./max(lx,1e-4));dy*=min(1.,12./max(ly,1e-4));
   vec3 f=textureGrad(tFine,q*S,dx*${(G.px / G.cell).toFixed(3)}*S,dy*${(G.px / G.cell).toFixed(3)}*S).rgb;float l=f.g*f.g*dot(wsky,LUM)*${G.imax.toFixed(3)};
   o.sun=mix(f.r,o.sun,far);o.E*=mix(clamp(l/max(dot(o.E,LUM),1e-3),.12,1.6),1.,far);o.wear=f.b;}}
- return o;}
+ o.E=mix(o.E,vec3(dot(o.E,vec3(.3,.6,.1))),.7*wxA.y);return o;}
 `;
 const MATTER = `uniform highp sampler2DArray tCol,tNrm;uniform vec2 go;uniform float lite;uniform sampler2D tDetail;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
@@ -74,9 +74,9 @@ export const TURF = `vec3 turf(vec2 p,vec3 a,float mow){float d2=texture2D(tDeta
 export const turfAt = TURF.replace('*p*.113,.7)', '*p*.113,2.)').replace('*p*.0181,3.2)', '*p*.0181,4.)').replace(/texture2D/g, 'textureLod'), lightGLSL = G => LIGHT(G).replace(/texture2D\((\w+),u\)/g, 'textureLod($1,u,0.)');
 export const shaders = G => { const L = LIGHT(G); return {
 road: [`attribute vec4 track;attribute vec2 map;varying vec4 vT;varying vec2 vM;void main(){vT=track;vM=map;put(qlo+position*qext);}`,
-L + CARS + MATTER + `uniform sampler2D tRoad,tSky;uniform float lap,rev;varying vec4 vT;varying vec2 vM;
-// rings of drops falling into standing water: slope
+L + CARS + MATTER + `// rings of drops falling into standing water: slope
 vec2 rings(vec2 p){vec2 s=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(k==0?5.5:8.3)+float(k)*17.3,i=floor(q),f=fract(q)-.5;float r=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453),t=fract(wxB.w*1.3+r);vec2 o=(vec2(fract(r*17.),fract(r*91.))-.5)*.5,d=f-o;float l=length(d),w=l-t*.42;s+=d/max(l,1e-3)*sin(w*42.)*exp(-w*w*260.)*(1.-t);}return s;}
+uniform sampler2D tRoad,tSky;uniform float lap,rev;varying vec4 vT;varying vec2 vM;
 float band(float x,float a,float b,float w){return clamp((min(x+w*.5,b)-max(x-w*.5,a))/w,0.,1.);}
 void main(){float spc=1.,lat=vT.x,s=vT.y,e=vT.z-abs(lat),k=vT.w,wl=fwidth(lat)+1e-4,ws=fwidth(s)+1e-4,dist=length(vD);vec2 p=vP.xz,dx=dFdx(p),dy=dFdy(p);vec3 V=-vD/dist,m=texture2D(tRoad,vM).rgb,Ng=normalize(cross(dFdy(vP),dFdx(vP)));if(dot(Ng,V)<0.)Ng=-Ng;if(Ng.y<.5)Ng=vec3(0.,1.,0.);
 Lit L=lightAt(p,dx,dy);L.sun=cloudy(vP)*stillSun(vP+vec3(0.,.02,0.),L.sun)*carSun(vP);dy+=go*(dot(dy,go)<0.?-1.:1.);vec3 c0=vec3(1.),n0=vec3(0.,0.,.5),c1,n1;float cl=1.-smoothstep(45.,80.,dist);if(cl>0.){scan(0.,p,1.45,.5,dx,dy,c0,n0);c0=mix(vec3(1.),c0,cl);n0=mix(vec3(0.,0.,.5),n0,cl);}scan(0.,p,5.3,2.1,dx,dy,c1,n1);
@@ -124,7 +124,9 @@ vec3 o=c*(SUNC*nl*L.sun+L.E*ao)+(glint(N,V,rough,f0)*L.sun+gleam(N,V,rough,f0)*(
 if(pool_>.0){vec3 r=reflect(-V,N);float y=clamp(r.y,0.,1.),F=.02+.98*pow(1.-max(dot(N,V),0.),5.),v_=(-.55+sqrt(.3025+1.8*asin(y)/1.5707963))/.9;vec3 q=textureLod(tSky,vec2(atan(r.x,-r.z)/6.28318531,clamp(v_,.002,.998)),0.).rgb;q=mix(q*q*4.,skyward(r),max(wxA.y,smoothstep(.10,.02,y)));o+=q*F*pool_*min(1.,dot(L.E,LUM)*1.75);mir=max(mir,F*pool_);}
 gl_FragColor=vec4(air(o),1.-mir*.9);`],
 ground: [`varying vec2 vN,vL;uniform vec4 near,land;void main(){put(qlo+position*qext);vN=(vP.xz-near.xy)*near.z;vL=(vP.xz-land.xy)*land.z;}`,
-L + CARS + MATTER + TURF + WILD + MARKS + `uniform sampler2D tNear,tClass,tLand,tSky;uniform float blades;varying vec2 vN,vL;
+L + CARS + MATTER + TURF + WILD + MARKS + `// rings of drops falling into standing water: slope
+vec2 rings(vec2 p){vec2 s=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(k==0?5.5:8.3)+float(k)*17.3,i=floor(q),f=fract(q)-.5;float r=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453),t=fract(wxB.w*1.3+r);vec2 o=(vec2(fract(r*17.),fract(r*91.))-.5)*.5,d=f-o;float l=length(d),w=l-t*.42;s+=d/max(l,1e-3)*sin(w*42.)*exp(-w*w*260.)*(1.-t);}return s;}
+uniform sampler2D tNear,tClass,tLand,tSky;uniform float blades;varying vec2 vN,vL;
 void main(){vec2 p=vP.xz,dx=dFdx(p),dy=dFdy(p);float dist=length(vD);vec3 V=-vD/dist,k=texture2D(tClass,vN).rgb;Lit L=lightAt(p,dx,dy);L.sun=cloudy(vP)*stillSun(vP+vec3(0.,.02,0.),L.sun)*carSun(vP);dy+=go*(dot(dy,go)<0.?-1.:1.);
 float hd=(k.r-.5)/.98*8.,gv=(k.g-.5)/.98*8.,mow=k.b,n1=texture2D(tDetail,p*.47).r-.5,n2=texture2D(tDetail,p*.113).r-.5;
 // turf at two sizes at once, so it keeps its grain however far off it is
@@ -144,16 +146,16 @@ w=max(fwidth(hd),.10);float mh=smoothstep(-w,w,hd+n2*.8+(.5-h)*.4);if(mh>.004){v
  float oil=smoothstep(.66,.80,texture2D(tDetail,p*.171+.2).g+n5*.5)*smoothstep(.0,.25,texture2D(tDetail,p*.029).r-.42);v*=1.-.45*oil;
  float ed_=smoothstep(1.15,.05,hd+n2*1.1+n1*.4+(.5-hh)*.4);if(ed_>.004){vec3 c5,n5_;scan(12.,p,2.3,.9,dx,dy,c5,n5_);v=mix(v,vec3(.120,.105,.078)*c5,ed_*.85);bb=mix(bb,n5_.xy*1.5,ed_*.85);float pl=smoothstep(.55,.95,ed_+n2*.7);scan(13.,p,1.9,.4,dx,dy,c5,n5_);v=mix(v,vec3(.070,.072,.036)*c5,pl*.8);bb=mix(bb,n5_.xy*1.4,pl*.8);}
  // shallow places where the last shower still stands, damp round them
- float l1=textureLod(tDetail,p*.0071+.2,4.6).r-.5,l2=textureLod(tDetail,p*.021+.6,4.).r-.5,lie=l1*1.3+l2*.55+n2*.035+(.5-hh)*.02,dry_=(1.-wxB.x)*(1.-wxA.w);pud=smoothstep(.118,.128,lie)*mh*dry_*(1.-seam);damp=smoothstep(.070,.122,lie+n1*.012+n2*.02)*mh*dry_;v*=1.-.46*damp;v*=1.-.35*pud;bb*=1.-.4*damp;
+ float l1=textureLod(tDetail,p*.0071+.2,4.6).r-.5,l2=textureLod(tDetail,p*.021+.6,4.).r-.5,lie=l1*1.3+l2*.55+n2*.035+(.5-hh)*.02,dry_=(1.-wxA.w),lv=.098*wxB.y+.03*wxB.x;pud=smoothstep(.118-lv,.130-lv,lie)*mh*dry_*(1.-seam);damp=max(wxB.x*.9,smoothstep(.070-lv,.122-lv,lie+n1*.012+n2*.02))*mh*dry_;v*=1.-.46*damp*(1.-wxB.x*.75);v*=1.-.35*pud;bb*=1.-.4*damp;
  g=mix(g,v,mh);b=mix(b,bb,mh);h=mix(h,hh,mh);grass*=1.-mh;
  vec2 pm=marksAt(p,dx,dy);float pa=max(pm.x,pm.y);if(pa>.002){pa*=mh*clamp(1.02-.62*smoothstep(.50,.85,h+n1*.7+n2*.8)-.3*smoothstep(.05,.3,n2),.12,1.);g=mix(g,(pm.x>=pm.y?vec3(.50,.495,.47):vec3(.52,.36,.075))*(.72+.4*h),pa);b*=1.-.35*pa;}}
 float wt=wxB.x,st=grass*blades*(1.-smoothstep(22.,80.,dist));g*=1.-wt*mix(.45,.20,grass);g*=1.-mix(.50,.05,wxA.y)*st;     // between the blades it is dark
 float ws_=wxA.w*smoothstep(-.10,.42,h*.6+.18+n2*.9+n1*.5-.12*grass);if(ws_>.003){g=mix(g,vec3(.76,.79,.84)*mix(.90,1.06,h),ws_);b*=1.-.55*ws_;grass*=1.-ws_;h=mix(h,.75,.7*ws_);}
-b*=1.-.35*smoothstep(60.,400.,dist);b*=1.-pud;vec3 N=normalize(mix(L.N,vec3(0.,1.,0.),pud)+vec3(b.x,0.,b.y)+pud*vec3(sin(p.x*3.+wxB.w*1.3+p.y),0.,sin(p.y*3.7-wxB.w))*.0025);h=mix(h,.8,pud);float nl=dot(N,SUND),wrap=mix(max(nl,0.),max((nl+.22)/1.22,0.),grass),cav=mix(mix(.72,1.08,h),mix(.40,1.22,smoothstep(.1,.85,h)),grass);
+b*=1.-.35*smoothstep(60.,400.,dist);b*=1.-pud;vec3 N=normalize(mix(L.N,vec3(0.,1.,0.),pud)+vec3(b.x,0.,b.y)+pud*vec3(sin(p.x*3.+wxB.w*1.3+p.y),0.,sin(p.y*3.7-wxB.w))*.0025);if(pud>.01&&wxB.z>.02){vec2 rg=rings(p)*wxB.z*.14*smoothstep(38.,8.,dist)*pud;N=normalize(N+vec3(rg.x,0.,rg.y));}h=mix(h,.8,pud);float nl=dot(N,SUND),wrap=mix(max(nl,0.),max((nl+.22)/1.22,0.),grass),cav=mix(mix(.72,1.08,h),mix(.40,1.22,smoothstep(.1,.85,h)),grass);
 float bk=max(dot(vD/dist,SUND),0.);vec3 o=g*(SUNC*wrap*L.sun*mix(1.,cav,.8*grass)+L.E*cav*(.78+.22*N.y));
 o+=grass*g*vec3(1.15,1.30,.50)*SUNC*L.sun*(.10+.75*bk*bk*bk)*smoothstep(.25,.95,h)*.75*(1.-.7*st);     // light through the blades
-float ro=mix(.78,.58,grass);ro=mix(ro,mix(.40,.50,grass),wt);ro=mix(ro,.34,damp);float op=min(1.,dot(L.E,LUM)*1.75);o+=(glint(N,V,max(ro,.05),.04)*L.sun*(1.-pud*.6)+gleam(N,V,ro,.04)*op*(1.-pud))*mix(mix(.6,1.,damp),.10,grass)*mix(cav,1.,damp);float mir=0.;
-if(pud>.0){vec3 r=reflect(-V,N);float y=clamp(r.y,0.,1.),F=.02+.98*pow(1.-max(dot(N,V),0.),5.),v_=(-.55+sqrt(.3025+1.8*asin(y)/1.5707963))/.9;vec3 s=textureLod(tSky,vec2(atan(r.x,-r.z)/6.28318531,clamp(v_,.002,.998)),0.).rgb;s=mix(s*s*4.,skyward(r),max(wxA.y,smoothstep(.10,.02,y)));o+=s*F*pud*op;mir=F*pud*op;}
+float ro=mix(.78,.58,grass);ro=mix(ro,mix(.40,.50,grass),wt);ro=mix(ro,.34,damp);float op=min(1.,dot(L.E,LUM)*1.75);o+=(glint(N,V,max(ro,.05),.04)*L.sun*(1.-pud*.6)+gleam(N,V,ro,.04)*op*(1.-pud))*mix(mix(.6,1.,damp),.10,grass)*mix(cav,1.,damp);float mir=mh*wxB.x*(1.-wxA.w)*.55*(.02+.98*pow(1.-max(V.y,0.),5.))*(1.-pud)*smoothstep(.1,.5,wxB.x);
+if(pud>.0){vec3 r=reflect(-V,N);float y=clamp(r.y,0.,1.),F=.02+.98*pow(1.-max(dot(N,V),0.),5.),v_=(-.55+sqrt(.3025+1.8*asin(y)/1.5707963))/.9;vec3 s=textureLod(tSky,vec2(atan(r.x,-r.z)/6.28318531,clamp(v_,.002,.998)),0.).rgb;s=mix(s*s*4.,skyward(r),max(wxA.y,smoothstep(.10,.02,y)));o+=s*F*pud*op;mir=max(mir,F*pud*op);}
 vec2 e=abs(vN-.5);float em=max(e.x,e.y)+n2*.03,ed=mix(smoothstep(.36,.485,em),smoothstep(.45,.49,em),max(mg,mh));if(ed>0.){vec3 l=texture2D(tLand,vL).rgb;o=mix(o,dress(wild(tDetail,l*l,1.),n2*1.4),ed);}
 gl_FragColor=vec4(air(o),1.-mir);`],
 land: [`attribute vec4 tint;varying vec4 vC;varying vec2 vL;uniform vec4 land;uniform float lg;void main(){vC=vec4(tint.rgb*tint.rgb*lg,tint.a);put(position);vL=(vP.xz-land.xy)*land.z;}`,
