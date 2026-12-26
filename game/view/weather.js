@@ -33,11 +33,11 @@ const PIV = [[-.70, -.02, .89], [.03, -.02, .79]], ARC = 1.74;   // wipers: acro
 export function buildScreen(parent) {
   const lo = [.77, 1.62], hi = [1.50, .38], up = Math.hypot(hi[0] - lo[0], hi[1] - lo[1]), P = [], U = []; for (const [x, k] of [[-.98, 0], [.98, 0], [.72, 1], [-.72, 1]]) { P.push(x, lo[0] + (hi[0] - lo[0]) * k, lo[1] + (hi[1] - lo[1]) * k); U.push(x, up * k); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
-  const u = {...WX, t: {value: 0}, gap: {value: 1.1}, n: {value: 0}, k: {value: 1}}, pv = PIV.map(p => `vec3(${p.map(v => v.toFixed(3)).join(',')})`), m = new T.ShaderMaterial({transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide, uniforms: u, vertexShader: 'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: WXU + DULL + `uniform float t,gap,n,k;varying vec2 q;
+  const u = {...WX, t: {value: 0}, gap: {value: 1.1}, n: {value: 0}, k: {value: 1}, pvA: {value: new T.Vector3(...PIV[0])}, pvB: {value: new T.Vector3(...PIV[1])}}, own = g, m = new T.ShaderMaterial({transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide, uniforms: u, vertexShader: 'varying vec2 q;void main(){q=uv;vec4 v=modelViewMatrix*vec4(position,1.),g=projectionMatrix*v,h=projectionMatrix*vec4(v.xyz*1.13,1.);g.z=h.z/h.w*g.w;gl_Position=g;}', fragmentShader: WXU + DULL + `uniform float t,gap,n,k;uniform vec3 pvA,pvB;varying vec2 q;
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   // seconds since a blade last went over this place, and how near the blade is now
   vec2 wiped(vec3 P){vec2 d=q-P.xy;float l=length(d),a=atan(d.y,d.x),s=mod(t,gap),A=${ARC.toFixed(3)};float now=s<1.?A*(.5-.5*cos(6.2831853*s)):0.,bl=l>P.z||l<.02?1.:abs(sin(a-now-.03))*l+step(cos(a-now-.03),0.);if(a<0.||a>A||l>P.z||l<.12)return vec2(9.,bl);float c=acos(1.-2.*a/A)/6.2831853,e=1.-c,b=s-c;float g=s>=e?s-e:s>=c?s-c:s+gap-e;return vec2(g,bl);}
-  void main(){vec2 A=wiped(${pv[0]}),B=wiped(${pv[1]});float age=min(A.x,B.x),fw=length(fwidth(q));vec4 o=vec4(0.);
+  void main(){vec2 A=wiped(pvA),B=wiped(pvB);float age=min(A.x,B.x),fw=length(fwidth(q));vec4 o=vec4(0.);
    for(int i=0;i<3;i++){float c=i==0?.0085:i==1?.0145:.023;vec2 p=q/c+float(i)*vec2(13.7,5.1),j=floor(p),f=p-j;float r=h(j+float(i)*31.),r2=h(j.yx+7.7),r3=h(j*1.7+2.3),born=r/(n*(i==2?.35:.8)+.02)*(1.1+.9*r3);float on=step(born,age)*step(.30,h(j*2.3+float(i)));if(on<.5)continue;vec2 d=f-(.24+.52*vec2(r2,r3));float R=mix(.13,.29,r2*r2)*smoothstep(0.,.05,age-born+.02);d.x*=1.+.35*r3;float l=length(d)/R,al=smoothstep(1.+fw/c/R,.92-fw/c/R*.3,l);if(al<=0.)continue;
     // a drop turns the view upside down: dark ground above, sky below, a dark rim
     vec2 e=d/R;float s=smoothstep(-.35,.55,-e.y+.25*e.x);vec3 col=mix(vec3(.13,.15,.13),dull(.8)*1.25,s)*(1.-.55*smoothstep(.7,1.,l));al*=.80*min(1.,c*R/fw*.9);o=vec4(mix(o.rgb,col,al/max(al+o.a*(1.-al),1e-3)),al+o.a*(1.-al));}
@@ -45,7 +45,16 @@ export function buildScreen(parent) {
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   }`}), o = new T.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 9; o.visible = false; parent.add(o);
-  return {mesh: o, step(w, dt, open, inside) { const n = Math.max(w.rain, w.flakes * .35); u.n.value = n * open; if (n > .03) this.last = 6; else this.last = (this.last || 0) - dt; o.visible = inside && this.last > 0; if (!o.visible) return; u.t.value += dt; if (u.t.value % u.gap.value > 1.02 || n <= .03) u.gap.value = n > .5 ? 1.05 : n > .15 ? 2.4 : 5; if (u.t.value > 5e3) u.t.value = 0; }};
+  return {mesh: o,
+    // the glass of another car, from the measured edge of its windscreen (berth.js: up the pillar, then along the top to the middle); null: the IONIQ's again
+    shape(b) {
+      if (!b?.rim?.length) { o.geometry = own; m.depthTest = false; u.pvA.value.set(...PIV[0]); u.pvB.value.set(...PIV[1]); return; }
+      if (!b.pane) { const R = b.rim, end = R[R.length - 1], most = Math.max(...R.map(p => p[1])), side = [R[0]]; for (const p of R) if (p[1] > side[side.length - 1][1] + 1e-4 && Math.abs(p[0]) > Math.abs(R[0][0]) * .55) side.push(p); const s0 = side[0], s1 = side[side.length - 1], at = y => { let i = 1; while (i < side.length - 1 && side[i][1] < y) i++; const a = side[i - 1], c = side[i], f = Math.max(0, Math.min(1, (y - a[1]) / (c[1] - a[1] || 1))); return [Math.abs(a[0] + (c[0] - a[0]) * f), a[2] + (c[2] - a[2]) * f]; }, y0 = b.low, P = [], U = [], I = [], N = 12, M_ = 10, tall = Math.hypot(end[1] - y0, end[2] - b.foot); void most;
+        for (let j = 0; j <= M_; j++) { const v = j / M_, ye = s0[1] + (s1[1] - s0[1]) * v, yc = y0 + (end[1] - y0) * v, zc = b.glassAt(yc), [X, ze] = at(ye); for (let i = 0; i <= N; i++) { const t = i / N * 2 - 1, k = t * t; P.push(X * t, yc + (ye - yc) * k, zc + (ze - zc) * k - .006); U.push(X * t, tall * v); if (i < N && j < M_) { const q = j * (N + 1) + i; I.push(q, q + 1, q + N + 2, q, q + N + 2, q + N + 1); } } }
+        const h = b.pane = new T.BufferGeometry(), len = Math.min(.62, tall * .86); h.setAttribute('position', new T.Float32BufferAttribute(P, 3)); h.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); h.setIndex(I); h.wipe = [[-Math.abs(s0[0]) * .80, -.02, len], [Math.abs(s0[0]) * .06, -.02, len]]; }
+      o.geometry = b.pane; m.depthTest = true; u.pvA.value.set(...b.pane.wipe[0]); u.pvB.value.set(...b.pane.wipe[1]);
+    },
+    step(w, dt, open, inside) { const n = Math.max(w.rain, w.flakes * .35); u.n.value = n * open; if (n > .03) this.last = 6; else this.last = (this.last || 0) - dt; o.visible = inside && this.last > 0; if (!o.visible) return; u.t.value += dt; if (u.t.value % u.gap.value > 1.02 || n <= .03) u.gap.value = n > .5 ? 1.05 : n > .15 ? 2.4 : 5; if (u.t.value > 5e3) u.t.value = 0; }};
 }
 
 // Drops that burst on the ground round the camera: a low crown that opens, and a few beads thrown up. They are set down one by one where the ground is, which is asked of the same surface the tyres touch
