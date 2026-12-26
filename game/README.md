@@ -76,6 +76,8 @@ The mouse looks round, or steers if you choose that under Controls (left button 
 - **Skies** (`src/looks/sky.py`, `greysky.py`): photographed fair and overcast skies (Poly Haven, CC0), turned so that their light comes from our sun; the shadows of clouds pass over the land beyond 150 m.
 - **What moves** (`view/life.js`): dust in the sunlight, leaves, rooks and gulls, all worked out on the graphics card. Grass bends in gusts and lies flat under a car (`view/grass.js`). Smoke, dust and spray are lit by sun and sky and drawn after the cars (`view/others.js`).
 - **Rain on the ground** (`view/weather.js` buildSplash, `view/surface.js`): puddles spread in the paddock with rings and what stands behind them mirrored; drops burst where they land.
+- **Marshals' shelters by the kart track** (`roam_props.py` hut): place, size and green are from pictures; frame, roof edge, window, door and shelf are an estimate.
+- **Detailed parked vehicles** (`parked_hi.glb`) are loaded in every mode except on Low.
 - **Tyre walls**: every tyre of the modelled walls (`src/knockhill/data/heaps.json`, written by `roam_props.py`) has a scanned one over it within 15 m. `src/dress/place.mjs` also fills the pit garages.
 - **Scanned objects** (`src/dress`, `view/dress.js`): `models.py` thins them to three levels, `pack.py` packs them, `place.mjs` sets them out (seeded; run it again after walls or buildings change).
 - **Trees** (`src/cars/trees.py`, `view/trees.js`): pictures of scanned trees from eight sides far off; within about 27 m real branches with 2 600 to 7 000 sprays from the same scans (Poly Haven fir_tree_01, island_tree_02, tree_small_02, bark_brown_02, CC0), dithered from one to the other, at most 44 at a time.

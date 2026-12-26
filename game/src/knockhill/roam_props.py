@@ -68,10 +68,25 @@ def kart():
         for h_ in(.42,.78,1.12): bar([p[0],yp+h_,p[1]],[r[0],yr+h_,r[1]],.07,'timber')
     solid('kart fence',1.2,R_)
     for x,z in((170.,-42.5),(125.3,-71.9),(117.1,-47.9),(82.9,-62.6),(177.9,-72.2),(61.7,-78.2)): e=K.C.mean(0)-[x,z]; lampost(x,z,np.arctan2(e[1],e[0]),9.); foot('floodlight',9.,x,z,0,.22,.22)
-    for x,z in((180.9,-71.),(110.1,-56.3),(89.8,-62.9)): y=base(x,z); SP.box([x,y-.1,z],(1.35,1.35,2.25),.35,'green',top='greyp'); foot('marshal hut',2.2,x,z,.35,1.35,1.35)
+    for x,z in((180.9,-71.),(110.1,-56.3),(89.8,-62.9)): hut(x,z); foot('marshal hut',2.2,x,z,.35,1.35,1.35)
     # name over the door of the green building beside the track
     a,b=np.array([97.2,-79.4]),np.array([79.5,-78.3]); b_=[b_ for b_ in BLD if np.hypot(b_['g'].centroid.x-89,b_['g'].centroid.y+89)<2]
     if b_: board(b_[0]['g'],np.array([90.,-60.]),'kartcentre',7.6,.98,2.75)
+def hut(x,z):
+    """marshal's shelter by the kart track: place, size and green from the pictures; frame, roof edge, window and door are an estimate"""
+    from __main__ import fix
+    y=min(base(x+i,z+j) for i in(-.7,.7) for j in(-.7,.7)); to=K.C[int(np.argmin(np.hypot(*(K.C-[x,z]).T)))]-[x,z]; w=1.35; h=2.12
+    yaw=max((.35+k*np.pi/2 for k in range(4)),key=lambda q:np.cos(q)*to[0]+np.sin(q)*to[1]); A=np.array([np.cos(yaw),np.sin(yaw)]); B=np.array([-A[1],A[0]]); P=lambda u,v:np.array([x,z])+A*u+B*v; C=lambda u,v,t:[P(u,v)[0],y+t,P(u,v)[1]]
+    SP.box([x,y-.25,z],(w+.35,w+.35,.33),yaw,'greyp',top='greyp'); SP.box([x,y+.08,z],(w,w,h),yaw,'green',skip=('top',))
+    SP.box([x+A[0]*.08,y+.08+h,z+A[1]*.08],(w+.46,w+.26,.07),yaw,'c_charcoal',top='greyp'); SP.box([x+A[0]*.08,y+h-.02,z+A[1]*.08],(w+.36,w+.16,.10),yaw,'c_white')
+    for i in(-1,1):
+        for j in(-1,1): bar(C(i*w/2,j*w/2,.08),C(i*w/2,j*w/2,h+.05),.075,'c_charcoal')
+        bar(C(-w/2,i*(w/2+.01),.13),C(w/2,i*(w/2+.01),.13),.06,'c_charcoal'); bar(C(i*(w/2+.01),-w/2,.13),C(i*(w/2+.01),w/2,.13),.06,'c_charcoal')
+    out=lambda v:np.array([v[1],-v[0]])
+    fix('wind',P(w/2+.01,0),out(A),1.0,y+1.12,.78); fix('steeldoor',P(-w/2-.01,.05),out(-A),.78,y+.10,1.92,'#2f4a3a')
+    for i in(-1,1): fix('wind',P(.18,i*(w/2+.01)),out(B*i),.62,y+1.12,.78)
+    q=P(w/2+.20,0); SP.box([q[0],y+1.02,q[1]],(.36,1.12,.04),yaw,'timber',top='timber')      # shelf under the window for the flags
+    for j in(-1,1): bar(C(w/2,j*.45,.80),C(w/2+.32,j*.45,1.02),.04,'c_galv')
 def roadh(x,z):
     d=np.hypot(*(K.C-[x,z]).T); i=int(np.argmin(d)); l=float((np.array([x,z])-K.C[i])@K.N[i]); return K.y(i,l)
 def board(g,to,cell,w,h,up):

@@ -65,7 +65,14 @@ def along(nm,off,d0=None,s0=None):
 def sign(a,b,y0,h,cell,u=(0,1),back='c_charcoal',ya=None,yb=None):
     """upright board from a to b (x,z) as the reader sees it, its foot at y0 (or ya, yb at its ends)"""
     a,b=np.asarray(a,float),np.asarray(b,float); ya=y0 if ya is None else ya; yb=y0 if yb is None else yb; SP.quad([[a[0],ya,a[1]],[b[0],yb,b[1]],[b[0],yb+h,b[1]],[a[0],ya+h,a[1]]],cell,u=u)
-    if back: e=(b-a)/np.hypot(*(b-a)); o=np.array([e[1],-e[0]])*.05; a,b=a+o,b+o; SP.quad([[b[0],yb,b[1]],[a[0],ya,a[1]],[a[0],ya+h,a[1]],[b[0],yb+h,b[1]]],back)
+    if back:
+        e=(b-a)/np.hypot(*(b-a)); o=np.array([e[1],-e[0]])*.05; a,b=a+o,b+o; SP.quad([[b[0],yb,b[1]],[a[0],ya,a[1]],[a[0],ya+h,a[1]],[b[0],yb+h,b[1]]],back)
+        # the frame it is bolted to: a rail along top and foot, uprights a metre or so apart
+        n_=np.hypot(*(b-a))
+        if n_>.8 and h>.45:
+            a,b=a+o*.6,b+o*.6; U=lambda f,t:[*(lambda c:(c[0],ya+(yb-ya)*f+t,c[1]))(a+(b-a)*f)]
+            for t in(.12*h,.88*h): bar(U(.02,t),U(.98,t),.045,'c_galv')
+            for f in np.linspace(.06,.94,max(2,int(round(n_/1.3))+1)): bar(U(f,.02),U(f,h-.02),.05,'c_galv')
 def bar(a,b,w,cell):
     """square bar between two points in space"""
     a,b=np.asarray(a,float),np.asarray(b,float); d=(b-a)/np.linalg.norm(b-a); r=np.cross(d,[0,1.,0]) if abs(d[1])<.95 else np.array([1.,0,0]); r/=np.linalg.norm(r); q=np.cross(r,d); w=w/2; c=[r*w+q*w,-r*w+q*w,-r*w-q*w,r*w-q*w]
