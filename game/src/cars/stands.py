@@ -165,8 +165,8 @@ def shelter_():
     for x in (-1.6, .4): o += [rbox((x, .70, -1.9), (x + 1.8, .74, -1.2), .01, **m_((.62, .60, .56), R=.5))] + [rod((x + a, 0, z), (x + a, .70, z), .014, 6, **ALU) for a in (.1, 1.7) for z in (-1.8, -1.3)]
     p = join([strip(q) for q in o]); p = outward(p, (np.abs(p['V'][p['F']][:, :, 2] + D) < 1e-3).all(1), np.array([0, 1.5, 0])); p['L'][(p['V'][:, 1] < 2.0) & (np.abs(p['V'][:, 0]) < 2.9) & (np.abs(p['V'][:, 2]) < 2.2)] = 1.; return p
 def booth():
-    """pay booth: red cabin with a sliding window, door, sill, lamp and roof with a drip edge; the window looks to +z"""
-    o = [rbox((-1.1, .0, -1.0), (1.1, .12, 1.0), .01, **PLAST)]; R_ = m_((.42, .022, .02), R=.38); c = rbox((-1.08, .12, -.98), (1.08, 2.38, .98), .03, **R_); o.append(c)
+    """pay booth: dark grey cabin with a sliding window, door, sill, lamp and roof with a drip edge; the window looks to +z"""
+    o = [rbox((-1.1, .0, -1.0), (1.1, .12, 1.0), .01, **PLAST)]; R_ = m_((.028, .031, .034), R=.42); c = rbox((-1.08, .12, -.98), (1.08, 2.38, .98), .03, **R_); o.append(c)
     for x in np.arange(-1.0, 1.01, .20): o += [rbox((x - .012, .14, s * .98 - .008), (x + .012, 2.36, s * .98 + .008), .004, **R_) for s in (-1, 1)]
     for z in np.arange(-.9, .91, .20): o += [rbox((s * 1.08 - .008, .14, z - .012), (s * 1.08 + .008, 2.36, z + .012), .004, **R_) for s in (-1, 1)]
     w = m_(WHITE, R=.35)

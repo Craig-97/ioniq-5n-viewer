@@ -77,7 +77,10 @@ def trees():
         if np.hypot(*(have-P_).T).min()<1.9: continue
         have=np.vstack([have,P_]); out.append([P_[0],P_[1],max(1.1,hh*.75),max(2.4,hh*1.6),5.,rf.uniform(.8,1.1)])
     out.append([-364.5,28.6,5.4,4.6,4.,.95])
-    T=np.array(out); s,l,d=frenet(T[:,:2]); keep=(np.abs(l)-col(hw,s)>12)&~((np.abs(l)<60)&shapely.contains_xy(hardU,T[:,0],T[:,1])); T=T[keep]
+    # along the drive: no trunk closer to the tarmac than the fence, nothing between the road and the boards at its mouth (their spots: roam_props.entrance)
+    import roads; T=np.array(out); R_=roads.DRIVE; i_=cKDTree(R_.C).query(T[:,:2])[1]; o_=((T[:,:2]-R_.C[i_])*R_.N[i_]).sum(1); a_=np.hypot(*(T[:,:2]-R_.C[i_]).T); u_=R_.u[i_]; w_=R_.hw[i_]+2.9; m_=(u_>2)&(u_<256)&(a_<np.abs(o_)+.8)&(np.abs(o_)<w_); T[m_,:2]+=R_.N[i_[m_]]*(np.sign(o_[m_])*(w_[m_]-np.abs(o_[m_])))[:,None]
+    qa=np.random.default_rng(31); m_=(u_>2)&(u_<256)&(np.abs(o_)<14)&(a_<np.abs(o_)+.8)&(T[:,2]>5.2)&(qa.random(len(T))<np.where(o_>0,.82,.45)); T[m_,4]=qa.choice([0,1,2],int(m_.sum()),p=[.5,.35,.15]); T[m_,3]=T[m_,2]*qa.uniform(.58,.74,int(m_.sum()))      # pictures of the avenue: spruce and pine, most of all on the left
+    T=T[~shapely.contains_xy(unary_union(roads.CLEAR),T[:,0],T[:,1])]; print('moved back from the drive',int(m_.sum())); out=T; T=np.array(out); s,l,d=frenet(T[:,:2]); keep=(np.abs(l)-col(hw,s)>12)&~((np.abs(l)<60)&shapely.contains_xy(hardU,T[:,0],T[:,1])); T=T[keep]
     # tufts of rushes and long grass on rough ground
     P=q.uniform([-420,-60],[500,470],(110000,2)); s,l,d=frenet(P); cl=np.abs(l)-col(hw,s); B=sides_tab(); bl=np.where(l>0,np.interp(s,S,B[1]),np.interp(s,S,B[-1])); ok=(cl>np.minimum(bl+1.2,60))&(cl<70)&~shapely.contains_xy(hardU,P[:,0],P[:,1])&~shapely.contains_xy(lines,P[:,0],P[:,1]); n1=noise(NW,30,8,2); f=bil(n1,P[:,0]-NX0,P[:,1]-NZ0); ok&=f>.10+.012*cl; P=P[ok]; pr=np.clip(1.3-cl[ok]/70,0,1); P=P[q.random(len(P))<pr][:9000]; R=np.array([(x,z,h,h*q.uniform(1.6,2.6),6,q.uniform(.7,1.2)) for (x,z),h in zip(P,q.uniform(.30,.75,len(P)))])
     # long grass the mower cannot reach, along the foot of every barrier

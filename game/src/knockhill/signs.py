@@ -1,5 +1,5 @@
 """Signs, coverings and paint as they stand in 2026, drawn after the user's own three videos of that year (only the few stills YouTube shows of them).
-Words that cannot be read in the stills are left as a soft smear, not guessed. Cells are given in the atlas' 1024 grid; draw() works at any whole multiple of it."""
+What the stills leave blurred was read off Knockhill's own photographs of 2025 and 2026; words that stay unreadable there are left out, not guessed. Cells are given in the atlas' 1024 grid; draw() works at any whole multiple of it."""
 import numpy as np,cv2
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
 CELL={'stand0':(0,0,1024,64),'stand1':(0,64,1024,128),'stand2':(0,128,1024,192),'banner':(0,192,1024,296),'strath':(0,296,448,360),'john':(448,296,768,360),'red0':(768,296,1024,360),
@@ -14,37 +14,36 @@ def word(im,box,t,fg,font='bold',shear=0.,blur=0.,heavy=0):
     g=g.resize((max(1,x1-x0),max(1,y1-y0)),Image.LANCZOS); m=Image.new('L',im.size,0); m.paste(g,(x0,y0)); 
     if blur: m=m.filter(ImageFilter.GaussianBlur(blur))
     im.paste(Image.new('RGB',im.size,fg),(0,0),m)
-def smear(im,box,fg,n,seed,blur):
-    """what is left of letters nobody can read"""
-    q=np.random.default_rng(seed); x0,y0,x1,y1=box; m=Image.new('L',im.size,0); d=ImageDraw.Draw(m); w=(x1-x0)/n
-    for i in range(n):
-        a=x0+i*w; 
-        for _ in range(3): u=q.uniform(.05,.55); v=q.uniform(0,.6); d.rectangle((a+u*w,y0+v*(y1-y0),a+(u+q.uniform(.15,.35))*w,y0+min(1,v+q.uniform(.3,.6))*(y1-y0)),fill=215)
-    im.paste(Image.new('RGB',im.size,fg),(0,0),m.filter(ImageFilter.GaussianBlur(blur)))
+
 def ring(im,cx,cy,r,t,fg=(250,250,250)):
     d=ImageDraw.Draw(im); d.ellipse((cx-r,cy-r,cx+r,cy+r),outline=fg,width=max(2,int(r*.14))); word(im,(cx-r*.68,cy-r*.32,cx+r*.68,cy+r*.32),t,fg,'bold')
 def stand(k):
     """the long board of the stand at the hairpin, 47.3 m by 1.1 m, metres along it read off the stills"""
     W,H=3072*k,64*k; s=W/47.3; X=(np.arange(W)+.5)/s; st=[(0,(22,140,208)),(5.5,(30,122,204)),(10.5,(92,92,190)),(14.2,(168,60,178)),(18,(205,48,160)),(27,(208,52,158)),(33,(186,74,186)),(36.2,(140,100,200)),(40,(40,130,212)),(47.3,(18,146,210))]
     c=np.stack([np.interp(X,[q[0] for q in st],[q[1][i] for q in st]) for i in range(3)],-1); im=Image.fromarray(np.repeat(c[None],H,0).astype(np.uint8)); y0,y1=H*.28,H*.74; wh=(250,250,250)
-    ring(im,1.2*s,H*.5,H*.39,'ASR'); word(im,(3.2*s,y0,13.9*s,y1),'SHIP & MARINE SPECIALISTS',wh,heavy=5); word(im,(15.*s,y0,26.6*s,y1+(y1-y0)*.17),'LIQUID WASTE MANAGEMENT',wh,heavy=5); ring(im,28.*s,H*.5,H*.36,'ASR')
-    smear(im,(29.2*s,y0,35.2*s,y1),wh,12,5,1.6*k); word(im,(36.6*s,y0,45.2*s,y1),'ASR-ENVIRO.CO.UK',wh,heavy=5); ring(im,46.5*s,H*.5,H*.36,'ASR'); return im
+    ring(im,1.2*s,H*.5,H*.39,'AIIR'); word(im,(3.2*s,y0,13.9*s,y1),'SHIP & MARINE SPECIALISTS',wh,heavy=5); word(im,(15.*s,y0,26.6*s,y1+(y1-y0)*.17),'LIQUID WASTE MANAGEMENT',wh,heavy=5); ring(im,28.*s,H*.5,H*.36,'AIIR')
+    word(im,(29.6*s,y0,35.2*s,y1),'01259 809885',wh,heavy=5); word(im,(36.6*s,y0,45.2*s,y1),'AIIR-ENVIRO.CO.UK',wh,heavy=5); ring(im,46.5*s,H*.5,H*.36,'AIIR'); return im
 def banner(k):
     W,H=1024*k,104*k; im=Image.new('RGB',(W,H),(242,238,226)); R=(186,22,38); B=(28,28,30)
     word(im,(.033*W,.13*H,.433*W,.66*H),"BEATSON'S",R,'bi',.12,heavy=7); word(im,(.462*W,.28*H,.700*W,.66*H),'BUILDING',R,'bold',heavy=4); word(im,(.727*W,.28*H,.964*W,.66*H),'SUPPLIES',R,'bold',heavy=4); word(im,(.252*W,.75*H,.768*W,.95*H),'www.beatsons.co.uk',B,'bold')
-    smear(im,(.585*W,.08*H,.965*W,.155*H),B,44,3,.5*k); return im
+    word(im,(.462*W,.07*H,.964*W,.185*H),'Alloa  ·  Cumbernauld  ·  Dunfermline  ·  Penicuik  ·  Stirling',B,'bold'); return im
 def strath(k):
     W,H=448*k,64*k; im=Image.new('RGB',(W,H),(236,238,238)); word(im,(.035*W,.20*H,.405*W,.80*H),'Strathearn',(38,40,46),'narrow'); word(im,(.435*W,.17*H,.955*W,.80*H),'Pest Control',(196,24,44),'narrow'); return im
-def john(k):
-    W,H=320*k,64*k; im=Image.new('RGB',(W,H),(232,232,228)); d=ImageDraw.Draw(im); word(im,(.05*W,.18*H,.60*W,.66*H),'John Young',(36,38,44),'narrow'); smear(im,(.08*W,.74*H,.56*W,.88*H),(70,72,78),18,4,.8*k); d.rectangle((.66*W,0,W,H),fill=(214,120,52)); smear(im,(.69*W,.22*H,.97*W,.72*H),(244,236,222),6,6,1.3*k); return im
-def red0(k): W,H=256*k,64*k; im=Image.new('RGB',(W,H),(194,30,48)); smear(im,(.08*W,.24*H,.92*W,.72*H),(236,214,214),9,8,1.6*k); return im
-def red1(k):
-    W,H=208*k,48*k; im=Image.new('RGB',(W,H),(200,44,58)); d=ImageDraw.Draw(im); d.rectangle((0,0,.30*W,H),fill=(236,232,230)); smear(im,(.03*W,.26*H,.27*W,.7*H),(190,60,70),5,9,1.2*k); smear(im,(.36*W,.26*H,.86*W,.72*H),(240,230,230),7,10,1.3*k); d.polygon([(.90*W,.1*H),(W,.1*H),(W,.9*H),(.90*W,.9*H),(.96*W,.5*H)],fill=(238,236,234)); return im
+def john(k): return Image.new('RGB',(320*k,64*k),(236,238,238))      # free: the board is on the third page now
+def red0(k):
+    """red end of the pest controllers' board, a white curl running out of it"""
+    W,H=256*k,64*k; im=Image.new('RGB',(W*2,H*2),(194,24,42)); d=ImageDraw.Draw(im)
+    for r,w in((1.0,.16),(.62,.12)): d.arc((W*.9-r*H*1.9,H*1.15-r*H*1.0,W*.9+r*H*1.9,H*1.15+r*H*1.0),150,330,fill=(240,240,238),width=int(w*H))
+    return im.resize((W,H),Image.LANCZOS)
+def red1(k): return Image.new('RGB',(208*k,48*k),(196,24,38))      # free
 def cata(k):
-    W,H=192*k,48*k; im=Image.new('RGB',(W,H),(240,243,243)); m=Image.new('RGB',(W,H),(0,0,0)); word(m,(.06*W,.28*H,.94*W,.74*H),'CATACLEAN',(255,255,255),'bold',heavy=3); m=np.asarray(m).astype(float)/255; x=np.linspace(0,1,W)[None,:,None]; c=(1-x)*np.array([26,96,176])+x*np.array([70,176,120]); a=np.asarray(im).astype(float); return Image.fromarray((a*(1-m)+c*m).astype(np.uint8))
-def purple(k): W,H=112*k,48*k; im=Image.new('RGB',(W,H),(88,34,104)); ring(im,.17*W,.5*H,.27*H,' ',(226,210,230)); [smear(im,(.34*W,(.18+.24*i)*H,(.92-.12*(i%2))*W,(.31+.24*i)*H),(236,226,240),12-i,11+i,.7*k) for i in range(3)]; return im
-def ents(k): W,H=320*k,48*k; im=Image.new('RGB',(W,H),(190,26,42)); word(im,(.54*W,.24*H,.96*W,.74*H),'ENTS.COM',(248,240,238),'bold',heavy=4); smear(im,(.05*W,.24*H,.53*W,.74*H),(240,226,226),9,15,2.2*k); return im
-def marker(k): W,H=96*k,48*k; im=Image.new('RGB',(W,H),(240,241,240)); d=ImageDraw.Draw(im); d.rectangle((1,1,W-2,H-2),outline=(60,62,64),width=k); smear(im,(.14*W,.26*H,.86*W,.76*H),(26,28,30),4,21,1.0*k); return im
+    W,H=192*k,48*k; im=Image.new('RGB',(W,H),(240,243,243)); word(im,(.05*W,.20*H,.46*W,.66*H),'CATA',(24,84,168),'bi',.06,heavy=5); word(im,(.425*W,.20*H,.95*W,.66*H),'CLEAN',(28,138,74),'bi',.06,heavy=5)
+    word(im,(.14*W,.76*H,.86*W,.86*H),'CLEANS   ·   PROTECTS   ·   RESTORES',(60,90,130),'bold'); return im
+def purple(k): return Image.new('RGB',(112*k,48*k),(60,34,110))      # free
+def ents(k):
+    """only the end of the name shows in the owner's video, behind the mirror"""
+    W,H=320*k,48*k; im=Image.new('RGB',(W,H),(190,26,42)); word(im,(.54*W,.24*H,.96*W,.74*H),'ENTS.COM',(248,240,238),'bold',heavy=4); return im
+def marker(k): W,H=96*k,48*k; im=Image.new('RGB',(W,H),(242,243,242)); d=ImageDraw.Draw(im); d.rectangle((1,1,W-2,H-2),outline=(60,62,64),width=k); word(im,(.09*W,.24*H,.91*W,.76*H),'BRAKE',(20,20,22),'bi',.05,heavy=6); return im
 def jclark(k):
     W,H=192*k,96*k; im=Image.new('RGB',(W,H),(30,27,30)); d=ImageDraw.Draw(im); w=(246,244,242); cx=.10*W; y=.5*H; b=int(.075*H)
     d.rectangle((.07*W,y-.20*H,.20*W,y-.20*H+b),fill=w); d.rectangle((.145*W,y-.20*H,.145*W+b*1.3,y+.16*H),fill=w); d.arc((.055*W,y-.06*H,.145*W+b*1.3,y+.25*H),0,180,fill=w,width=b); d.arc((.20*W,y-.20*H,.40*W,y+.25*H),65,295,fill=w,width=int(b*1.35)); d.rectangle((.215*W,y-.03*H,.31*W,y-.03*H+b),fill=w)

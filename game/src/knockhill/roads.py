@@ -20,7 +20,7 @@ class Road:
         for a,b,k,d in bands:
             sub=np.linspace(0,1,2 if np.max(b-a)<1 else 4)
             for f0,f1 in zip(sub[:-1],sub[1:]):
-                p,q=a+(b-a)*f0,a+(b-a)*f1; on=np.ones(len(j),bool) if d is None else (s.u[j]%d[0])<d[1]
+                p,q=a+(b-a)*f0,a+(b-a)*f1; on=np.ones(len(j),bool) if d is None else ((s.u[j]%d[0])<d[1])&(s.u[j]<(d[2] if len(d)>2 else 1e9))
                 for code,kk in((k,on),(0,~on)):
                     if not kk.any(): continue
                     for l in(p,q): P=s.C+s.N*l[:,None]; V.append(np.c_[P[:,0],s.y(i,l),P[:,1]]); A.append(np.c_[l,s.u,np.full(m,float(code))])
@@ -40,7 +40,10 @@ _a=_D['a823_C'].astype(float); _k=(np.abs(_a-[45,150]).max(1)<511.2); _a=_a[_k]
 _d=_D['drive_C'].astype(float); _d=_d[np.hypot(*(_d[:,None]-_a[None]).transpose(2,0,1)).min(1)>3.6]
 KARTR=Road('kart',_D['kart_C'],_D['kart_hw'],1.,2.0,True,[(*edge(-1),12,None),(*edge(1),12,None)])
 A823=Road('a823',_a,2.95,3.,7.,False,[(*edge(-1,.22),12,None),(*mid(),12,(9.,3.)),(*edge(1,.22),12,None)])      # broken line down the middle, a line along each edge; the bits of paint are typical of such a road, only the middle one can be seen in the survey
-DRIVE=Road('drive',_d,3.0,2.,5.)
+# the drive up from the A823: three lanes, 8.7 m between the edges of the tarmac in the survey; past the bend only the old lane is left, the new tarmac beside it is hard standing
+_u=np.r_[0,np.cumsum(np.hypot(*np.diff(_d,axis=0).T))]; DRIVE_END=250.; _g=np.clip((272-_u)/16,0,1); _t=np.gradient(_d,axis=0); _t/=np.hypot(*_t.T)[:,None]; _d=_d+np.stack([_t[:,1],-_t[:,0]],1)*(.10*_g+.30*(1-_g))[:,None]
+YL=[(*edge(sg,o_,.075),8,(1e5,1e5,DRIVE_END)) for sg in(-1,1) for o_ in(.22,.42)]; LANE=[((lambda h,x=x:0*h+x-.06),(lambda h,x=x:0*h+x+.06),12,(9.,5.5,DRIVE_END)) for x in(-1.45,1.45)]
+DRIVE=Road('drive',_d,3.0+1.33*_g,2.,5.,False,YL+LANE)
 ALL=[KARTR,A823,DRIVE]
 _r=None
 def region():
@@ -58,8 +61,14 @@ def band(us,lo,hi,sd): return Polygon(np.r_[np.array([kp([u],lo,sd)[0] for u in 
 def runoff(more=0.): return [band(np.arange(T[0][0],T[-1][0]+.1,1.),-more,lambda u,T=T:np.interp(u,*np.array(T,float).T)-.36+more,1) for T in(T1[2:],T3[:6])]
 def kerbs(more=0.): return [band(np.arange(a,b+.1,.5),-more,lambda u,f=kwid(a,b):float(f(u))+more,sd) for a,b,sd in KERBS]
 # hard standing seen in the survey: paddock 5, the skid pan, the mouths of the junctions, the loop of the kart pits
-HARD=[Polygon([(-171,-171),(24.5,-158),(24.5,-131),(-171,-140)]),Polygon([(75.5,-123.5),(168,-134.5),(170.5,-107),(76,-107.5)]),Point(47,-327).buffer(8),Point(226,-174).buffer(6),
+HARD=[Polygon([(-171,-171),(24.5,-158),(24.5,-131),(-171,-140)]),Polygon([(75.5,-123.5),(168,-134.5),(170.5,-107),(76,-107.5)]),Point(46,-326).buffer(9.5),Polygon([(-186,-196),(-170,-199),(-171.5,-186),(-171.5,-172),(-166,-150),(-165,-138),(-186,-138)]),Point(226,-174).buffer(6),
       Polygon([(80.4,-76.9),(80.5,-79),(76.5,-86.7),(74,-90),(62,-92),(50,-88),(49.5,-74),(50.5,-68),(52.5,-65),(56.5,-61.4),(62,-66),(66,-74),(74,-74)],[[(73.4,-79.4),(70,-81.),(66.6,-81.6),(62.8,-80.6),(59.3,-76.6),(57,-71),(56,-69),(54.3,-70.6),(53.6,-74.5),(54.2,-76.6),(56.8,-79.6),(61,-82.7),(64.7,-83.2),(69,-82.2)]]),
       Polygon([(74,-92),(98,-90),(97,-79),(74,-78)]),
       Polygon([(-208.6,-66),(-201.6,-66),(-202.2,-60),(-206.2,-35.2),(-211.4,-35.8),(-207.8,-60)]),      # the old way down to the track beside the clubhouse: tarmac up to the tyre stacks that close it (aerial view)
       Polygon([(68,-47),(76,-43),(100,-33),(126,-24),(170,-17),(170,-12),(126,-14.5),(100,-17.5),(68,-19)])]+runoff(.75)+kerbs(.45)
+
+def dp(u,lat):
+    """point beside the drive: metres from the A823, metres to the left of its middle as you drive in"""
+    D=DRIVE; f=lambda a:np.array([np.interp(u,D.u,a[:,j]) for j in(0,1)]); return f(D.C)+f(D.N)*lat
+BOARD=(dp(12,-7.),dp(15,-13.4)); GAP=(166.,178.)
+CLEAR=[Polygon([dp(0,-5),dp(20,-5),dp(17.5,-16),dp(0,-16)]),Polygon([dp(2,5),dp(22,5),dp(22,8.6),dp(2,11)]),Polygon([dp(GAP[0]-1,-3),dp(GAP[1]+1,-3),dp(GAP[1]+3,-14),dp(GAP[0]-3,-14)]),LineString([dp(224,6.5),dp(200,6.5)]).buffer(1.6)]

@@ -3,7 +3,7 @@ import numpy as np,cv2
 from PIL import Image,ImageDraw,ImageFont
 import pit_atlas as pa
 from pit_atlas import txt,relief,cub
-S=2; W=1024*S; HU=704; H=HU*S; Y0=2048
+S=2; W=1024*S; HU=960; H=HU*S; Y0=2048
 CELL={'gclad':(0,0,256,128),'gsheet':(256,0,256,128),'brick':(512,0,256,128),'harl':(768,0,256,128),
  'roofg':(0,128,256,128),'roofl':(256,128,256,128),'gryclad':(512,128,256,128),'breeze':(768,128,128,128),'fasg':(896,128,128,64),'slate':(896,192,128,64),
  'racectl':(0,256,1024,72),
@@ -11,7 +11,8 @@ CELL={'gclad':(0,0,256,128),'gsheet':(256,0,256,128),'brick':(512,0,256,128),'ha
  's_kart':(0,400,256,88),'s_kartred':(256,400,256,64),'s_checker':(512,408,256,96),'s_social':(768,408,256,48),'s_merch':(768,456,160,64),'s_scrut':(928,456,96,48),
  's_office':(0,488,192,40),'s_media':(192,488,192,32),'s_toilets':(384,504,128,32),'s_ladies':(512,504,96,32),'s_gents':(608,504,96,32),'s_time':(704,504,64,32),
  's_break':(0,528,192,64),'s_hot':(192,536,192,64),'s_lic':(384,536,192,64),'s_medic':(576,536,160,32),'s_recep':(576,568,96,24),'s_noentry':(736,536,64,80),'s_helmet':(672,568,64,24),
- 's_gsg':(0,600,512,56),'s_wheels':(512,600,192,56),'oldwood':(800,520,224,64),'s_way':(704,616,96,88),'s_asm':(800,584,160,32),'greenchk':(800,616,128,64),'teal':(960,584,64,32),'s_wc':(928,616,96,32),'s_k':(928,648,48,48),'olive2':(976,648,48,48),'s_pad1':(0,656,48,48)}
+ 's_gsg':(0,600,512,56),'s_wheels':(512,600,192,56),'oldwood':(800,520,224,64),'s_way':(704,616,96,88),'s_asm':(800,584,160,32),'greenchk':(800,616,128,64),'teal':(960,584,64,32),'s_wc':(928,616,96,32),'s_k':(928,648,48,48),'olive2':(976,648,48,48),'s_pad1':(0,656,48,48),
+ 's_aiirend':(0,704,512,80),'s_john':(512,704,400,52),'s_brk50':(912,704,52,52),'s_loz':(0,784,448,50),'s_welc':(512,756,384,100),'s_main':(896,756,88,104),'s_aiir':(0,860,256,100),'s_mack':(256,860,224,72),'f_uk':(480,860,128,72),'f_sal':(608,860,128,72),'f_lion':(736,860,128,72)}
 def page():
     A=np.full((H,W,3),.5,'f4'); N=np.zeros((H,W,3),'f4'); N[...,2]=.3
     def put(n,a,hh=None,k=.2,gl=.3):
@@ -85,6 +86,41 @@ def page():
     def wc(im,d,w,h):
         for x,s in((.2,0),(.5,1),(.8,2)): d.ellipse((x*w-h*.09,h*.10,x*w+h*.09,h*.28),fill=WH); d.polygon([(x*w-h*(.06 if s!=2 else .10),h*.32),(x*w+h*(.06 if s!=2 else .10),h*.32),(x*w+h*(.12 if s!=2 else .22),h*.66),(x*w-h*(.12 if s!=2 else .22),h*.66)],fill=WH); d.rectangle((x*w-h*.08,h*.64,x*w+h*.08,h*.90),fill=WH)
     sign('s_wc',(84,88,92),wc); sign('s_pad1',(248,248,246),many(T('Paddock','b',.20,DK,y=.16),T('1','x',.72,RED,y=.60)))
+    # ---- boards round the track and at the entrance (Knockhill's photographs of 2024 to 2026; the welcome board, the way-in sign and the flags as they stood in 2022)
+    def fade(im,st):
+        w,h=im.size; x=np.linspace(0,1,w); c=np.stack([np.interp(x,[q[0] for q in st],[q[1][i] for q in st]) for i in range(3)],-1); im.paste(Image.fromarray(np.repeat(c[None],h,0).astype('u1')))
+    def aiir(im,d,x,y,r): d.ellipse((x-r,y-r,x+r,y+r),outline=WH,width=int(r*.10)); d.rectangle((x-r*1.02,y-r*.30,x+r*1.02,y+r*.30),fill=im.getpixel((int(x),int(y-r*.6)))); txt(im,(x,y),'AIIR','sb',r*.86,WH,'mm')
+    def fit(im,d,x,y,t,f,s,wmax,c=WH,an='mm'): L=d.textlength(t,font=ImageFont.truetype(pa.FT[f],int(s))); txt(im,(x,y),t,f,s*min(1,wmax/L),c,an)
+    def aend(im,d,w,h):
+        fade(im,[(0,(24,104,200)),(.22,(90,60,180)),(.45,(190,34,150)),(.68,(150,50,170)),(1,(20,110,205))]); [txt(im,(w*.05,h*y),t,'sb',h*.21,WH) for y,t in((.18,'Ship & Marine'),(.38,'Specialists.'),(.60,'Liquid Waste'),(.80,'Management.'))]; aiir(im,d,w*.46,h*.5,h*.40); fit(im,d,w*.80,h*.32,'01259 809885','sb',h*.30,w*.34); fit(im,d,w*.80,h*.68,'AIIR-ENVIRO.CO.UK','sb',h*.30,w*.36)
+    sign('s_aiirend',(90,60,180),aend)
+    def apur(im,d,w,h):
+        fade(im,[(0,(38,36,130)),(.35,(70,30,120)),(.7,(150,24,112)),(1,(58,40,150))]); aiir(im,d,w*.19,h*.5,h*.34); [fit(im,d,w*.66,h*y,t,'sb',h*s,w*.58) for y,t,s in((.22,'Ship & Marine Specialists,',.12),(.37,'Liquid Waste Management.',.12),(.60,'01259 809885',.15),(.78,'AIIR-ENVIRO.CO.UK',.14))]
+    sign('s_aiir',(70,30,120),apur)
+    def jy(im,d,w,h):
+        fit(im,d,w*.03,h*.5,'JOHN YOUNG','x',h*.62,w*.40,(30,32,40),'lm'); g=Image.new('L',(w,h),0); txt(g,(w*.65,h*.5),'SIGNS','x',h*.98,255,'mm'); o=Image.new('L',(w,h),0); txt(o,(w*.65,h*.5),'SIGNS','x',h*.98,255,'mm',0,int(h*.05),255); im.paste((40,30,24),(0,0),o); c=np.linspace(0,1,h)[:,None,None]*np.array([-30,-95,-30])+np.array([246,176,48]); im.paste(Image.fromarray(np.repeat(c,w,1).astype('u1')),(0,0),g)
+        d.rounded_rectangle((w*.90,h*.10,w*.985,h*.90),h*.16,fill=(30,62,120)); d.ellipse((w*.925,h*.26,w*.960,h*.74),outline=WH,width=int(h*.09))
+    sign('s_john',(240,240,238),jy)
+    # red board with a long white lozenge: its red block letters could not be made out in any picture, so there are none
+    def loz(im,d,w,h): m=np.linspace(-1,1,80); y=h*.47*(1-np.abs(m)**3.2)**.75; x=w*.52+m*w*.44; d.polygon([*zip(x,h/2-y),*zip(x[::-1],h/2+y[::-1])],fill=(244,244,242))
+    sign('s_loz',(204,26,36),loz); sign('s_brk50',(244,245,244),many(box(0,0,1,1,(60,62,64),),box(.03,.03,.97,.97,(244,245,244)),T('50','x',.66,(20,20,22))))
+    def welc(im,d,w,h):
+        fit(im,d,w*.275,h*.20,'WELCOME TO','b',h*.13,w*.3); fit(im,d,w*.275,h*.45,"SCOTLAND'S NATIONAL",'x',h*.22,w*.49); fit(im,d,w*.275,h*.72,'MOTORSPORT CENTRE','x',h*.22,w*.49); mark(im,(w*.77,h*.48),h*.72)
+    sign('s_welc',(20,21,24),welc)
+    def main(im,d,w,h):
+        mark(im,(w*.5,h*.16),h*.20); fit(im,d,w*.5,h*.37,'MAIN','x',h*.13,w*.8); fit(im,d,w*.5,h*.50,'ENTRANCE','x',h*.13,w*.86); fit(im,d,w*.5,h*.76,'4x4','x',h*.15,w*.8)
+        for y,s in((.63,-1),(.90,1)): a=w*.5; y*=h; d.rectangle((a-w*.18,y-h*.014,a+w*.18,y+h*.014),fill=WH); d.polygon([(a+s*w*.28,y),(a+s*w*.14,y-h*.045),(a+s*w*.14,y+h*.045)],fill=WH)
+    sign('s_main',(22,24,26),main)
+    sign('s_mack',WH,many(box(.018,.055,.982,.945,(18,58,140)),lambda im,d,w,h:(fit(im,d,w*.5,h*.31,'MACKENZIE','b',h*.38,w*.88),fit(im,d,w*.5,h*.70,'DRIVE','b',h*.38,w*.88))))
+    def uk(im,d,w,h):
+        B=(1,33,105); R=(200,16,46); L=lambda a,b,c,t:d.line([(a[0]*w,a[1]*h),(b[0]*w,b[1]*h)],fill=c,width=int(t*h)); [L(a,b,WH,.20) for a,b in(((0,0),(1,1)),((1,0),(0,1)))]
+        for a,b,o in(((0,0),(.5,.5),1),((1,1),(.5,.5),-1),((1,0),(.5,.5),-1),((0,1),(.5,.5),1)): v=.035*(1 if a[1]==0 else 1)*o*(1 if a[0]==a[1] else 1); d.line([(a[0]*w,(a[1]+v)*h),(b[0]*w,(b[1]+v)*h)],fill=R,width=int(.066*h))
+        d.rectangle((0,h*.333,w,h*.667),fill=WH); d.rectangle((w*.5-h*.167,0,w*.5+h*.167,h),fill=WH); d.rectangle((0,h*.4,w,h*.6),fill=R); d.rectangle((w*.5-h*.1,0,w*.5+h*.1,h),fill=R)
+    sign('f_uk',(1,33,105),uk,.15); sign('f_sal',(0,94,184),lambda im,d,w,h:[d.line([(0,y0*h),(w,y1*h)],fill=WH,width=int(h*.2)) for y0,y1 in((0,1),(1,0))],.15)
+    def lion(im,d,w,h):
+        R=(196,18,34); [d.rectangle((w*.5-w*e,h*.5-h*f,w*.5+w*e,h*.5+h*f),outline=R,width=int(h*.022)) for e,f in((.465,.43),(.44,.385))]; X=lambda P:[(w*(.5+(x-.5)*.62),h*(.09+y*.82)) for x,y in P]      # a lion standing up, facing the pole
+        d.polygon(X([(.40,.10),(.50,.05),(.60,.12),(.64,.26),(.62,.42),(.66,.58),(.74,.70),(.70,.86),(.76,.94),(.60,.94),(.62,.80),(.56,.70),(.46,.72),(.40,.82),(.42,.94),(.28,.94),(.32,.80),(.36,.64),(.44,.52),(.40,.44),(.28,.50),(.18,.46),(.20,.40),(.30,.42),(.40,.34),(.28,.32),(.18,.24),(.22,.19),(.32,.25),(.42,.25),(.34,.20)]),fill=R); d.line(X([(.64,.60),(.80,.56),(.82,.38),(.74,.28),(.80,.16),(.90,.14)]),fill=R,width=int(h*.045),joint='curve')
+    sign('f_lion',(252,205,20),lion,.15)
     N[...,:2]=N[...,:2]*.5+.5; return np.clip(A,0,1),np.clip(N,0,1),{k:[x,y+Y0,x+w,y+h+Y0] for k,(x,y,w,h) in CELL.items()}
 if __name__=='__main__':
     import sys; A,N,_=page(); cv2.imwrite(sys.argv[1],(A[...,::-1]*255).astype('u1'))

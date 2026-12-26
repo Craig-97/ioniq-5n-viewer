@@ -115,15 +115,56 @@ def carpark(free):
     for x,z,c in((21.5,-55.,'c_red'),(24.5,-56.5,None),(21.5,-59.5,'c_red'),(24.8,-61.,'c_navy'),(21.8,-64.,None),(-190.2,-92.,None),(-189.8,-95.2,None),(-191.0,-87.5,None),(6.3,-70.9,None),(9.8,-70.3,None),(18.3,-68.9,None)):
         if free(x,z,1.0): table(x,z,.2,c); n[2]+=1
     print('car park: cars, trailers, tables',n)
+def rails(P,name,h=1.15):
+    """timber fence: posts every 1.8 m, two rails nailed on"""
+    P=runs(P,1.8); r=np.random.default_rng(int(abs(P[0].sum())*7)); y=[base(*p) for p in P]; tp=[h+r.normal(0,.025) for _ in P]
+    for i,p in enumerate(P):
+        e=P[min(i+1,len(P)-1)]-P[max(i-1,0)]; SP.box([p[0],y[i]-.15,p[1]],(.10,.10,tp[i]+.15),np.arctan2(e[1],e[0]),'oldwood',v=(0,.35))
+        if i+1<len(P):
+            q=P[i+1]; e=q-p; ln=np.hypot(*e); a=np.arctan2(e[1],e[0]); n_=np.array([-e[1],e[0]])/ln*.07
+            for hh in(.92,.50): j0,j1=y[i]+hh+r.normal(0,.012),y[i+1]+hh+r.normal(0,.012); bar([p[0]+n_[0],j0,p[1]+n_[1]],[q[0]+n_[0],j1,q[1]+n_[1]],.075,'oldwood')
+    solid(name,h,P)
+def boulder(x,z,r=.8):
+    q=np.random.default_rng(4); m,k=11,6; ph=q.uniform(0,6.28,6); R=lambda a,t:r*(1+.13*np.sin(2*a+ph[0])+.08*np.sin(3*a+ph[1]+2*t)+.06*np.sin(5*a+ph[2]-3*t)); c=np.array([x,base(x,z)-.25,z]); f=lambda i,j:(lambda a,t:c+np.array([np.cos(a)*np.sin(t)*R(a,t)*1.35,np.cos(t)*R(a,t)*1.05,np.sin(a)*np.sin(t)*R(a,t)]))(i*2*np.pi/m,j*np.pi*.62/k)
+    for j in range(k):
+        for i in range(m): P=[f(i,j+1),f(i+1,j+1),f(i+1,j),f(i,j)]; P=P[::-1] if np.cross(P[1]-P[0],P[2]-P[0])@(P[0]-c)<0 else P; raw(P,[(.4,.4),(.6,.4),(.6,.6),(.4,.6)],'c_white',ao=.65+.35*(1-j/k))
+    foot('boulder',.8,x,z,0,2.*r,1.6*r)
+def flag(p,cell,yaw,h=6.6):
+    """flag flying from its pole, with the wind"""
+    x,z=p; y=base(x,z); bar([x,y-.2,z],[x,y+h,z],.07,'c_white'); foot('flagpole',h,x,z,0,.15,.15); e,n_=np.array([np.cos(yaw),0,np.sin(yaw)]),np.array([-np.sin(yaw),0,np.cos(yaw)]); W=lambda t,v:np.array([x,y+h-.1-1.0*(1-v)-.16*t*t,z])+e*(.04+1.62*t)+n_*.17*np.sin(5.2*t+.5*v)*min(1,t*2.5)
+    for i in range(7):
+        a,b=i/7,(i+1)/7; Q=[W(a,0),W(b,0),W(b,1),W(a,1)]; raw(Q,[(a,0),(b,0),(b,1),(a,1)],cell); raw([Q[1],Q[0],Q[3],Q[2]],[(b,0),(a,0),(a,1),(b,1)],cell)
+def onposts(a,b,h,legs,cell,post='c_white',w=.09,back='c_charcoal',ex=0.):
+    """board on two posts; a is its left end as you read it"""
+    a,b=np.asarray(a,float),np.asarray(b,float); y=max(base(*a),base(*b)); sign(a,b,y+legs,h,cell,back=back); e=(b-a)/np.hypot(*(b-a)); o=np.array([e[1],-e[0]])*(.05+w/2)
+    for q in(a+e*.12*np.hypot(*(b-a)),b-e*.12*np.hypot(*(b-a))): q=q+o; bar([q[0],base(*q)-.2,q[1]],[q[0],y+legs+h+ex,q[1]],w,post)
+    solid('sign',legs+h,[a,b])
+def entrance():
+    """Mackenzie Drive, the way in from the A823.  Name board, boulder, fence and yellow lines stand in pictures of April 2024; welcome board, flags, the sign at the bend and the gate as visitors photographed them in 2022"""
+    dp=roads.dp; hw_=lambda u:float(np.interp(u,roads.DRIVE.u,roads.DRIVE.hw)); g0,g1=roads.GAP; R=lambda u,o=1.35:dp(u,-hw_(u)-o); L=lambda u,o=7.4:dp(u,hw_(u)+o)
+    rails([dp(5,-15.5),dp(6.5,-11.5),dp(9,-8.2),R(15,2.)]+[R(u) for u in np.arange(20,g0+.1,8.)],'timber fence'); rails([dp(g1-1,-9.),R(g1)]+[R(u) for u in np.arange(g1+8,243.,8.)],'timber fence')
+    rails([L(9,6.)]+[L(u) for u in np.arange(18,47,6.)],'timber fence'); rails([L(u) for u in np.arange(54,232,8.)],'timber fence')
+    a,b=roads.BOARD; onposts(a,b,1.65,1.05,'s_welc','c_charcoal',.14); boulder(*dp(7.2,-14.2)); m=dp(17.5,hw_(17)+2.3); d=roads.DRIVE.N[5]; onposts(m+d*.95,m-d*.95,.60,.42,'s_mack','c_white',.10)
+    w=.6; flag(dp(19,-8.2),'f_uk',w); flag(dp(16.5,-15.2),'f_lion',w-.9); flag(dp(9,hw_(9)+6.2),'f_sal',w)
+    m=dp(226,hw_(226)+2.0); k=int(np.argmin(np.abs(roads.DRIVE.u-226))); d=roads.DRIVE.N[k]; onposts(m+d*.65,m-d*.65,1.55,.75,'s_main','c_greenp',.10)
+    # side way in, closed: steel field gate standing open, red and white poles
+    p,q=dp(g1-1.2,-hw_(g1)-1.8),dp(g1+1.,-hw_(g1)-5.6); [bar([p[0],base(*p)+hh,p[1]],[q[0],base(*q)+hh,q[1]],.045,'c_galv') for hh in(.25,.45,.66,.88,1.12)]; [bar([s_[0],base(*s_)+.1,s_[1]],[s_[0],base(*s_)+1.2,s_[1]],.06,'c_galv') for s_ in(p,(p+q)/2,q)]; solid('field gate',1.2,[p,q])
+    for u in(g0+3.6,g0+8.2):
+        p=dp(u,-hw_(u)-2.6); y=base(*p); [bar([p[0],y+.24*i-(.1 if not i else 0),p[1]],[p[0],y+.24*(i+1),p[1]],.10,'c_red' if i%2==0 else 'c_white') for i in range(5)]; foot('pole',1.2,p[0],p[1],0,.12,.12)
+    # give way: two broken lines across the mouth, on the half that comes out
+    for row,l0,l1 in((.9,-3.9,3.9),(1.45,-3.9,-1.2)):
+        for l in np.arange(l0,l1-.1,.9): P=[dp(row,l),dp(row,l+.6),dp(row+.2,l+.6),dp(row+.2,l)]; Q_=[[p[0],base(*p)+.012,p[1]] for p in P]; n_=np.cross(np.subtract(Q_[1],Q_[0]),np.subtract(Q_[2],Q_[0])); SP.quad(Q_ if n_[1]>0 else Q_[::-1],'c_white',n=(0,1,0),ao=(1,1)); DRAPE.append((len(SP.P)-1,[.012]*4))
+    # main gate: slim black portal over the lanes, chequered boards on the islands and at the ends
+    y=max(base(x,-150.4) for x in(-183,-174,-165)); 
+    for x in(-183.,-173.8,-164.8): bar([x,base(x,-150.4)-.2,-150.4],[x,y+3.5,-150.4],.13,'c_charcoal'); foot('gate post',3.5,x,-150.4,0,.2,.2)
+    bar([-183.,y+3.45,-150.4],[-164.8,y+3.45,-150.4],.13,'c_charcoal')
+    for x,l in((-177.2,1.9),(-170.4,1.9),(-165.6,1.5)): a,b=(x+l/2,-150.4),(x-l/2,-150.4); yy=base(x,-150.4)+.12; sign(b,a,yy,1.0,'greenchk',back=None); sign(a,b,yy,1.0,'greenchk',back=None); solid('chequered board',1.1,[a,b])
 def site(free):
     # board at the mouth of the drive and one at the gate; closed roads where our survey ends
-    for p,to in((np.array([41.,-311.]),np.array([70.,-300.])),(np.array([66.,-326.5]),np.array([40.,-345.]))): pass
-    A_=roads.A823; D_=roads.DRIVE; i=int(np.argmin(np.hypot(*(A_.C-D_.C[0]).T)))
-    for k,sd in((i+7,-1),(i-7,-1)):
-        k=int(np.clip(k,2,len(A_.C)-3)); s_=1 if (D_.C[6]-A_.C[i])@A_.N[i]>0 else -1; p=A_.C[k]+A_.N[k]*s_*(A_.hw[k]+3.4); e=(A_.T[k]*.55+A_.N[k]*.83); a,b=p-e*1.35,p+e*1.35; y=max(base(*a),base(*b)); sign(a,b,y+.9,1.95,'welcome',back=None); sign(b,a,y+.9,1.95,'welcome',back=None); [bar([q[0],base(*q)-.2,q[1]],[q[0],y+2.9,q[1]],.10,'c_charcoal') for q in(a,b)]; foot('sign',2.,p[0],p[1],np.arctan2(e[1],e[0]),2.7,.15)
+    A_=roads.A823; entrance()
     for k in(5,len(A_.C)-6):
         a,b=A_.C[k]-A_.N[k]*(A_.hw[k]+2.6),A_.C[k]+A_.N[k]*(A_.hw[k]+2.6); blocks([a,b],'road closed',h=1.0,w=.5,st=1.9); f=A_.T[k]*(.27 if k<20 else -.27); m=A_.C[k]+f; e=A_.N[k]; q=[m-e*1.5,m+e*1.5]; y=float(A_.Y[k])+.30; sign(q[0],q[1],y+.8,1.4,'closed',back='c_charcoal'); sign(q[1],q[0],y+.8,1.4,'closed',back=None)
     # booths at the gate, lamps along the drive's last bend and the car park
-    for x,z in((-181.5,-150.),(-181.8,-146.4)): q0=SP.Q; pit_props.parked('booth','#ffffff',x,z,np.pi,1.8,1.8); SP.box([x,base(x,z)-.1,z],(2.0,2.2,2.4),0.,'c_red',skip=('top',)); SP.box([x,base(x,z)+1.05,z],(2.05,1.5,.85),0.,'c_darkglass',skip=('top',)); SP.box([x,base(x,z)+2.3,z],(2.7,2.9,.16),0.,'c_white',top='c_roof'); SP.box([x-1.15,base(x,z)+.95,z],(.3,1.5,.06),0.,'alu'); foot('pay booth',2.4,x,z,0,2.,2.2); SP.CAR.update(range(q0,SP.Q))
+    for x,z in((-177.2,-148.6),(-170.4,-148.6)): q0=SP.Q; pit_props.parked('booth','#ffffff',x,z,np.pi,1.8,1.8); SP.box([x,base(x,z)-.1,z],(2.0,2.2,2.4),0.,'c_charcoal',skip=('top',)); SP.box([x,base(x,z)+1.05,z],(2.05,1.5,.85),0.,'c_darkglass',skip=('top',)); SP.box([x,base(x,z)+2.3,z],(2.7,2.9,.16),0.,'c_white',top='c_roof'); SP.box([x-1.15,base(x,z)+.95,z],(.3,1.5,.06),0.,'alu'); foot('pay booth',2.4,x,z,0,2.,2.2); SP.CAR.update(range(q0,SP.Q))
     for x,z in((-120,-154.),(-70,-151.),(-20,-147.)): lampost(x,z,1.5,8.); foot('lamp',8.,x,z,0,.2,.2)
 def everything(free): kart(); carpark(free); site(free)

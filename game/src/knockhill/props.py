@@ -148,6 +148,7 @@ def stand(b):
     for i in range(3): t0,t1=L_*i/3,L_*(i+1)/3; SP.quad([Q(t0,-.12,F-.98),Q(t1,-.12,F-.98),Q(t1,-.12,F+.12),Q(t0,-.12,F+.12)],f'stand{i}'); t0,t1=[-.3+(L_+2.4)*q/3 for q in(i,i+1)]; SP.quad([Q(t0,-.30,g+.10),Q(t1,-.30,g+.10),Q(t1,-.30,g+1.20),Q(t0,-.30,g+1.20)],f'stand{i}')
     SP.quad([Q(L_,-.06,F-.98),Q(0,-.06,F-.98),Q(0,-.06,F+.12),Q(L_,-.06,F+.12)],'c_silver',ao=(.5,.5)); SP.quad([Q(L_+2.1,-.24,g),Q(-.3,-.24,g),Q(-.3,-.24,g+1.2),Q(L_+2.1,-.24,g+1.2)],'c_silver',ao=(.5,.6)); SP.quad([Q(L_+2.1,-.30,g),Q(L_+2.1,1.2,g),Q(L_+2.1,1.2,g+1.2),Q(L_+2.1,-.30,g+1.2)],'c_blue')
     SP.quad([Q(0,-.1,F+.1),Q(L_,-.1,F+.1),Q(L_,D,K+.05),Q(0,D,K+.05)],'c_roof'); [SP.quad([Q(L_*(i+1)/6,D*j/4,F+(K-F)*j/4-.05),Q(L_*i/6,D*j/4,F+(K-F)*j/4-.05),Q(L_*i/6,D*(j+1)/4,F+(K-F)*(j+1)/4-.05),Q(L_*(i+1)/6,D*(j+1)/4,F+(K-F)*(j+1)/4-.05)],'c_silver') for i in range(6) for j in range(4)]          # roof and its underside
+    SP.quad([Q(L_+.05,-.12,F-.98),Q(L_+.05,D,F-.98),Q(L_+.05,D,F+.12),Q(L_+.05,-.12,F+.12)],'s_aiirend'); SP.quad([Q(L_-.02,D,F-.98),Q(L_-.02,-.12,F-.98),Q(L_-.02,-.12,F+.12),Q(L_-.02,D,F+.12)],'c_silver')      # board round the end that faces the pits (October 2026)
     n_=6
     for i in range(n_*2):                                                                              # cut small enough for the stored light to reach in
         t0,t1=L_*i/n_/2,L_*(i+1)/n_/2; lv=np.array([0,.12,.4,.7,.93,1.])
@@ -227,15 +228,15 @@ for (p,r,t_),(p2,r2,t2) in zip(PF[:-1],PF[1:]):
 pit_props.setup(globals()); pit_props.laneside(); pit_props.paddock()
 p,y=post(2068.3,24.35,6.0,.11,'c_galv'); a,b=at(2068.3%L,24.85),at(2068.3%L,23.85); bar([a[0],y+6.02,a[1]],[b[0],y+5.92,b[1]],.12,'c_galv')      # by the fence: the only thin tall thing the survey shows here (it once stood in the lane, placed by eye from a still)
 # low white boards on the grass by the left edge before the hairpin
-for s_,l in((1488.5,4.8),(1512.5,4.35)):
-    l=max(l,float(col(hw,s_))+.45); f=T[int(s_/ds)%n]; p=at(s_,l); r_=np.array([-f[1],f[0]]); y=base(*p); sign(p-r_*.5,p+r_*.5,y+.12,.5,'marker',back='c_white'); [SP.box([*(lambda c:(c[0],y-.1,c[1]))(p+r_*k_+f*.03)],(.05,.05,.4),0.,'c_silver',skip=('top',)) for k_ in(-.35,.35)]
+for s_,l,c_,w_ in((1488.5,4.8,'marker',.5),(1512.5,4.35,'s_brk50',.27)):
+    l=max(l,float(col(hw,s_))+.45); f=T[int(s_/ds)%n]; p=at(s_,l); r_=np.array([-f[1],f[0]]); y=base(*p); sign(p-r_*w_,p+r_*w_,y+.12,.5 if w_>.4 else .54,c_,back='c_white'); [SP.box([*(lambda c:(c[0],y-.1,c[1]))(p+r_*k_+f*.03)],(.05,.05,.4),0.,'c_silver',skip=('top',)) for k_ in(-.7*w_,.7*w_)]
 # boards on the front of the fence before the hairpin, on the bank behind the wall; two bigger ones on posts further round
 G=along('L3',1.75); d0=LineString(np.array([b for b in BB if b['nm']=='L3'][0]['P'])).project(Point(*at(1628.,17.5)))
 def run_(cell,a,b,h=1.02,legs=.34):
     m=max(1,int(round((b-a)/3.4)))
     for i in range(m): p,q=G(d0+a+(b-a)*i/m),G(d0+a+(b-a)*(i+1)/m); sign(p,q,0,h,cell,u=(i/m,(i+1)/m),ya=base(*p)+legs,yb=base(*q)+legs)
-for cell,a,b in(('strath',0.,7.1),('red0',7.2,10.5),('john',10.6,15.4),('red0',15.5,18.6),('red1',18.8,23.4),('red1',23.5,28.)): run_(cell,a,b)
-for cell,a,b,h,legs in(('cata',(-384.0,11.2),(-389.9,5.9),2.15,2.4),('purple',(-390.8,4.7),(-393.3,.2),2.25,2.2)):
+for cell,a,b in(('strath',0.,7.1),('red0',7.1,10.4),('s_john',10.6,18.6),('s_loz',18.8,28.)): run_(cell,a,b)
+for cell,a,b,h,legs in(('cata',(-384.0,11.2),(-389.9,5.9),2.15,2.4),('s_aiir',(-390.8,4.7),(-393.45,-.1),2.15,2.3)):
     a,b=np.array(a),np.array(b); y=max(base(*a),base(*b)); sign(a,b,y+legs,h,cell); e=(b-a)/np.hypot(*(b-a)); o=np.array([e[1],-e[0]])*.12
     for f_ in(.06,.36,.66,.94): p=a+(b-a)*f_+o; SP.box([p[0],base(*p)-.2,p[1]],(.11,.11,y+legs+h-base(*p)),0.,'c_silver',skip=('top',))
 # posts of the high fence there: concrete, their tops leaning over the track
