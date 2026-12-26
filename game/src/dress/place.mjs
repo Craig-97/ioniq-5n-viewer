@@ -26,6 +26,11 @@ for (const p of P) {
     else if (put(k, x, z, face, {wall: .45, grass: null}) && /crate_0[12]$/.test(k) && k[0] === 'p' && R() < .5) put(k, x, z, face + U(-.12, .12), {on: M[k].hi[1] * .93, grass: null}); } }
 }
 console.log('by vans', out.length - n0); n0 = out.length;
+// ---- in the pit garages: a day's work along both sides, the middle left free for the car
+{ const KIT = ['metal_tool_chest', 'metal_tool_chest', 'tool_cart', 'metal_toolbox', 'plastic_jerrycan', 'plastic_jerrycan', 'metal_jerrycan', 'metal_jerrycan_green', 'Barrel_01', 'barrel_03', 'plastic_crate_01', 'plastic_crate_02', 'cardboard_box_01', 'old_tyre', 'old_tyre', 'old_tyre', 'folding_wooden_stool', 'plastic_monobloc_chair_01', 'hand_truck', 'plastic_broom', 'industrial_storage_cart', 'wooden_crate_02', 'trashbag', 'small_lpg_tank', 'WetFloorSign_01'];
+  pit.garages.forEach(g => { const c = Math.cos(g.heading), s = Math.sin(g.heading); let n = 0; for (let i = 0; i < 160 && n < 15; i++) { const k = pick(KIT), m = M[k], r = Math.hypot(m.hi[0] - m.lo[0], k === 'old_tyre' ? .6 : m.hi[2] - m.lo[2]) / 2, side = R() < .5 ? -1 : 1, back = R() < .3, u = back ? U(-1, 1) * (g.width / 2 - 1) : side * (g.width / 2 - r - U(.12, .5)), v = back ? (R() < .5 ? -1 : 1) * (g.depth / 2 - r - .3) : U(-1, 1) * (g.depth / 2 - .9), x = g.x + c * u + s * v, z = g.z - s * u + c * v, yaw = Math.atan2(-c * side, s * side) + U(-.25, .25);
+      if (back && Math.abs(u) < 2 || wallAway(x, z) < r * .8 + .04) continue; if (k === 'old_tyre') { if (put(k, x, z, yaw, {tilt: 1, r: .32, wall: .3, grass: null})) { n++; const q = Math.floor(U(1, 5)); for (let j = 1; j < q; j++) put(k, x + U(-.02, .02), z + U(-.02, .02), U(0, 6), {tilt: 1, on: j * .166, grass: null}); } } else if (put(k, x, z, yaw, {grass: null, r: r * .85})) n++; } }); }
+console.log('in the garages', out.length - n0); n0 = out.length;
 // ---- along the walls of buildings
 const poly = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
 const BUILT = /Cafe$|assembly|Office|Bistro|Control|Centre|Admin|toilets|garage row|Scrut|workshop|shed|^store|building|Timekeepers|hut/;

@@ -168,6 +168,7 @@ if(vC.a>0.)c=wild(tDetail,c,vC.a);c=dress(c,texture2D(tDetail,vP.xz*.0021).r-.5)
 gl_FragColor=vec4(air(c),1.);`],
 props: [`attribute vec4 light,nrm;varying vec4 vC;varying vec3 vN_;varying vec2 vU;varying float vH;uniform sampler2D tH;uniform vec4 near;void main(){vC=light;vN_=nrm.xyz;vU=uv;put(qlo+position*qext);vec2 h=texelFetch(tH,ivec2((vP.xz-near.xy)*near.z*vec2(textureSize(tH,0))),0).rg;vH=h.g>.5?vP.y-h.r:1.5;}`,
 CARS + MATTER + `uniform sampler2D tAtlas,tAtlasN,tWhat;varying vec4 vC;varying vec3 vN_;varying vec2 vU;varying float vH;void main(){float cs=stillSun(vP+normalize(vN_)*.06,vC.a)*carSun(vP)*cloudy(vP);vec3 a=texture2D(tAtlas,vU).rgb*.86,m=texture2D(tAtlasN,vU).rgb,V=normalize(-vD),N0=normalize(vN_),E=vC.rgb*vC.rgb*${G.imax.toFixed(3)};float open_=smoothstep(.18,.55,dot(E,vec3(.2126,.7152,.0722)));E*=wsky;
+{float rg=a.g/max(a.r,.001),k=smoothstep(.45,.75,1.-a.b/max(a.r,.001))*smoothstep(.48,.56,rg)*smoothstep(.86,.78,rg);a=mix(a,dot(a,vec3(.3,.6,.1))*vec3(1.17,.99,.74),k*.7);}      // raw boards are straw coloured, not orange
 vec3 px=dFdx(vP),py=dFdy(vP);vec2 ux=dFdx(vU),uy=dFdy(vU);vec3 r1=cross(py,N0),r2=cross(N0,px),Tn=r1*ux.x+r2*uy.x,Bn=r1*ux.y+r2*uy.y;float iv=inversesqrt(max(dot(Tn,Tn),dot(Bn,Bn))+1e-20);vec2 n=(m.rg-.5)*2.;vec3 N=normalize(N0*sqrt(max(.04,1.-dot(n,n)))+(Tn*n.x-Bn*n.y)*iv*sign(dot(cross(px,py),N0)));
 float ro=1.-m.b*.85,me=0.;float q_=float(int(texture2D(tWhat,vU).r*255./16.+.5)),ds=length(vD);
 // what it is made of: scans laid on in true size over the painted picture, then what the weather did to it
