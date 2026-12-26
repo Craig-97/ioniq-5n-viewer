@@ -50,6 +50,17 @@ def lip(c):
     tip = lambda x: -2.205 + .30 * x * x + .9 * soft(x - .42, .03) ** 2; T = lambda x, z: .872 + .10 * soft(-1.95 - z, .03) - .55 * soft(x - .44, .04) ** 2 - .004
     def g(p): x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]; t = T(x, z); d = smax(y - t, t - .022 - .30 * soft(z - tip(x), .01) - y, .008); d = smax(d, tip(x) - z, .010); d = smax(d, x - .60, .02); return smax(d, z + 1.90, .003)
     c.solid(g, (-.70, .70, -2.24), (.70, .94, -1.86), .0065, 'paint', 1000, True, wn=.02)
+def crest(c, P, n):
+    """the shield on the bonnet: gold edge, two gold quarters, two striped red and black, a small gold shield in the middle, the name across the top"""
+    from shapely.geometry import Polygon, box as B; from shapely.ops import unary_union; from lib.plate import tri
+    out = lambda k: Polygon(curve(np.array([(-.5, .55), (0, .62), (.5, .55), (.46, -.08), (.26, -.42), (0, -.62), (-.26, -.42), (-.46, -.08)]) * k * [.052, .062], True, step=.002)); gold = m_((.52, .33, .09), .25, .8); red = m_((.30, .012, .010), .25); blk = m_(.006, .2); q = out(.88); top = B(-1, .0195, 1, 1); mid = out(.36); o = []; g = [out(1.).difference(q), q.intersection(top)]; r = []; k = []
+    body = q.difference(top); g += [body.intersection(B(-1, .0, 0, 1)), body.intersection(B(0, -1, 1, 0))]
+    for h in (body.intersection(B(0, 0, 1, 1)), body.intersection(B(-1, -1, 0, 0))):
+        for t in np.arange(-.04, .04, .0072): r.append(h.intersection(B(-1, t, 1, t + .0036))); k.append(h.intersection(B(-1, t + .0036, 1, t + .0072)))
+    ring = out(.42).difference(mid); g = unary_union(g).difference(out(.42)).union(mid); r = unary_union(r).difference(out(.42)); k = unary_union(k).difference(out(.42)).union(ring)
+    for s_, m in ((g, gold), (r, red), (k, blk)):
+        t = tri(s_ if hasattr(s_, 'geoms') else s_); V = np.c_[t.reshape(-1, 2), np.full(len(t) * 3, .0015)]; F = np.arange(len(V)).reshape(-1, 3); w = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])[:, 2] < 0; F[w] = F[w][:, ::-1]; o.append(part(V, F, np.tile([0, 0, 1.], (len(V), 1)), **m))
+    c.plates.append([place(join(o), P, n), place(join(o), P, n)])
 def make():
     S = K.S; front = lambda p: p[:, 2] > .9; cab_ = lambda p: (p[:, 1] > .80) & (p[:, 0] > .3); rear = lambda p: p[:, 2] < -1.2; hz = WB / 2; top = lambda V: nz(grad(sk.f, V))[:, 1]
     c = Car(f, (0, .09, -2.45), (1., 1.32, 2.3), .010); xw = lambda V: np.abs(V[:, 0]) - np.interp(V[:, 2], *XW)
@@ -68,7 +79,7 @@ def make():
     # front
     c.lamp(S('drlamp', zone=front), .012, wall='black', inner=[(S('drl'), 'drl', 0)])
     c.mat(S('mask', zone=front), 'black'); c.mat(S('lipf', zone=front), 'black'); i = c.sink(S('grille', zone=front), .055, 'void', 'black'); c.grid(i, .030, lambda V: hexgrid(V[:, 1] + .01, V[:, 0] / 1.5, .024, .0016), m_(.020, .35), .010, .010)
-    c.mat(S('nos', zone=lambda p: p[:, 2] > 1.7), 'void')
+    i = c.sink(S('nos', zone=lambda p: p[:, 2] > 1.7), .030, 'void', 'black'); c.grid(i, .014, lambda V: hexgrid(V[:, 2], V[:, 0] / 1.5, .013, .0010), m_(.020, .35), .006, .006)
     mir = m_(.35, .15, .9); c.lamp(S('lamp', zone=front), .030, wall='black', inner=[(S('lamp_in'), m_(.42, .22, .35), 0), (S('lamp_p'), m_(.05, .05, .3), -.006)] + [(S(f'lamp_d{k}'), 'drl', 0) for k in (1, 2, 3, 4)], bowl=m_(.20, .30, .25), lens=.06); strip(c, S('lamp_ring', False, front), .003, m_(.35, .2, .8), -2.)
     c.lamp(S('mark', zone=front), .006, wall='black', inner=[(S('mark_l'), m_((.45, .30, .20), .2, .3, .8), 0)])
     # tail
@@ -83,7 +94,7 @@ def make():
     wing_mirror(c, (.925, .905, .235), (.092, .062, .070), (.80, .835, .31), low=.30); handle(c, (-.42, .690), .20, h=.030, tilt=.03)
     wiper(c, [(.50, .60), (.645, .04)], (.70, .18)); wiper(c, [(.645, -.02), (.52, -.56)], (.70, -.40))
     P, n = c.on((0, .435), 'front', .024); c.number('GT73 TRK', False, P, np.array([0, .10, .995])); P, n = c.on((0, .50), 'rear', .024); c.number('GT73 TRK', True, P, n)
-    P, n = c.on((0, .583), 'front', .009); a = [(-.5, .55), (0, .62), (.5, .55), (.45, -.1), (0, -.62), (-.45, -.1)]; a = curve(np.array(a) * [.052, .062], True, step=.006); c.add(place(orient(part(np.c_[np.r_[a, [[0, 0]]], np.zeros(len(a) + 1)], np.c_[np.arange(len(a)), np.roll(np.arange(len(a)), -1), np.full(len(a), len(a))], np.tile([0, 0, 1.], (len(a) + 1, 1)), **m_((.45, .27, .06), .3, .5))), P, n), None, True)
+    P, n = c.on((0, .583), 'front', .006); crest(c, P, n)
     for s, w, y, m in (('PORSCHE', .034, .741, m_(.07, .2)), ('GT3', .036, .672, 'gloss')): P, n = c.on((0, y), 'rear', .003); c.add(place(text(s, w, m), P, n), None, True)
     for x in (-.062, .062): pipe(c, (x, .306, -2.335), .046)
     lip(c); wing(c); return c

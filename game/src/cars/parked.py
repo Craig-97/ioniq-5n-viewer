@@ -118,6 +118,13 @@ def shares(b, L, n, err, wn, wc, crude):
         if crude and m is not gl and len(y['F']) > t * 1.6: y = sloppy(x, t, err * 2.5)
         o.append(strip(y))
     return join(o)
+AGE = {0: 'bmwe36m3 bmwm3e30 civicek9 peugeot205gti minicooper ford-escort', 1: 'bmwe46m3 cliors182 ford-focus citroen-c3', 2: 'meganers250 fiestazetecs vw-polo vw-up volvo-v40 mercedes-sprinter vw-amarok', 4: 'gryaris gt3 kia-sportage hyundai-tucson'}      # which group of plates (plates_sheet.py); the rest 3
+def panel(id, rear, at, n, w=.52):
+    """a number plate as one flat piece: the shader looks its picture up (lamp code .3 front, .42 rear; red and green = place in the picture, blue = group), so every car can have its own number"""
+    g = next((k for k, v in AGE.items() if id in v.split()), 3); x, y = w / 2, .0555; q = [(-x, -y), (x, -y), (x, y), (-x, y)]; V = [(a, b, 0) for a, b in q]; p = part(np.array(V, float), np.array([[0, 1, 2], [0, 2, 3]]), np.tile([0, 0, 1.], (4, 1)), R=.09, L=.42 if rear else .3); p['C'] = np.array([(a > 0, b > 0, (g / 4) ** 2) for a, b in q], float)
+    e = []      # its rim
+    for i in range(4): a, b = q[i], q[(i + 1) % 4]; m = np.array([b[1] - a[1], a[0] - b[0], 0.]); m /= np.linalg.norm(m); e.append(part(np.array([(*a, 0), (*a, -.006), (*b, -.006), (*b, 0)]), np.array([[0, 1, 2], [0, 2, 3]]), np.tile(m, (4, 1)), C=(.6, .36, .01) if rear else (.6, .6, .6), R=.2))
+    return strip(place(join([p, *e]), np.asarray(at, float), np.asarray(n, float)))
 def make(id):
     own_ = id in OWN; b, L = own(id) if own_ else source(id); c_ = not own_ and CFG[id].get('cut'); b = cut(b, L) if c_ else b; V = b['V']
     hits = []
@@ -125,18 +132,23 @@ def make(id):
         for rear in (False, True):
             h = find(b, rear)
             if h: b = take(b, ~h[0]); hits.append((rear, *h[1:]))
-    V = b['V']; b = take(b, grow(b, seen(V, b['F'], 110, .007, -.12))); pl = [[], []]
+    V = b['V']; b = take(b, grow(b, seen(V, b['F'], 110, .007, -.12))); pl, pn = [[], []], []
     for rear, at, z, w in hits:
+        pn.append(panel(id, rear, at + z * .0008, z, w))
         for f in (0, 1): pl[f].append(strip(place(plate(T_[id], rear, w=min(520, round(w * 1000)), far=bool(f), turn=False), at + z * .0008, z)))
     if not own_:
         c = CFG[id]; t = TXT[list(CFG).index(id)]; V = b['V']
         for rear in (0, 1):
             y = c['y'][rear]; s = -1 if rear else 1; m = (np.abs(V[:, 0]) < .2) & (np.abs(V[:, 1] - y) < .06); z = (V[m, 2] * s).max() * s if m.any() else s * L / 2
             for f in (0, 1): pl[f].append(strip(plate(t, bool(rear), (0, y, z + s * .012), 3, far=bool(f))))
+            k = np.radians(3); pn.append(panel(id, rear, (0, y, z + s * .012), (0, np.sin(k), s * np.cos(k))))
     al = join([b, *pl[0]]); occ = trimesh.Trimesh(al['V'], al['F'], process=False); r = []
-    for l, (n, e, wn, wc, w) in enumerate(((25000, .0016, .035, .03, 0), (7000, .006, .03, .04, .002))): r.append(bake(join([shares(b, L, n, e, wn, wc, l) if own_ else thin(dict(b, cut=1) if c_ else b, n, e, wn, wc, w), *pl[l]]), occ, 48, floor=.05))
-    for n in (1900, 300): r.append(wrap(r[0], n))
-    for x in r: x['L'][:] = 0
+    full = None
+    for l, (n, e, wn, wc, w) in enumerate(((25000, .0016, .035, .03, 0), (7000, .006, .03, .04, .002))):
+        b_ = (shares(b, L, n, e, wn, wc, l) if own_ else thin(dict(b, cut=1) if c_ else b, n, e, wn, wc, w))
+        b_['L'][:] = 0; r.append(bake(join([b_, *pn]), occ, 48, floor=.05)); full = full if l else bake(join([b_, *pl[0]]), occ, 48, floor=.05)
+    for n in (1900, 300): r.append(wrap(full, n))
+    for x in r[2:]: x['L'][:] = 0
     pickle.dump(dict(L=L, w=float(np.percentile(np.abs(b['V'][:, 0]), 99)) * 2, h=float(b['V'][:, 1].max()), lods=r), open(OUT + id + '.pkl', 'wb')); print(id, 'plates', len(pl[0]), len(b['F']), [len(x['F']) for x in r], np.ptp(b['V'], 0).round(2), flush=True)
 def look(ids, out, l=0):
     ims = []

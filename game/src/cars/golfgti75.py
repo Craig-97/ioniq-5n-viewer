@@ -32,10 +32,12 @@ def make():
     # front
     i = c.sink(S('grille', zone=front), .035, 'void', 'gloss'); c.grid(i, .010, lambda V: hexgrid(V[:, 1], V[:, 0] / 1.5, .026, .0016), m_(.012, .3), .010, .014)
     i = c.sink(S('lower', zone=front), .05, 'void', 'gloss'); c.grid(i, .012, lambda V: hexgrid(V[:, 1] + .01, V[:, 0] / 1.5, .033, .0019), m_(.012, .3), .010, .014)
-    c.mat(S('fogframe', zone=front), 'black'); c.sink(S('fogin', zone=front), .03, 'black', 'black', again=True); c.mat(S('split', zone=front), 'black'); c.mat(S('lip', zone=front), 'black')
+    c.sink(S('fogframe', zone=front), .007, 'black', 'black'); c.sink(S('fogin', zone=front), .03, 'black', 'black', again=True); c.mat(S('split', zone=front), 'black'); c.mat(S('lip', zone=front), 'black')
     for n in ('blade1', 'blade2'): strip(c, S(n, False, front), .0075, 'black', .7)
     c.mat(S('gband', zone=front), m_(.012, .15)); strip(c, S('gred', False, front), .0032, m_((.50, .012, .012), .3), .5, both=False); strip(c, S('gstrip', False, front), .0045, m_((.60, .60, .62), .2, .5), .5, both=False)
-    red = m_((.45, .01, .01), .3); c.lamp(S('lamp', zone=front), .020, [(S('lamp_r1'), m_(.42, .15, .9), 0), (S('lamp_r2'), m_(.42, .15, .9), 0), (S('lamp_m1'), m_(.30, .08, .8), 0), (S('lamp_m2'), m_(.30, .08, .8), 0), (S('lamp_red'), red, 0), (S('lamp_red2'), red, 0), (S('lamp_drl'), 'drl', 0), (S('lamp_drl2'), 'drl', 0)], bowl=m_(.035, .25, .5))
+    red = m_((.45, .01, .01), .3); c.lamp(S('lamp', zone=front), .020, [(S('lamp_r1'), m_(.42, .15, .9), 0), (S('lamp_r2'), m_(.42, .15, .9), 0), (S('lamp_m1'), m_(.30, .08, .8), 0), (S('lamp_m2'), m_(.30, .08, .8), 0), (S('lamp_red'), red, 0), (S('lamp_red2'), red, 0), (S('lamp_drl'), 'drl', 0), (S('lamp_drl2'), 'drl', 0)], bowl=m_(.13, .26, .45), lens=.08)
+    c.gap(Shape('front', curve(np.array([(.455, .535), (.535, .540), (.530, .590), (.460, .585)]), True, step=.004), zone=front), .0013)      # cover of the towing eye, parking sensors
+    for x, y in ((.36, .508), (.66, .560)): c.gap(Shape('front', [(x + .0115 * np.cos(t), y + .0115 * np.sin(t)) for t in np.linspace(0, 2 * np.pi, 21)[:-1]], zone=front), .0010)
     # sills and tail
     c.mat(S('skirt'), 'black')
     c.lamp(S('tail', zone=rear), .010, [(S('tail_ring'), 'tail', 0), (S('tail_in'), 'tail', 0), (S('tail_brk'), 'brake', 0), (S('tail_clear'), m_(.25, .2, .3, 1.), 0)], bowl=m_((.13, .006, .008), .2), lens=.18); c.sink(S('refl', zone=rear), .003, 'tailred', 'black')
@@ -48,7 +50,7 @@ def make():
     wiper(c, [(.925, .60), (.970, .0)], (1.0, .50)); wiper(c, [(.970, -.03), (.93, -.60)], (1.0, -.08))
     P, n = c.on((0, .478), 'front', .012); c.number('TD67 GTI', False, P, n); P, n = c.on((0, .535), 'rear', .008); c.number('TD67 GTI', True, P, n)
     P, n = c.on((0, .648), 'front', .004); vw(c, P, np.array([0, .16, .98]), .072); P, n = c.on((0, .893), 'rear', .002); vw(c, P, n, .055)
-    P, n = c.on((-.335, .664), 'front', .004); c.add(place(text('GTI', .036, 'chrome'), P, n), None, True); P, n = c.on((.53, .80), 'rear', .003); c.add(place(text('GTI', .026, 'chrome'), P, n), None, True)
+    P, n = c.on((-.335, .664), 'front', .004); c.add(place(text('GTI', .036, m_(.62, .35, .25)), P, n), None, True); P, n = c.on((.53, .80), 'rear', .003); c.add(place(text('GTI', .026, 'chrome'), P, n), None, True)
     c.half.append(bar(S('badge'), .004, 'chrome'))
     ys = np.arange(1.30, 1.42, .004); zz = [c.on((0, y), 'rear')[0][2] for y in ys]; P, n = c.on((0, ys[int(np.argmin(zz))] - .006), 'rear'); c.solid(lambda p: box(p, P, (.16, .008, .006), .004), P - .18, P + .18, .005, 'brake', 80, True)
     P = c.on((-1.33, 0), 'top')[0]; c.solid(lambda p: np.minimum(ell(p, P, (.022, .030, .05)), cap(p, P + [0, .02, -.01], P + [0, .055, -.05], .005, .003)), P - [.04, .02, .16], P + [.04, .09, .08], .0035, 'black', 200, True)
