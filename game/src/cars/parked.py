@@ -4,7 +4,7 @@ import sys, os, json, pickle, re
 H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H + '/ready', H]
 from common import *
 from lib import wheels
-from plate import plate
+from plate import plate; from plates_new import find, T as T_; from lib.build import place
 OUT = '/tmp/claude-0/s/355479576542/scratchpad/parked/'; AST = H + '/../../assets/'
 K = {  # look of a kind of surface: colour (None keeps the source's), paint, metal, rough, lamp
  'paint': (None, 1, .1, .4, 0), 'glass': ((.010, .012, .013), 0, 0, .04, 0), 'red': ((.30, .010, .008), 0, 0, .12, .4), 'amber': ((.55, .16, .02), 0, 0, .15, .8), 'lamp': ((.42, .43, .45), 0, .75, .12, 0), 'chrome': ((.62, .63, .65), 0, 1, .14, 0), 'rim': ((.42, .43, .45), 0, .8, .32, 0),
@@ -61,9 +61,16 @@ def source(id, show=None):
             p['C'][r] = K['red'][0]; p['L'][r] = .4; p['C'][f] = (.16, .17, .18); p['M'][f] = .3; p['R'][f] = .08
         p['U'][:] = 0; o.append(strip(p))
     b = join(o); keep = (np.abs(b['V'][:, 2]) < c['len'] / 2 + .05)[b['F']].all(1) & (b['V'][b['F']][:, :, 1] > -.05).all(1); return take(b, keep), c['len']
+def uncover(p, L):
+    """without the clear covers over the lamps: glass is solid and dark on a parked car, and would hide them"""
+    import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components as cc; V, F = p['V'], p['F']
+    if not len(F): return p
+    w = np.unique(np.round(V * 2e3).astype(int), axis=0, return_inverse=True)[1].ravel(); n = w.max() + 1; f = w[F]; l = cc(sp.coo_matrix((np.ones(len(f) * 2), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), shape=(n, n)))[1][f[:, 0]]; M = V[F].mean(1); keep = np.ones(len(F), bool)
+    for k in np.unique(l): m = l == k; c = np.abs(M[m]).mean(0); keep[m] = not (c[1] < .97 and c[2] > L / 2 - 1.1 and c[0] > .3)
+    return take(p, keep)
 def own(id):
     d = json.load(open(H + '/data/' + id + '.json')); n = glb.load(AST + 'cars/' + id + '.glb'); b, g = rt.assemble(n, d, 0); o = [strip(p) for p in b]
-    for p in g: p = strip(p); p['C'][:] = K['glass'][0]; p['P'][:] = 0; p['M'][:] = 0; p['R'][:] = .04; p['L'][:] = 0; o.append(p)
+    for p in g: p = uncover(strip(p), d['length']); p['C'][:] = K['glass'][0]; p['P'][:] = 0; p['M'][:] = 0; p['R'][:] = .04; p['L'][:] = 0; o.append(p)
     return join(o), d['length']
 def reds(b): return (b['C'][:, 0] > .2) & (b['C'][:, 1] < .5 * b['C'][:, 0]) & (b['P'] < .5)
 def cut(b, L):
@@ -99,19 +106,38 @@ def wrap(b, n, h=.032, off=.028):
     V = V - N * off * .9; D, i = T.query(V, k=6); q = part(V, F, N); W = 1 / (D + .004); W /= W.sum(1, keepdims=True)
     for k in ('C', 'P', 'M', 'R', 'L', 'A'): q[k] = np.einsum('ij,ij...->i...', W, at(k)[i])
     q['P'] = np.round(q['P']); q['C'][q['P'] > .5] = .03; return strip(simplify(q, n, wn=.012, wc=.07, err=.2, flags=4))
+def shares(b, L, n, err, wn, wc, crude):
+    """thinning part by part, so that spokes cannot use up what the windows and lamps need; crude: may merge what will not thin further (never glass)"""
+    V, F = b['V'], b['F']; M = V[F].mean(1); X = np.abs(M); pa = b['P'][F].mean(1) > .5; gl = ~pa & (np.abs(b['C'][F].mean(1) - K['glass'][0]).max(1) < .001) & (np.abs(b['R'][F].mean(1) - .04) < .01); la = ~pa & ~gl & (X[:, 2] > L / 2 - .9) & (X[:, 0] > .3) & (X[:, 1] < 1) & (X[:, 1] > .5); wh = ~pa & ~gl & ~la & (X[:, 1] < .68) & (X[:, 0] > .5); o = []
+    for m, k in ((pa, .34), (gl, .02), (la, .12), (wh, .34), (~pa & ~gl & ~la & ~wh, .18)):
+        if not m.any(): continue
+        x = take(b, m); t = max(60, int(n * k))
+        for e in (err, err * 2, err * 4):
+            y = simplify(x, t, wn=wn, wc=wc, err=e, flags=4)
+            if len(y['F']) < t * 1.15 or m is gl: break
+        if crude and m is not gl and len(y['F']) > t * 1.6: y = sloppy(x, t, err * 2.5)
+        o.append(strip(y))
+    return join(o)
 def make(id):
     own_ = id in OWN; b, L = own(id) if own_ else source(id); c_ = not own_ and CFG[id].get('cut'); b = cut(b, L) if c_ else b; V = b['V']
-    b = take(b, grow(b, seen(V, b['F'], 110, .007, -.12))); pl = [[], []]
+    hits = []
+    if own_:
+        for rear in (False, True):
+            h = find(b, rear)
+            if h: b = take(b, ~h[0]); hits.append((rear, *h[1:]))
+    V = b['V']; b = take(b, grow(b, seen(V, b['F'], 110, .007, -.12))); pl = [[], []]
+    for rear, at, z, w in hits:
+        for f in (0, 1): pl[f].append(strip(place(plate(T_[id], rear, w=min(520, round(w * 1000)), far=bool(f), turn=False), at + z * .0008, z)))
     if not own_:
         c = CFG[id]; t = TXT[list(CFG).index(id)]; V = b['V']
         for rear in (0, 1):
             y = c['y'][rear]; s = -1 if rear else 1; m = (np.abs(V[:, 0]) < .2) & (np.abs(V[:, 1] - y) < .06); z = (V[m, 2] * s).max() * s if m.any() else s * L / 2
             for f in (0, 1): pl[f].append(strip(plate(t, bool(rear), (0, y, z + s * .012), 3, far=bool(f))))
     al = join([b, *pl[0]]); occ = trimesh.Trimesh(al['V'], al['F'], process=False); r = []
-    for l, (n, e, wn, wc, w) in enumerate(((25000, .0016, .035, .03, 0), (7000, .006, .03, .04, .002))): r.append(bake(join([thin(dict(b, cut=1) if c_ else b, n, e, wn, wc, w), *pl[l]]), occ, 48, floor=.05))
+    for l, (n, e, wn, wc, w) in enumerate(((25000, .0016, .035, .03, 0), (7000, .006, .03, .04, .002))): r.append(bake(join([shares(b, L, n, e, wn, wc, l) if own_ else thin(dict(b, cut=1) if c_ else b, n, e, wn, wc, w), *pl[l]]), occ, 48, floor=.05))
     for n in (1900, 300): r.append(wrap(r[0], n))
     for x in r: x['L'][:] = 0
-    pickle.dump(dict(L=L, w=float(np.percentile(np.abs(b['V'][:, 0]), 99)) * 2, h=float(b['V'][:, 1].max()), lods=r), open(OUT + id + '.pkl', 'wb')); print(id, len(b['F']), [len(x['F']) for x in r], np.ptp(b['V'], 0).round(2), flush=True)
+    pickle.dump(dict(L=L, w=float(np.percentile(np.abs(b['V'][:, 0]), 99)) * 2, h=float(b['V'][:, 1].max()), lods=r), open(OUT + id + '.pkl', 'wb')); print(id, 'plates', len(pl[0]), len(b['F']), [len(x['F']) for x in r], np.ptp(b['V'], 0).round(2), flush=True)
 def look(ids, out, l=0):
     ims = []
     for i, id in enumerate(ids):
