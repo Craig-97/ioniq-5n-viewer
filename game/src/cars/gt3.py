@@ -52,7 +52,7 @@ def lip(c):
     c.solid(g, (-.70, .70, -2.24), (.70, .94, -1.86), .0065, 'paint', 1000, True, wn=.02)
 def make():
     S = K.S; front = lambda p: p[:, 2] > .9; cab_ = lambda p: (p[:, 1] > .80) & (p[:, 0] > .3); rear = lambda p: p[:, 2] < -1.2; hz = WB / 2; top = lambda V: nz(grad(sk.f, V))[:, 1]
-    c = Car(f, (0, .09, -2.45), (1., 1.32, 2.3), .015); xw = lambda V: np.abs(V[:, 0]) - np.interp(V[:, 2], *XW)
+    c = Car(f, (0, .09, -2.45), (1., 1.32, 2.3), .010); xw = lambda V: np.abs(V[:, 0]) - np.interp(V[:, 2], *XW)
     arch(c, .345, hz - .010, .373, m='paint'); arch(c, .365, -hz - .010, .390, m='paint')
     for n in ('bonnetf', 'bonnets', 'bumperf'): c.gap(S(n, False, front))
     for n in ('doorf', 'doorr', 'sill'): c.gap(S(n, False, lambda p: p[:, 0] > .5), .0022 if n[0] == 'd' else .0014)
@@ -67,9 +67,9 @@ def make():
     for x in (.10, .17, .24, .31, .38): c.half.append(tube([[x, .925, -1.61], [x * 1.01, .885, -1.72], [x * 1.02, .850, -1.84]], .006, 5, **mat('black')))
     # front
     c.lamp(S('drlamp', zone=front), .012, wall='black', inner=[(S('drl'), 'drl', 0)])
-    c.mat(S('mask', zone=front), 'black'); c.mat(S('lipf', zone=front), 'black'); i = c.sink(S('grille', zone=front), .055, 'void', 'black'); c.grid(i, .030, lambda V: hexgrid(V[:, 1] + .01, V[:, 0] / 1.5, .021, .0022), m_(.014, .35), .010, .010)
+    c.mat(S('mask', zone=front), 'black'); c.mat(S('lipf', zone=front), 'black'); i = c.sink(S('grille', zone=front), .055, 'void', 'black'); c.grid(i, .030, lambda V: hexgrid(V[:, 1] + .01, V[:, 0] / 1.5, .024, .0016), m_(.020, .35), .010, .010)
     c.mat(S('nos', zone=lambda p: p[:, 2] > 1.7), 'void')
-    mir = m_(.35, .15, .9); c.lamp(S('lamp', zone=front), .030, wall='black', inner=[(S('lamp_in'), m_(.045, .30, .5), 0), (S('lamp_p'), m_(.13, .08, .6), 0)] + [(S(f'lamp_d{k}'), 'drl', 0) for k in (1, 2, 3, 4)], bowl=m_(.012, .22), lens=.10); strip(c, S('lamp_ring', False, front), .003, m_(.35, .2, .8), -2.)
+    mir = m_(.35, .15, .9); c.lamp(S('lamp', zone=front), .030, wall='black', inner=[(S('lamp_in'), m_(.14, .22, .85), 0), (S('lamp_p'), m_(.55, .08, 1.), 0)] + [(S(f'lamp_d{k}'), 'drl', 0) for k in (1, 2, 3, 4)], bowl=m_(.040, .22, .6), lens=.10); strip(c, S('lamp_ring', False, front), .003, m_(.35, .2, .8), -2.)
     c.lamp(S('mark', zone=front), .006, wall='black', inner=[(S('mark_l'), m_((.45, .30, .20), .2, .3, .8), 0)])
     # tail
     c.lamp(S('tail', zone=rear), .012, wall='black', inner=[(S('bar'), m_((.22, .006, .005), .15, 0, .4), 0), (S('brk'), 'brake', 0), (S('ind'), m_((.20, .10, .06), .15, .3, .8), 0)], lens=.12)
@@ -82,7 +82,7 @@ def make():
     for x in (.16, .30, .44): c.half.append(prism([(-2.31 + .3 * x * x, .205), (-1.95, .205), (-1.95, .150), (-2.22, .150)], x, .010, 'black'))
     wing_mirror(c, (.925, .905, .235), (.092, .062, .070), (.80, .835, .31), low=.30); handle(c, (-.42, .690), .20, h=.030, tilt=.03)
     wiper(c, [(.50, .60), (.645, .04)], (.70, .18)); wiper(c, [(.645, -.02), (.52, -.56)], (.70, -.40))
-    P, n = c.on((0, .435), 'front', .024); c.add(place(plate('GT73 TRK', False), P, np.array([0, .10, .995])), None, True); P, n = c.on((0, .50), 'rear', .024); c.add(place(plate('GT73 TRK', True), P, n), None, True)
+    P, n = c.on((0, .435), 'front', .024); c.number('GT73 TRK', False, P, np.array([0, .10, .995])); P, n = c.on((0, .50), 'rear', .024); c.number('GT73 TRK', True, P, n)
     P, n = c.on((0, .583), 'front', .009); a = [(-.5, .55), (0, .62), (.5, .55), (.45, -.1), (0, -.62), (-.45, -.1)]; a = curve(np.array(a) * [.052, .062], True, step=.006); c.add(place(orient(part(np.c_[np.r_[a, [[0, 0]]], np.zeros(len(a) + 1)], np.c_[np.arange(len(a)), np.roll(np.arange(len(a)), -1), np.full(len(a), len(a))], np.tile([0, 0, 1.], (len(a) + 1, 1)), **m_((.45, .27, .06), .3, .5))), P, n), None, True)
     for s, w, y, m in (('PORSCHE', .034, .741, m_(.07, .2)), ('GT3', .036, .672, 'gloss')): P, n = c.on((0, y), 'rear', .003); c.add(place(text(s, w, m), P, n), None, True)
     for x in (-.062, .062): pipe(c, (x, .306, -2.335), .046)

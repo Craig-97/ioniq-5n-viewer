@@ -17,7 +17,9 @@ const ENV = `uniform sampler2D tSky;uniform vec3 amb;uniform float sunV;
 #define AMB (amb*wsky)
 
 vec3 around(vec3 r,float ro){float y=r.y;vec3 s=skyward(r);if(ro<.45){float az=atan(r.x,-r.z)/6.28318531,el=asin(clamp(y,0.,1.))/1.5707963,v=(-.55+sqrt(.3025+1.8*el))/.9;vec3 c=textureLod(tSky,vec2(fract(az),clamp(v,.002,.998)),0.).rgb;s=mix(c*c*3.4,s,max(wxA.y,smoothstep(.1,.45,ro)));}
-float w=.012+ro*.5,h=.055+.03*sin(atan(r.x,r.z)*7.)+.02*sin(atan(r.x,r.z)*17.);s=mix(vec3(.075,.092,.05)*(SKYC+SUNC*.25),s,smoothstep(h-w,h+w,y));return mix(vec3(.085,.085,.082)*(AMB+SUNC*.42*sunV),s,smoothstep(-w,w*.6,y));}
+float w=.006+ro*.5,a=atan(r.x,r.z),k=(vP.x-vP.z)*.035,h=.085+.045*sin(a*3.+k*.3)+.024*sin(a*8.+1.3+k);h+=(.016*sin(a*23.+k*2.)+.009*sin(a*57.+k*3.))*smoothstep(.3,.0,ro);
+vec3 wood=mix(vec3(.030,.042,.022),vec3(.10,.125,.060),smoothstep(-.02,h,y)*(.7+.3*sin(a*23.+k*2.)))*(SKYC+SUNC*.30);s=mix(wood,s,smoothstep(h-w,h+w,y));
+vec3 near=mix(vec3(.075,.074,.072),vec3(.080,.098,.046),smoothstep(-.17-w,-.10+w,y))*(AMB+SUNC*.42*sunV);return mix(near,s,smoothstep(-w,w*.6,y));}      // what paint and glass mirror: road, verge, a line of trees, sky
 `;
 // small bright parts in the cabin mirror a softened sky: a sharp one breaks up into specks on them
 const FRAG = '#ifdef GRAIN\n#define RMIN .36\n#else\n#define RMIN 0.\n#endif\n' + SCAR + 'varying vec4 vDent;' + AIR.replace('varying vec3 vP,vD;', 'varying vec3 vP,vD,vN,vO;varying vec4 vC,vM;') + GLINT + CARSUN + ENV + '\n#ifdef KART\nvarying vec2 vU;' + SKIN + '\n#endif\n#ifdef RALLY\nvarying vec2 vU;uniform mat4 carM;' + LIVERY + '\n#endif\n' + `uniform float fade;uniform vec2 bow;uniform vec4 inner;uniform mat4 baseM;uniform vec3 paint;uniform vec2 finish;uniform vec4 lamps;uniform float decal;uniform sampler2D tDecal;
@@ -30,6 +32,12 @@ vec3 Ns=N;if(ro>.6){vec3 q=vO*2300.;q+=1.9*sin(q.yzx*.61+vec3(.3,1.7,4.1))+1.1*s
  q=vO*780.;q+=1.7*sin(q.yzx*.53+vec3(1.1,.4,2.7))+1.2*sin(q.zxy*1.21+.6);dq=fwidth(vO)*780.;e=1.-smoothstep(.8,2.4,max(dq.x,max(dq.y,dq.z)));g=cos(q)*sin(q.zxy+.4);N=normalize(N+.13*e*(g-N*dot(g,N)));b*=1.-.20*e*smoothstep(.2,.95,g.x*g.z*3.+.5);      // the grain of the moulding, seen from the seat
  q=vO*23.;b*=1.+.09*sin(q.x+2.*sin(q.z*.7))*sin(q.z*1.3+1.7*sin(q.x*.6+q.y));}
 #endif
+#ifndef GRAIN
+if(pm<.3){float fw=max(fwidth(vO.x),max(fwidth(vO.y),fwidth(vO.z)));
+ if(vM.z>.785&&vM.z<.815&&b.g<.006)ao*=.12;      // the hollow behind a grille: no light gets in
+ else if(b.r>6.*b.g&&b.r>.08&&vM.z<.26){float e=1.-smoothstep(.0012,.0035,fw);vec2 q=vec2(vO.x+vO.z,vO.y)*vec2(150.,150.),c=fract(q)-.5;float k=max(abs(c.x),abs(c.y));b*=mix(.80,.42+1.05*(1.-2.*k)+.25*step(.0,c.x*c.y),e);N=normalize(N+e*.10*vec3(c.x,c.y,-c.x));}      // red lenses: little pyramids behind clear plastic
+ else if(vM.z>.86&&b.g<.02&&b.g>.005){float r_=length(vO.yz),e=1.-smoothstep(.0006,.0022,fw),t=smoothstep(.232,.240,r_)*(1.-smoothstep(.300,.306,r_));b*=1.+t*e*(.5*smoothstep(.2,.9,sin(r_*1800.))*step(.262,r_)*step(r_,.284)+.6*smoothstep(.0016,.0004,abs(r_-.257))+.6*smoothstep(.0016,.0004,abs(r_-.289)));}}      // rings moulded into the wall of the tyre
+#endif
 #ifdef KART
 pm=max(pm,kartSkin(vU,paint,vD,b,ro,N));
 #endif
@@ -39,7 +47,7 @@ if(!livery(vU,(baseM*vec4(vO,1.)).xyz,normalize(inverse(mat3(carM))*N),b,pm,me,r
 #endif
 if(vDent.w>.02){float k=scar(vDent.xyz,vDent.w)*max(pm,.3)*step(vM.w,.1);b=mix(b,vec3(.17),k*.9);ro=mix(ro,.55,k);pm*=1.-k*.8;}float nv=max(dot(N,V),1e-3);
 float sh=stillSun(vP+N*.05,sunV)*carSun(vP+N*.07+SUND*.05),nl=max(dot(N,SUND),0.),f=pow(1.-nv,5.);vec3 E=AMB*(.55+.45*N.y)+vec3(.09,.088,.08)*SUNC*.55*sunV*max(0.,.5-.5*N.y);
-float bd=(1.-pm*finish.y*(1.-me)*.85)*dull;if(pm>.4&&me>.02){vec3 q=vO*900.;float e=1.-smoothstep(.5,1.6,max(fwidth(q.x),max(fwidth(q.y),fwidth(q.z)))),n1_=fract(sin(dot(floor(q),vec3(127.1,311.7,74.7)))*43758.5);b*=1.+(n1_-.5)*.9*e*me;}   // flakes in metallic paint, seen from near
+float bd=(1.-pm*finish.y*(1.-me)*.85)*dull;if(pm>.4&&me>.02){vec3 q=vO*900.;float e=1.-smoothstep(.5,1.6,max(fwidth(q.x),max(fwidth(q.y),fwidth(q.z)))),n1_=fract(sin(dot(floor(q),vec3(127.1,311.7,74.7)))*43758.5);b*=1.+(n1_-.5)*.34*e*me;b*=mix(1.,.42+.72*nv,min(1.,me*1.5));b*=mix(vec3(1.),b/max(max(b.r,max(b.g,b.b)),.02),.35*me*(1.-nv));}   // flakes in metallic paint, seen from near; the colour is deep and dark where the panel turns away, bright where it faces you
 vec3 F0=mix(vec3(.04),b,me)*bd,r=reflect(-V,N);float win=1.;vec3 tint=vec3(1.);
 #ifdef GRAIN
 {float gl=dot(Ns,SUND);nl=max(0.,mix(gl,nl,smoothstep(.05,.45,gl)));sh*=smoothstep(-.02,.16,gl);}   // where the surface turns away from the sun its grain does not catch the light in specks
@@ -98,7 +106,7 @@ export function buildOthers(uni, sky, parent, casters, skin) {
       if (S.kart) { this.uni.rim.value = (car.wheels[0].steer + car.wheels[1].steer) / 2 * S.steerRatio; for (const q of this.mats) q.uniforms.rim.value = q === this.lods[0][0].material ? this.uni.rim.value : 0; }
       for (const q of this.lods) for (const o of q) if (o.visible && o.userData.wheel !== undefined) wh(o, o.userData.wheel); this.cast.children.forEach((o, i) => { if (i) wh(o, i - 1); });
       const W = car.wheels, y = (W[0].gy + W[1].gy + W[2].gy + W[3].gy) / 4, nx = W[0].nx + W[3].nx, ny = W[0].ny + W[3].ny, nz = W[0].nz + W[3].nz, h = car.heading; this.patch.matrix.lookAt(ZERO, V3.set(0, 0, 0), UP); const u = V3.set(nx, ny, nz).normalize(), f = F.set(Math.sin(h), 0, Math.cos(h)); f.addScaledVector(u, -f.dot(u)).normalize(); const x = X.crossVectors(u, f); this.patch.matrix.makeBasis(x, u, f); this.patch.matrix.setPosition(this.root.matrix.elements[12], y, this.root.matrix.elements[14]); this.patch.matrixWorldNeedsUpdate = true; if (d < 60 && car.ground) layOn(this.patch.material.uniforms, this.patch.matrix, car.ground); else this.patch.material.uniforms.lay.value.fill(.012);
-      const U = this.uni; if (light) { U.sunV.value += (light.sun - U.sunV.value) * .2; U.amb.value.set(light.r, light.g, light.b); } for (const q of this.mats) { q.uniforms.sunV.value = U.sunV.value; } U.lamps.value.set(2.2, .55, car.brakePedal > .04 ? 7 : .5, car.reverse ? 2 : 0);
+      const U = this.uni; if (light) { U.sunV.value += (light.sun - U.sunV.value) * .2; U.amb.value.set(light.r, light.g, light.b); } for (const q of this.mats) { q.uniforms.sunV.value = U.sunV.value; } U.lamps.value.set(2.2, .32, car.brakePedal > .04 ? 7 : .06, car.reverse ? 2 : 0);
     }
     // seen from the driver's seat: without the helmet the eye is in
     head(on) { const q = models.get(this.model)?.body0, o = this.lods[0][0]; if (q?.cut) o.geometry = on ? q.g : q.cut; }

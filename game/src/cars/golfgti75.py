@@ -3,10 +3,16 @@ import sys
 from lib.kit import *; from lib import wheels as W; from lib.form import *; from lib import cabin as CB
 K = Kit('golfgti75', ('hblack', 'lower', 'fogframe', 'fogin', 'skirt', 'diff', 'lip', 'fin', 'badge', 'lamp_drl', 'lamp_drl2', 'lamp_red', 'lamp_red2', 'tail_ring', 'tail_in', 'tail_brk', 'grille', 'gstrip', 'gred', 'gband', 'blade1', 'blade2')); WB = K.wb; SP = K.SP
 A = dict(k=(.05, .045, .06), bottom=((-2.3, .30), (-1.85, .27), (-1.4, .18), (1.5, .17), (2.2, .175)))
-sk = K.form(lambda c, p: hatch(c, p, WB, .315, .36, spoiler=(.09, .04), **A)); f = sk.f; sk0 = K.form(lambda c, p: hatch(c, p, WB, .315, .36, **A))
+# creases, traced in two photographs: line under the door handles, foot of the doors, ledge under the tailgate, cheeks under the headlamps, edges of the bonnet
+LINES = [('side', (-1.72, -1.45, -1.15, -.61, -.20, .40, .90, 1.30), (.862, .858, .850, .824, .803, .782, .768, .760), .004, .011, -1, .10, (.10, .40)),
+    ('side', (-.98, -.60, 0, .60, .98), (.352, .338, .330, .334, .345), .008, .007, 1, .08, (.25, .22)),
+    ('rear', (-1, 12, 21, 28, 34, 42, 50, 66), (.622, .612, .606, .625, .678, .703, .698, .68), .007, .004, 1, .05, (0, 14)),
+    ('front', (14, 23, 29, 43, 50, 60, 68), (.546, .548, .551, .570, .574, .60, .63), .005, .008, -1, .07, (9, 12)),
+    ('top', (.95, 1.23, 1.49, 1.72, 1.91, 2.06), (.49, .50, .527, .537, .515, .46), .004, .005, 1, .07, (.25, .18))]
+sk = K.form(lambda c, p: hatch(c, p, WB, .315, .36, spoiler=(.09, .04), **A) - press(p, LINES)); f = sk.f; sk0 = K.form(lambda c, p: hatch(c, p, WB, .315, .36, **A))
 def wheel(lod):
     n = (84, 36)[lod]; R, rim = SP['radiusF'], .2286; dark = (.022, .023, .025)
-    bl = [(.03, -.024), (.07, -.021), (.12, -.017), (.18, -.012), (.234, -.006), (.234, .078), (.205, .063), (.16, .040), (.11, .023), (.07, .016), (.03, .022)]; bk = [(.05, .010), (.12, .016), (.17, .030), (.234, .070), (.234, .100), (.17, .070), (.11, .045), (.05, .030)]
+    bl = [(.03, -.024), (.07, -.021), (.12, -.017), (.18, -.016), (.234, -.016), (.234, .100), (.205, .083), (.16, .054), (.11, .030), (.07, .018), (.03, .022)]; bk = [(.05, .010), (.12, .020), (.17, .044), (.234, .092), (.234, .122), (.17, .084), (.11, .050), (.05, .030)]
     F = lambda P, d, **k: W.face(W.sector([P], 5, .15), lambda r: d + .020 * np.clip(r / .235, 0, 1) ** 2 - .010 * np.exp(-(r / .05) ** 2), .02, .234, .058, h=(.0045, .012)[lod], bevel=(.003, .003)[lod], bevd=.0025, fold=5, **k)
     p = [W.tyre(R, .225, rim, n, 1 - lod), F(bl, .074, depth=(.045, .03)[lod], cut_=.0022, cutcol=(.60, .60, .62), col=dark, n=(3600, 420)[lod]), W.barrel(.236, .105, -.09, (64, 28)[lod], col=dark)]
     if lod == 0: p += [F(bk, .050, depth=.03, col=dark, n=1500), W.disc(.156, .025, .0, 40), W.bolts(.056, 5, .064, .5), W.cap_(.072, .032, 20, col=(.35, .35, .36), M=.8)]
@@ -14,7 +20,7 @@ def wheel(lod):
     return join(p)
 def make():
     S = K.S; front = lambda p: p[:, 2] > .9; cab_ = lambda p: p[:, 1] > .85; rear = lambda p: p[:, 2] < -1.2; hz = WB / 2
-    c = Car(f, (0, .10, -2.25), (1., 1.52, 2.30), .015)
+    c = Car(f, (0, .10, -2.25), (1., 1.52, 2.30), .010)
     for z in (hz, -hz): arch(c, .325, z, .358, m='paint')
     c.gap(S('bonnets', False, front)); c.gap(S('bumperf', False, front), .0015); c.gap(S('doorf', False)); c.gap(Shape('side', [(-.262, .995), (-.273, .87), (-.277, .70), (-.268, .52), (-.240, .37), (-.212, .283)], closed=False, zone=lambda p: p[:, 0] > .5)); c.gap(S('doorr', False)); c.gap(S('cowl', False), .0012); c.gap(S('fuel', True), .0012)
     c.gap(S('gap1', False, rear), .0026); c.gap(S('gap2', False, rear), .0026); c.gap(S('rwing', False, rear), .0015)
@@ -24,8 +30,8 @@ def make():
     i = c.out(S('screen', zone=lambda p: (p[:, 1] > .85) & (p[:, 2] > -.1))); c.half.append(flange(i, lambda V: np.tile([0, -.006, -.004], (len(V), 1)), keep=lambda V: V[:, 0] > .004, **mat('black'))); c.glaze(i, .16, .003)
     c.mat(S('hblack', zone=lambda p: (p[:, 2] < -1.40) & (sk0.f(p) < .006)), 'gloss'); c.mat(S('fin', zone=rear), 'gloss'); i = c.out(S('hatchgl', zone=lambda p: (p[:, 2] < -1.45) & (sk0.f(p) < .006))); c.glaze(i, .80, .002)
     # front
-    i = c.sink(S('grille', zone=front), .035, 'void', 'gloss'); c.grid(i, .010, lambda V: hexgrid(V[:, 1], V[:, 0] / 1.5, .026, .0026), m_(.012, .3), .010, .014)
-    i = c.sink(S('lower', zone=front), .05, 'void', 'gloss'); c.grid(i, .012, lambda V: hexgrid(V[:, 1] + .01, V[:, 0] / 1.5, .033, .0028), m_(.012, .3), .010, .014)
+    i = c.sink(S('grille', zone=front), .035, 'void', 'gloss'); c.grid(i, .010, lambda V: hexgrid(V[:, 1], V[:, 0] / 1.5, .026, .0016), m_(.012, .3), .010, .014)
+    i = c.sink(S('lower', zone=front), .05, 'void', 'gloss'); c.grid(i, .012, lambda V: hexgrid(V[:, 1] + .01, V[:, 0] / 1.5, .033, .0019), m_(.012, .3), .010, .014)
     c.mat(S('fogframe', zone=front), 'black'); c.sink(S('fogin', zone=front), .03, 'black', 'black', again=True); c.mat(S('split', zone=front), 'black'); c.mat(S('lip', zone=front), 'black')
     for n in ('blade1', 'blade2'): strip(c, S(n, False, front), .0075, 'black', .7)
     c.mat(S('gband', zone=front), m_(.012, .15)); strip(c, S('gred', False, front), .0032, m_((.50, .012, .012), .3), .5, both=False); strip(c, S('gstrip', False, front), .0045, m_((.60, .60, .62), .2, .5), .5, both=False)
@@ -40,7 +46,7 @@ def make():
     wing_mirror(c, (.905, 1.015, .69), (.104, .076, .070), (.79, .925, .73), low=.24)
     handle(c, (-.10, .862), .20, h=.026, tilt=-.03); handle(c, (-1.02, .892), .20, h=.026, tilt=-.03)
     wiper(c, [(.925, .60), (.970, .0)], (1.0, .50)); wiper(c, [(.970, -.03), (.93, -.60)], (1.0, -.08))
-    P, n = c.on((0, .478), 'front', .012); c.add(place(plate('TD00 GTI', False), P, n), None, True); P, n = c.on((0, .535), 'rear', .008); c.add(place(plate('TD00 GTI', True), P, n), None, True)
+    P, n = c.on((0, .478), 'front', .012); c.number('TD67 GTI', False, P, n); P, n = c.on((0, .535), 'rear', .008); c.number('TD67 GTI', True, P, n)
     P, n = c.on((0, .648), 'front', .004); vw(c, P, np.array([0, .16, .98]), .072); P, n = c.on((0, .893), 'rear', .002); vw(c, P, n, .055)
     P, n = c.on((-.335, .664), 'front', .004); c.add(place(text('GTI', .036, 'chrome'), P, n), None, True); P, n = c.on((.53, .80), 'rear', .003); c.add(place(text('GTI', .026, 'chrome'), P, n), None, True)
     c.half.append(bar(S('badge'), .004, 'chrome'))

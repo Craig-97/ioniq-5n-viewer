@@ -21,7 +21,7 @@ def slab(poly, y0, y1, r=.006):
     return g, np.r_[L[:, 0].min(), y0, L[:, 1].min()] - .02, np.r_[L[:, 0].max(), y1, L[:, 1].max()] + .02
 def make():
     S = K.S; front = lambda p: p[:, 2] > .9; cab_ = lambda p: (p[:, 1] > .85) & (p[:, 0] > .3); rear = lambda p: p[:, 2] < -1.2; back = lambda p: (p[:, 2] < -1.08) & (sk0.f(p) < .02); hz = WB / 2
-    c = Car(f, (0, .10, -2.05), (1., 1.52, 2.25), .015)
+    c = Car(f, (0, .10, -2.05), (1., 1.52, 2.25), .010)
     for z in (hz, -hz): arch(c, .325, z, .358, m='paint')
     for n in ('bonnetf', 'bonnets', 'bumperf'): c.gap(S(n, False, front))
     for n in ('doorf', 'doorr', 'sill1', 'sill2'): c.gap(S(n, False, lambda p: p[:, 0] > .5), .0022 if n[0] == 'd' else .0014)
@@ -57,7 +57,7 @@ def make():
     wing_mirror(c, (.925, 1.045, .60), (.098, .072, .070), (.80, .965, .66), low=.22, m='gloss')
     handle(c, (-.255, .888), .21, h=.026, tilt=-.02)
     wiper(c, [(1.005, .55), (1.075, .0)], (1.12, .46)); wiper(c, [(1.075, -.05), (1.01, -.55)], (1.14, -.10))
-    P, n = c.on((0, .50), 'front', .020); c.add(place(plate('GR24 TRK', False), P, np.array([0, .06, .998])), None, True); P, n = c.on((0, .885), 'rear', .008); c.add(place(plate('GR24 TRK', True), P, n), None, True)
+    P, n = c.on((0, .50), 'front', .020); c.number('GR24 TRK', False, P, np.array([0, .06, .998])); P, n = c.on((0, .885), 'rear', .008); c.number('GR24 TRK', True, P, n)
     P, n = c.on((0, .725), 'front', .016); toyota(c, P, nz(np.array([0, .22, .97])), .062)
     P = c.on((-1.04, 0), 'top')[0]; c.solid(lambda p: smax(smax(ell(p, P + [0, -.012, .02], (.026, .062, .105)), P[2] - .055 - p[:, 2] - .25 * (p[:, 1] - P[1]), .006), (np.abs(p[:, 0]) - .011 - .012 * np.exp(-(p[:, 1] - P[1]) / .015)), .006), P - [.04, .02, .10], P + [.04, .08, .15], .004, 'gloss', 260, True)
     spoiler(c)

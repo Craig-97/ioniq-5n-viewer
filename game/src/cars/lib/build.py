@@ -34,13 +34,13 @@ def refine(p, h, rounds=9, only=None):
     return p
 def hexgrid(a, b, s, w):
     """distance-like value: below zero on the webs (half width w) of a honeycomb with cell size s"""
-    q = np.stack([a, b], 1); o = np.array([s, s * 3 ** .5]); u = (q + o / 2) % o - o / 2; v = q % o - o / 2; g = np.where((np.linalg.norm(u, axis=1) < np.linalg.norm(v, axis=1))[:, None], u, v); g = np.abs(g); return w - (s / 2 - np.maximum(g[:, 0], g[:, 0] * .5 + g[:, 1] * 3 ** .5 / 2))
+    q = np.stack([a, b], 1); o = np.array([s, s * 3 ** .5]); u = (q + o / 2) % o - o / 2; v = q % o - o / 2; g = np.where((np.linalg.norm(u, axis=1) < np.linalg.norm(v, axis=1))[:, None], u, v); g = np.abs(g); return s / 2 - np.maximum(g[:, 0], g[:, 0] * .5 + g[:, 1] * 3 ** .5 / 2) - w
 class Car:
     def __init__(s, f, lo, hi, h=.016, paint_=PAINT):
         import hashlib, tempfile; G = np.random.default_rng(1).uniform([0, 0, -2.2], [1, 1.5, 2.2], (400, 3)); q = os.path.join(tempfile.gettempdir(), 'carskin_' + hashlib.md5(np.round(f(G), 7).tobytes() + repr((lo, hi, h)).encode()).hexdigest() + '.npz')
         if os.path.exists(q): V, N, F = [np.load(q)[k] for k in 'VNF']
         else: V, N, F = mc(f, (0., lo[1], lo[2]), (hi[0], hi[1], hi[2]), h, newton=4); np.savez(q, V=V, N=N, F=F)
-        s.f = f; s.h = h; p = part(V, F, N); keep = p['V'][F].mean(1)[:, 0] > 1e-4; V[:, 0] = np.where(V[:, 0] < h * .3, np.maximum(V[:, 0], 0), V[:, 0]); s.skin = paint(p, **paint_); s.half = []; s.glass = []; s.one = []; s.oneglass = []; s.names = {}
+        s.f = f; s.h = h; p = part(V, F, N); keep = p['V'][F].mean(1)[:, 0] > 1e-4; V[:, 0] = np.where(V[:, 0] < h * .3, np.maximum(V[:, 0], 0), V[:, 0]); s.skin = paint(p, **paint_); s.plates = []; s.grids = []; s.half = []; s.glass = []; s.one = []; s.oneglass = []; s.names = {}
     def mat(s, shape, m, grow=0.):
         i, o = cut(fine(s.skin, shape), shape, grow)
         if len(i['F']): s.skin = join([paint(i, **mat(m)), o])
@@ -80,8 +80,8 @@ class Car:
     def glaze(s, i, opacity, depth=.0, one=False, C=(.004, .006, .005)): (s.oneglass if one else s.glass).append(paint(moved_in(i, depth), C=C, P=0, M=0, R=.03, L=0, A=opacity))
     def grid(s, i, depth, fn, m='gloss', h=.012, thick=.012):
         """bars in front of an opening: fn(V) < 0 where there is material"""
-        p = refine(moved_in(i, depth), h); q, d = split_level(p, fn(p['V'])); q = take(q, d[q['F']].sum(1) < 0); s.half.append(push(q, 0., None, **mat(m))); b = push(moved_in(q, 0), thick, None); e = flange(q, lambda V: -np.tile([0, 0, np.sign(q['N'][:, 2].mean()) * thick], (len(V), 1)), keep=lambda V: V[:, 0] > .004, **mat('void')) if thick else None
-        if e is not None: s.half.append(e)
+        p = refine(moved_in(i, depth), h); q, d = split_level(p, fn(p['V'])); q = take(q, d[q['F']].sum(1) < 0); s.grids.append(push(q, 0., None, **mat(m))); b = push(moved_in(q, 0), thick, None); e = flange(q, lambda V: -np.tile([0, 0, np.sign(q['N'][:, 2].mean()) * thick], (len(V), 1)), keep=lambda V: V[:, 0] > .004, **mat('void')) if thick else None
+        if e is not None: s.grids.append(e)
     def lamp(s, shape, depth, inner=(), bowl='black_lamp', lens=.12, wall='black_lamp', grow=0., gapw=.0018):
         i = s.out(shape, grow); s.glaze(i, lens, .001); q = push(i, depth, mat(wall), keep=lambda V: V[:, 0] > .004); n = len(i['V']); q = paint(q, **mat(bowl), m=slice(0, n)); q = refine(q, .02)
         for sh, m, lift in inner:
@@ -91,6 +91,7 @@ class Car:
             if lift: s.half.append(push(moved_in(a, 0) if lift == 0 else moved_in(a, -lift), 0., None, **mat(m))); s.half.append(flange(moved_in(a, -lift), -nz(a['N'].mean(0)) * lift, **mat('black_lamp')))
         s.half.append(q); return i
     def add(s, p, m=None, one=False): p = paint(p, **mat(m)) if m else p; (s.one if one else s.half).append(p); return p
+    def number(s, text, rear, P, n, **k): s.plates.append([place(plate(text, rear, far=q, **k), P, n) for q in (False, True)])      # number plate at P facing n, never thinned
     def solid(s, f, lo, hi, h, m, n=400, one=False, wn=.008):
         V, N, F = mc(f, lo, hi, h); p = simplify(part(V, F, N, R=.4), target=n, wn=wn, wc=.01); p = paint(p, **mat(m)); return s.add(p, None, one)
     def on(s, uv, view, lift=.0):
@@ -162,10 +163,7 @@ def text(s, size, m, thick=.0, font=None):
         h_ = [P[j] for j in range(len(P)) if j not in big and Path(P[k]).contains_point(P[j].mean(0))]; V = np.vstack([P[k]] + h_); e = np.cumsum([len(P[k])] + [len(x) for x in h_]).astype(np.uint32); F = ec.triangulate_float64(V, e).reshape(-1, 3); out.append(orient(part(np.c_[V[:, 0] - c, V[:, 1] - size / 2, np.zeros(len(V))], F, np.tile([0, 0, 1.], (len(V), 1)), **mat(m))))
     return join(out)
 def squeeze(p, w): l = np.ptp(p['V'][:, 0]); p['V'][:, 0] *= min(1, w / l); return p
-def plate(letters, rear, w=.52, h=.111):
-    """UK number plate facing +z, middle at the origin"""
-    b = part(np.array([[-w / 2, -h / 2, 0], [w / 2, -h / 2, 0], [w / 2, h / 2, 0], [-w / 2, h / 2, 0]]), [(0, 1, 2), (0, 2, 3)], np.tile([0, 0, 1.], (4, 1)), **mat('plate_y' if rear else 'plate_w')); e = wheels.lathe  # flat plate, letters a hair in front
-    fr = tube([[-w / 2, -h / 2, 0], [w / 2, -h / 2, 0], [w / 2, h / 2, 0], [-w / 2, h / 2, 0], [-w / 2, -h / 2, 0]], .003, 4, **mat('black')); return join([b, fr, moved(squeeze(text(letters, .075, 'gloss'), w * .90), (0, 0, .0022))])
+def plate(letters, rear, w=.52, far=False): from .plate import plate as q; return q(letters, rear, w=w * 1000, far=far, turn=False)
 def frame(P, n, up=(0, 1, 0)):
     """rotation that turns +z to n (and y roughly up)"""
     n = np.asarray(n, float) / np.linalg.norm(n); x = np.cross(up, n); x /= np.linalg.norm(x); return np.stack([x, np.cross(n, x), n], 1), np.asarray(P, float)
@@ -177,7 +175,7 @@ def crease(p, a=.6):
 def thin(p, k, big=False, pw=(.05, .035)):
     """thin one piece by what it is: paint by its reflections, dark parts by shape only. k = level"""
     P = p['P'] > .5; L = (p['L'] > .02) | (p['M'] > .85); dk = ~P & ~L & (p['C'].max(1) < .03); o = []; s = (1, 4)[k]
-    for sel, err, wn in ((P, (.0009, .006)[k], pw[k]), (L & ~P, .0016 * s, (.004, .001)[k]), (dk, (.003, .014)[k], (.0025, .002)[k]), (~P & ~L & ~dk, .0018 * s, (.005, .001)[k])):
+    for sel, err, wn in ((P, (.0009, .006)[k], pw[k]), (L & ~P, (.0005, .0064)[k], (.004, .001)[k]), (dk, (.0018, .014)[k], (.0025, .002)[k]), (~P & ~L & ~dk, (.0008, .0072)[k], (.005, .001)[k])):
         if not sel.any(): continue
         q, _ = groups(p, sel); mt = (q['R'] >= .5) | (k == 1 and not P.any()) if sel is dk else np.zeros(len(q['V']), bool)
         for r, flat in ((groups(q, mt)[0], True), (groups(q, mt)[1], False)):      # matt black: no seams from its normals, they are made again afterwards
@@ -189,14 +187,14 @@ def thin(p, k, big=False, pw=(.05, .035)):
 def finish(car, path, cab, wheel, wheelr=None, spec=None, warp=None, cabn=(6500, 900), log=True, keep=(), pw=(.05, .035)):
     """mirror, thin, shade, write. keep: single parts that stay whole at level 0 (small letters); pw: how closely thinned paint follows its normals (metres per unit), for each level"""
     if warp:
-        for q in [car.skin] + car.half + car.one + car.glass + car.oneglass: q['V'][:, 2] = warp(q['V'][:, 2])
+        for q in [car.skin] + car.half + car.grids + car.one + car.glass + car.oneglass + [v for u in car.plates for v in u]: q['V'][:, 2] = warp(q['V'][:, 2])
     if os.environ.get('DUMP'): import pickle; pickle.dump(dict(skin=car.skin, half=car.half, one=car.one, glass=car.glass, oneglass=car.oneglass, cab=cab), open(os.environ['DUMP'], 'wb'))
     h = [q for q in [car.skin] + car.half if len(q['F'])]; half = join(h); g = join(car.glass); gm = join([g, mirror(g)] + car.oneglass); nodes = {}
     def visible(p, k):       # inner faces go, after thinning: ragged edges could not be thinned any more
         w = join([p, mirror(p)] + car.one + [gm]); m = len(p['F']); see = np.zeros(len(w['F']), bool); see[-len(gm['F']):] = True; v = seen(w['V'], w['F'], see=see, n=(150, 90)[k], res=(.006, .009)[k]); return take(p, v[:m] | v[m:2 * m] | (p['P'][p['F']].min(1) > .5))
     for k in (0, 1):
-        c = cab if len(cab['F']) < cabn[k] * 1.1 else simplify(cab, target=cabn[k], wn=.004, wc=.03); pk = visible(join([q for q in [thin(q, k, pw=pw) for q in h] if len(q['F'])]), k); one = [(q if any(q is x for x in keep) else thin(q, 0)) if k == 0 else simplify(q, target=8, err=.004, wn=.002, wc=.02) for q in car.one]; b = join([pk, mirror(pk)]); W = [trimesh.creation.cylinder(spec['radius' + e], .2, transform=trimesh.transformations.translation_matrix([x * (spec['track' + e] / 2 - .02), spec['radius' + e], z]) @ trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0])) for e, z in (('F', spec['wheelbase'] / 2), ('R', -spec['wheelbase'] / 2)) for x in (1, -1)]
-        T = lambda *q: trimesh.util.concatenate([trimesh.Trimesh(x['V'], x['F'], process=False) for x in q] + W); u = groups(b, b['P'] > .5); bake(u[0], T(b, c), (110, 60)[k]); o1 = join(one); [bake(q, T(b, c, o1), (110, 60)[k]) for q in (u[1], o1, c)]; u[0]['A'] = np.clip(u[0]['A'], .25, 1); b = join([u[0], u[1], o1]); b = compare(join([half, mirror(half)] + car.one), backs(b, off=.012, n_max=900, above=.75), n=60) if k == 0 else b
+        c = cab if len(cab['F']) < cabn[k] * 1.1 else simplify(cab, target=cabn[k], wn=.004, wc=.03); pk = visible(join([q for q in [thin(q, k, pw=pw) for q in h + (car.grids if k else [])] if len(q['F'])]), k); gr = join([simplify(q, target=8, err=.0003, wn=0., wc=.01) for q in car.grids]) if k == 0 and car.grids else None; one = [(q if any(q is x for x in keep) else thin(q, 0)) if k == 0 else simplify(q, target=8, err=.004, wn=.002, wc=.02) for q in car.one]; b = join([pk, mirror(pk)]); W = [trimesh.creation.cylinder(spec['radius' + e], .2, transform=trimesh.transformations.translation_matrix([x * (spec['track' + e] / 2 - .02), spec['radius' + e], z]) @ trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0])) for e, z in (('F', spec['wheelbase'] / 2), ('R', -spec['wheelbase'] / 2)) for x in (1, -1)]
+        T = lambda *q: trimesh.util.concatenate([trimesh.Trimesh(x['V'], x['F'], process=False) for x in q] + W); u = groups(b, b['P'] > .5); bake(u[0], T(b, c), (110, 60)[k]); o1 = join(one); [bake(q, T(b, c, o1), (110, 60)[k]) for q in (u[1], o1, c)]; u[0]['A'] = np.clip(u[0]['A'], .25, 1); b = join([u[0], u[1], o1]); b = compare(join([half, mirror(half)] + car.one), backs(b, off=.012, n_max=900, above=.75), n=60) if k == 0 else b; b = join([b] + ([gr, mirror(gr)] if gr else []) + [q[k] for q in car.plates])
         nodes[f'body{k}'] = join([b, c]); nodes[f'glass{k}'] = simplify(gm, target=8, err=(.0012, .005)[k], wn=(.03, .01)[k], wc=.05); nodes[f'wheel{k}_l'] = wheel[k]
         if wheelr: nodes[f'wheelr{k}_l'] = wheelr[k]
         if log: print('level', k, 'paint', len(u[0]['F']), 'rest', len(u[1]['F']), 'single', len(o1['F']), 'cabin', len(c['F']), 'paint normals off', compare(join([half, mirror(half)]), u[0], n=30, repair=False) is None)

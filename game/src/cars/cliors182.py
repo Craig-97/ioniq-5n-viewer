@@ -22,9 +22,9 @@ def wheel(lod):
         d = np.array([[0, .0205], [.0125, .006], [.0125, -.007], [0, -.0205], [-.0125, -.007], [-.0125, .006]]); L = lambda k: np.c_[np.full(6, .072), d[:, 1] * k, d[:, 0] * k]; V = np.vstack([L(1.), L(.45)]); V[6:, 0] += -.001; i = np.arange(6); j = (i + 1) % 6; p.append(orient(part(V, np.vstack([np.c_[i, j, i + 6], np.c_[j, j + 6, i + 6]]), np.tile([1., 0, 0], (12, 1)), **mat('chrome'))))
     else: p += [W.disc(.140, .024, .0, 14)]
     return join(p)
-def relief(c, sh, h, w, fineness=.007):
+def relief(c, sh, h, w, fineness=.0045):
     """raise (h > 0) or lower the skin inside an outline, with a soft edge w metres wide that lies inside it"""
-    p = fine(c.skin, sh, fineness, 2.2); b = lambda V, N: h * sm(np.clip(-sh.d(V, N) / w, 0, 1)); V, N = p['V'], p['N']; near = sh.d(V, N) < .02; a = b(V, N); m = np.where(near)[0]
+    p = fine(c.skin, sh, fineness, 3.6); b = lambda V, N: h * sm(np.clip(-sh.d(V, N) / w, 0, 1)); V, N = p['V'], p['N']; near = sh.d(V, N) < .02; a = b(V, N); m = np.where(near)[0]
     if len(m):
         n = N[m]; t = nz(np.cross(n, [0., .37, 1.])); u = np.cross(n, t); e = 1.5e-3; g = [(b(V[m] + s * e, n) - b(V[m] - s * e, n)) / (2 * e) for s in (t, u)]; p['N'] = N.copy(); p['N'][m] = nz(n - t * g[0][:, None] - u * g[1][:, None])
     p['V'] = V + N * a[:, None]; c.skin = p
@@ -43,7 +43,7 @@ def spoiler(c):
     q = c.solid(lambda p: smax(smax(np.abs(p[:, 1] - 1.324) - .0145, np.abs(p[:, 0]) - .150, .010), np.abs(p[:, 2] + 1.482 - .42 * p[:, 0] ** 2 - .30 * (1.352 - p[:, 1])) - .004, .003), (-.18, 1.29, -1.50), (.18, 1.36, -1.45), .004, 'brake', 160, True)
 def make():
     S = K.S; front = lambda p: p[:, 2] > .8; cab_ = lambda p: (p[:, 1] > .80) & (p[:, 0] > .3); rear = lambda p: p[:, 2] < -1.15; back = lambda p: p[:, 2] < -1.15; sd = lambda p: p[:, 0] > .5; hz = WB / 2
-    c = Car(f, (0, .10, -2.0), (.92, 1.5, 2.1), .015)
+    c = Car(f, (0, .10, -2.0), (.92, 1.5, 2.1), .010)
     relief(c, S('sideb', zone=sd), .015, .016); relief(c, S('rledge', zone=rear), .010, .022); relief(c, S('recess', zone=rear), -.014, .014); relief(c, S('fogr', zone=front), -.013, .020, .010); relief(c, S('slotw', zone=front), -.009, .013, .008)
     for z in (hz, -hz): n_ = len(c.half); arch(c, .305, z, .330, m='paint'); [q['V'].__setitem__((slice(None), 1), np.maximum(q['V'][:, 1], np.interp(q['V'][:, 2], BOT[:, 0], BOT[:, 1]) + .004)) for q in c.half[n_:]]
     for n in ('bonnetf', 'bonnetl', 'bonnets', 'bumperf'): c.gap(S(n, False, front))
@@ -76,7 +76,7 @@ def make():
     wing_mirror(c, (.868, .945, .640), (.090, .062, .066), (.755, .895, .70), low=-.6, ind=False)
     handle(c, (-.205, .748), .155, h=.030, tilt=0.)
     wiper(c, [(.965, .34), (.945, .04), (.940, -.10)], (1.055, .44)); wiper(c, [(.945, -.12), (.965, -.40), (.985, -.52)], (1.075, .00)); rod(c, [(.02, .932), (-.20, .930), (-.41, .922)], .0075, 'black', 'rear', .014); P = c.on((.02, .932), 'rear')[0]; c.solid(lambda p, P=P: ell(p, P, (.034, .026, .022)), P - .05, P + .05, .005, 'black', 90, True)
-    P, n = c.on((0, .395), 'front', .018); c.add(place(plate('TR05 ACK', False), P, np.array([0, .04, .999])), None, True); P, n = c.on((0, .702), 'rear', .004); c.add(place(plate('TR05 ACK', True, w=.50), P, n), None, True)
+    P, n = c.on((0, .395), 'front', .018); c.number('TR05 ACK', False, P, np.array([0, .04, .999])); P, n = c.on((0, .702), 'rear', .004); c.number('TR05 ACK', True, P, n, w=.50)
     P, n = c.on((0, .575), 'front', .004); diamond(c, P, nz(np.array([0, .30, .95])), .125); P, n = c.on((0, .861), 'rear', .004); diamond(c, P, n, .088)
     P, n = c.on((-.437, .712), 'rear', .0025); c.letters = []; L = c.letters.append; L(c.add(place(squeeze(text('Clio', .030, m_(.40, .4, .6)), .095), P, n), None, True))
     P, n = c.on((.437, .722), 'rear', .0025); L(c.add(place(squeeze(text('RENAULT', .020, m_(.40, .4, .6)), .115), P, n), None, True)); P, n = c.on((.418, .693), 'rear', .0025); L(c.add(place(squeeze(text('sport', .024, m_(.40, .4, .6)), .075), P, n), None, True))

@@ -77,3 +77,14 @@ def hips(c, zf, zr, y0=(.74, .70), y1=(.80, .70), reach=((.62, 1.05), (.40, 1.00
     """fenders that stand out over the wheels, for `hatch(side=...)`: amplitudes hF, hR; y0 and y1 = height of the shoulder at the inner end and over the wheel (front, rear)"""
     def one(a, t, y, yi, yo, r): k = 1 - sm((t - r[0]) / (r[1] - r[0])); top = yi + (yo - yi) * k; return a * k * (1 - sm((y - top) / .17)) * (.35 + .65 * sm((y - .16) / .30))
     return lambda z, y: one(c('hF'), soft(zf - z, .05), y, y0[0], y1[0], reach[0]) + one(c('hR'), soft(z - zr, .05), y, y0[1], y1[1], reach[1])
+def press(p, lines, wf=1.1, wr=-1.1):
+    """lines pressed into the sheet metal: how far the body moves outwards at p. A line is (where, knots, heights, out, hollow, sharp side, width, fade): where 'side' (knots along z), 'top' (knots along z, 'heights' are distances from the middle: bonnet and roof), 'front' or 'rear' (knots are degrees round the corner, 0 = middle of
+    the car, about the point z = wf or wr); the metal stands out by `out` at the line and rolls over within two or three centimetres into the hollow on its sharp side (-1 below, 1 above), which runs out over `width`; fade: over how much of the knots' range it dies away at each end (0: not)"""
+    from scipy.interpolate import PchipInterpolator as I
+    x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]; o = np.zeros(len(p))
+    for where, k, h, a, b, side, w, fade in lines:
+        k = np.asarray(k, float); y = x if where == 'top' else p[:, 1]; t = z if where in ('side', 'top') else np.degrees(np.arctan2(x, z - wf if where == 'front' else wr - z)); on = (x > .45) if where == 'side' else (p[:, 1] > .62) if where == 'top' else (z > wf if where == 'front' else z < wr); f0, f1 = fade if np.ndim(fade) else (fade, fade); m = on & (t > k[0]) & (t < k[-1]); m &= np.abs(y - .5 * (min(h) + max(h))) < .5 * (max(h) - min(h)) + 4 * w
+        if not m.any(): continue
+        u = t[m]; amp = (sm((u - k[0]) / f0) if f0 else 1.) * (sm((k[-1] - u) / f1) if f1 else 1.); d = (y[m] - I(k, h)(u)) * -side; S = 1 / (1 + np.exp(-np.clip(d / .0085, -40, 40)))
+        o[m] += amp * (a * (1 - S) * np.exp(-(np.minimum(d, 0) / (1.1 * w)) ** 2) - b * S * (1 - sm((d - .4 * w) / (1.5 * w))))
+    return o

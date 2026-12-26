@@ -12,7 +12,7 @@ class Kit:
     def right(k, ph): c = k.C[ph]; return float((-np.asarray(c['R']).T @ np.asarray(c['t']))[0]) < 0
     def show(k, c, cab, wheel, views, s=.5, crops=None, paint_=(.018, .12, .27), out=None, folder=None, wheelr=None, aa=2):
         """photographs beside the model from the same place. crops {index: (x0, y0, x1, y1)}"""
-        import cv2; h = join([c.skin] + c.half); g = join(c.glass); o = [h, mirror(h), cab] + c.one; w = [wheel(0), (wheelr or wheel)(0)]
+        import cv2; h = join([c.skin] + c.half + c.grids); g = join(c.glass); o = [h, mirror(h), cab] + c.one + [q[0] for q in c.plates]; w = [wheel(0), (wheelr or wheel)(0)]
         for j, (e, z) in enumerate((('F', k.wb / 2), ('R', -k.wb / 2))): q = moved(w[j], (k.SP['track' + e] / 2, k.SP['radius' + e], z)); o += [q, mirror(q)]
         sc = rt.Scene(o, paint_, [g, mirror(g)] + c.oneglass); ims = []
         for j, v in enumerate(views):
