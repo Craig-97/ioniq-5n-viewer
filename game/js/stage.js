@@ -253,7 +253,7 @@ export class Stage {
 
     if (out) { const inCar = this.view === 'bonnet' || this.view === 'bumper'; r.render(this.outside.scene, this.far); if (inCar) { this.car.visible = this.view === 'bonnet'; this.seats[0].visible = false; } r.render(this.scene, this.out); this.mistOn(this.far); this.rainOn(this.out); this.car.visible = this.seats[0].visible = true; }
     else { if (!this.mask.size) this.mask.collect(this.scene); this.scene.updateMatrixWorld(); this.cam.updateMatrixWorld(); this.mask.draw(this.cam, this.cam.layers); r.render(this.outside.scene, this.far); this.mistOn(this.far); this.rainOn(this.far); r.getContext().depthRange(0, .01); r.render(this.scene, this.cam); this.mask.end(); }
-    this.pic.dt = Math.max(dt, .001); this.pic.lens(this.far, out ? 0 : .01, SW, WX.wxA.value.x); this.pic.end(() => r.setViewport(0, 0, this.W, this.H));
+    this.pic.dt = Math.max(dt, .001); this.pic.film.soft.value = this.view === 'menu' && this.level !== 'low' ? 1 : 0; this.pic.lens(this.far, out ? 0 : .01, SW, WX.wxA.value.x); this.pic.end(() => r.setViewport(0, 0, this.W, this.H));
   }
   // the weather of this moment: light, haze, what falls. The car's own light is worked out anew when the sky has changed enough to see
   sky_(dt) {
