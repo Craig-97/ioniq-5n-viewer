@@ -42,6 +42,7 @@ float sh=stillSun(vP+N*.05,sunV)*carSun(vP+N*.07+SUND*.05),nl=max(dot(N,SUND),0.
 float bd=(1.-pm*finish.y*(1.-me)*.85)*dull;if(pm>.4&&me>.02){vec3 q=vO*900.;float e=1.-smoothstep(.5,1.6,max(fwidth(q.x),max(fwidth(q.y),fwidth(q.z)))),n1_=fract(sin(dot(floor(q),vec3(127.1,311.7,74.7)))*43758.5);b*=1.+(n1_-.5)*.9*e*me;}   // flakes in metallic paint, seen from near
 vec3 F0=mix(vec3(.04),b,me)*bd,r=reflect(-V,N);float win=1.;vec3 tint=vec3(1.);
 #ifdef GRAIN
+{float gl=dot(Ns,SUND);nl=max(0.,mix(gl,nl,smoothstep(.05,.45,gl)));sh*=smoothstep(-.02,.16,gl);}   // where the surface turns away from the sun its grain does not catch the light in specks
 {float shut=1.-inner.x,ry=reflect(-V,Ns).y;win=mix(1.,smoothstep(-.14,.10,ry)*(1.-smoothstep(.16,.60,ry)),shut);tint=mix(vec3(.74,.82,.89),vec3(.60,.69,.76),shut);sh*=mix(1.,.95,shut);E*=mix(vec3(1.),vec3(.80,.78,.74),shut)*(1.+1.1*clamp(1.-wxA.x,0.,1.));}      // in a closed car the light comes through tinted glass, and above the windows a shiny part mirrors the roof, not the sky
 #endif
 vec3 o=b*(1.-me)*(SUNC*tint*nl*sh+E*ao);o+=glint(N,V,max(ro,.12),1.)*tint*sh*(F0+(1.-F0)*bd*pow(1.-max(dot(V,normalize(V+SUND)),0.),5.));float so=clamp(ao*1.25-.1,0.,1.);
