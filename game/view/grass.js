@@ -9,13 +9,13 @@ export function buildGrass(renderer, group, uni, G) {
   // height of the ground, seen from above, half a metre to the point; the road is a hole in it
   const N = 2048, near = uni.near.value, size = 1 / near.z, rt = new T.WebGLRenderTarget(N, N, {format: T.RGBAFormat, type: T.FloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: true, generateMipmaps: false});
   { const s = new T.Scene(), m = new T.ShaderMaterial({uniforms: uni, side: T.DoubleSide, vertexShader: 'uniform vec3 qlo,qext;uniform vec4 near;varying float y;void main(){vec3 p=qlo+position*qext;y=p.y;gl_Position=vec4((p.xz-near.xy)*near.z*2.-1.,-p.y*.004,1.);}', fragmentShader: 'varying float y;void main(){gl_FragColor=vec4(y,1.,0.,1.);}'}), old = renderer.getRenderTarget(), cc = renderer.getClearColor(new T.Color()), ca = renderer.getClearAlpha();
-    for (const e of group.children) if (e.name.startsWith('ground')) { const q = new T.Mesh(e.geometry, m); q.frustumCulled = false; s.add(q); } renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(s, new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)); renderer.setRenderTarget(old); renderer.setClearColor(cc, ca); m.dispose(); }
+    for (const e of group.children) if (e.name.startsWith('ground')) { const q = new T.Mesh(e.geometry, m); q.frustumCulled = false; s.add(q); } renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(s, new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)); renderer.setRenderTarget(old); renderer.setClearColor(cc, ca); m.dispose(); } uni.tH.value = rt.texture;
   // one tuft: blades that lean out from the middle; each corner knows its blade, its height on it and its side
   const P = [], I = []; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let b = 0; b < BLADES; b++) { const o = P.length / 3; for (const [h, s] of [[0, -1], [0, 1], [.55, -.85], [.55, .85], [1, 0]]) P.push(b, h, s); I.push(o, o + 1, o + 2, o + 2, o + 1, o + 3, o + 2, o + 3, o + 4); }
   const at = new Float32Array(MAX * 4); for (let i = 0; i < MAX; i++) at.set([rnd() * SIDE, rnd() * SIDE, i / MAX, rnd()], i * 4);
   const pos = new T.Float32BufferAttribute(P, 3), inst = new T.InstancedBufferAttribute(at, 4), u = {...uni, tH: {value: rt.texture}, o3: {value: new T.Vector3()}, px: {value: .001}, eye: {value: new T.Vector3()}};
-  const mat = new T.ShaderMaterial({side: T.DoubleSide, uniforms: u, vertexShader: VERT + `uniform vec4 wxA,wxB;uniform vec3 wsky;
+  const mat = new T.ShaderMaterial({side: T.DoubleSide, uniforms: u, vertexShader: VERT + `uniform vec4 wxA,wxB;uniform vec3 wsky,stillOn;uniform highp sampler2DShadow tStill;uniform mat4 mStill;
 attribute vec4 at;uniform sampler2D tH,tNear,tClass,tDetail;uniform vec3 o3,eye;uniform float px;varying vec3 vC;const vec3 SUND=vec3(${uniSun()});const vec3 SUN0=vec3(${uniCol('SUNC')});
 #define SUNC (SUN0*wxA.x)
   ` + lightGLSL(G) + turfAt + `
@@ -25,7 +25,7 @@ attribute vec4 at;uniform sampler2D tH,tNear,tClass,tDetail;uniform vec3 o3,eye;
    vec2 q=u*${N}.-.5;ivec2 i=ivec2(floor(q));vec2 f=q-floor(q);vec2 a=texelFetch(tH,i,0).rg,b=texelFetch(tH,i+ivec2(1,0),0).rg,c=texelFetch(tH,i+ivec2(0,1),0).rg,d=texelFetch(tH,i+ivec2(1,1),0).rg;vec2 s=mix(mix(a,b,f.x),mix(c,d,f.x),f.y);if(s.y<.45)return;float y=s.x/s.y;
    vec3 g0=vec3(p.x,y,p.y);float dist=distance(g0,eye),den=min(1.,pow(9./max(dist,9.),1.55));den*=smoothstep(${REACH}.,${REACH - 22}.,dist);float grow=clamp((den-rank)*6./max(den,.05)+.0,0.,1.);if(rank>den)return;
    vec3 k=textureLod(tClass,u,0.).rgb;float n1=textureLod(tDetail,p*.47,2.).r-.5,n2=textureLod(tDetail,p*.113,2.).r-.5,gv=(k.g-.5)/.98*8.+n2,hd=(k.r-.5)/.98*8.+n2*.8;if(max(gv,hd)>-.08)return;
-   Lit L=lightAt(p,vec2(0.),vec2(0.));float bare=L.wear*1.15+n1*.12;if(bare>.30+rn*.35)return;
+   Lit L=lightAt(p,vec2(0.),vec2(0.));if(stillOn.x>.5){vec3 q=(mStill*vec4(g0+vec3(0.,.05,0.),1.)).xyz;float e=length(q.xy-.5);if(e<.49&&q.z<1.){float z=q.z-stillOn.z,o=stillOn.y;L.sun=mix(.25*(texture(tStill,vec3(q.xy+vec2(o,0.),z))+texture(tStill,vec3(q.xy-vec2(o,0.),z))+texture(tStill,vec3(q.xy+vec2(0.,o),z))+texture(tStill,vec3(q.xy-vec2(0.,o),z))),L.sun,smoothstep(.36,.49,e));}}float bare=L.wear*1.15+n1*.12;if(bare>.30+rn*.35)return;
    float mow=k.b,edge=smoothstep(-.9,-.1,max(gv,hd))+smoothstep(.95,.5,s.y),tall=mix(.23+.20*n2,.062+.030*n1,mow)*(.65+.7*h1(rn*91.7))*(1.+.8*edge*step(.5,h1(rn*17.3)))*grow;tall*=smoothstep(1.4,.35,bare*2.4);
    float bl=position.x,hh=position.y,r=h1(rn*311.+bl*7.13),r2=h1(rn*173.+bl*3.7),an=6.2831853*(bl/${BLADES}.+r*.6+rn*5.),lean=mix(.35,.95,r2);vec2 dir=vec2(cos(an),sin(an)),sd=vec2(-dir.y,dir.x);
    float w=max(mix(.0021,.0032,1.-mow)*(1.+dist*.035),dist*px*.55),spread=mix(.10,.055,mow)*(1.+dist*.03);tall*=(.6+.7*r)*(1.-.62*wxA.w);

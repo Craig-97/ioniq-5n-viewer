@@ -28,7 +28,7 @@ vec4 t=texture2D(tWho,vU);if(fKind>1.5&&fKind<2.5&&t.a<.36)discard;vec3 V=normal
 if(fKind<1.5){vec3 q=texture2D(tFold,vU).rgb*2.-1.;vec3 px=dFdx(vP),py=dFdy(vP);vec2 ux=dFdx(vU),uy=dFdy(vU);vec3 a=cross(py,N),c=cross(N,px),X=a*ux.x+c*uy.x,Y=a*ux.y+c*uy.y;float m=inversesqrt(max(max(dot(X,X),dot(Y,Y)),1e-12));N=normalize(N*max(q.z,.2)+(X*q.x-Y*q.y)*m*1.1);}
 #endif
 if(fKind>3.5)b=fKind<4.5?vec3(.62,.60,.56):fKind<5.5?vec3(.03):fKind<6.5?vec3(.022,.023,.026):fTint.rgb;float cloth=fKind<.5?t.a:0.,skin=fKind>.5&&fKind<1.5?1.:0.;b=mix(b,fTint.rgb*min(dot(b,vec3(.3,.6,.1))/fLum,2.6),cloth*fTint.a);
-float ao=mix(1.,vAo*vAo*.35+vAo*.65,.9),sh=vSun*carSun(vP+N*.05+SUND*.04)*smoothstep(.05,.45,vAo),nl=dot(N,SUND);vec3 wrap=max(vec3(0.),(nl+skin*vec3(.16,.05,.03))/(1.+skin*vec3(.16,.05,.03)));
+float ao=mix(1.,vAo*vAo*.35+vAo*.65,.9),sh=stillSun(vP+N*.04,vSun)*carSun(vP+N*.05+SUND*.04)*smoothstep(.05,.45,vAo),nl=dot(N,SUND);vec3 wrap=max(vec3(0.),(nl+skin*vec3(.16,.05,.03))/(1.+skin*vec3(.16,.05,.03)));
 vec3 E=vLit*wsky*(.55+.45*N.y)+vec3(.075,.085,.055)*SUNC*.55*vSun*max(0.,.55-.45*N.y);vec3 c=b*(SUNC*wrap*sh+E*ao);float ro=skin>.5?.52:fKind>3.5?.42:fKind>1.5?.66:.82;c+=glint(N,V,ro,.04)*sh*(skin>.5?.7:1.);float f=pow(1.-max(dot(N,V),0.),4.);c+=skyward(reflect(-V,N))*f*.05*ao*(1.-ro*.6);
 gl_FragColor=vec4(air(c),1.);`;
 // under the feet: a small dark patch, and where no moving shadows are drawn a long soft one away from the sun
