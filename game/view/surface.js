@@ -37,7 +37,7 @@ float stillSun(vec3 p,float far){if(stillOn.x<.5)return far;vec3 q=(mStill*vec4(
 `;
 export const GLINT = `// sun on a rough surface (GGX), as brightness where a white board facing the sun would be SUNC
 vec3 glint(vec3 N,vec3 V,float rough,float f0){vec3 H=normalize(V+SUND);float a=rough*rough,a2=a*a,nh=max(dot(N,H),0.),nl=max(dot(N,SUND),0.),nv=max(dot(N,V),.02),d=nh*nh*(a2-1.)+1.,k=a*.5,F=f0+(1.-f0)*pow(1.-max(dot(V,H),0.),5.);
- return SUNC*nl*(a2/(d*d))*F*.25/((nl*(1.-k)+k)*(nv*(1.-k)+k));}
+ return SUNC*nl*min(a2/(d*d),900.)*F*.25/((nl*(1.-k)+k)*(nv*(1.-k)+k));}
 `, CARSUN = CARS;
 const LIGHT = G => `uniform sampler2D tFine,tLight,tGeo,tIdx;uniform vec4 near;const vec3 LUM=vec3(.2126,.7152,.0722);
 struct Lit{float sun;vec3 E;float wear;vec3 N;};
@@ -55,7 +55,7 @@ mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 void scan(float layer,vec2 p,float size,float turn,vec2 dx,vec2 dy,out vec3 c,out vec3 n){if(lite>.5){c=vec3(1.);n=vec3(0.,0.,.5);return;}mat2 R=rot(turn);vec2 q=R*p/size;vec2 gx=R*dx/size,gy=R*dy/size;c=textureGrad(tCol,vec3(q,layer),gx,gy).rgb*4.;n=textureGrad(tNrm,vec3(q,layer),gx,gy).rgb;vec2 s=(n.xy-.5)*vec2(2.,-2.);n.xy=s*R;}
 // sun on a rough surface (GGX), as brightness where a white board facing the sun would be SUNC
 vec3 glint(vec3 N,vec3 V,float rough,float f0){vec3 H=normalize(V+SUND);float a=rough*rough,a2=a*a,nh=max(dot(N,H),0.),nl=max(dot(N,SUND),0.),nv=max(dot(N,V),.02),d=nh*nh*(a2-1.)+1.,k=a*.5,F=f0+(1.-f0)*pow(1.-max(dot(V,H),0.),5.);
- return SUNC*nl*(a2/(d*d))*F*.25/((nl*(1.-k)+k)*(nv*(1.-k)+k));}
+ return SUNC*nl*min(a2/(d*d),900.)*F*.25/((nl*(1.-k)+k)*(nv*(1.-k)+k));}
 vec3 gleam(vec3 N,vec3 V,float rough,float f0){vec3 r=reflect(-V,N);r.y=abs(r.y);float nv=max(dot(N,V),0.);vec4 q=rough*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a4=min(q.x*q.x,exp2(-9.28*nv))*q.x+q.y;vec2 ab=vec2(-1.04,1.04)*a4+q.zw;return skyward(normalize(mix(r,N,rough*rough*.6)))*(f0*ab.x+ab.y);}
 `;
 // rough grazing, where the picture from space is less green, breaks up into straw-coloured grass, bracken and short turf
@@ -74,7 +74,7 @@ export const TURF = `vec3 turf(vec2 p,vec3 a,float mow){float d2=texture2D(tDeta
 export const turfAt = TURF.replace('*p*.113,.7)', '*p*.113,2.)').replace('*p*.0181,3.2)', '*p*.0181,4.)').replace(/texture2D/g, 'textureLod'), lightGLSL = G => LIGHT(G).replace(/texture2D\((\w+),u\)/g, 'textureLod($1,u,0.)');
 export const shaders = G => { const L = LIGHT(G); return {
 road: [`attribute vec4 track;attribute vec2 map;varying vec4 vT;varying vec2 vM;void main(){vT=track;vM=map;put(qlo+position*qext);}`,
-L + CARS + MATTER + `uniform sampler2D tRoad;uniform float lap,rev;varying vec4 vT;varying vec2 vM;
+L + CARS + MATTER + `uniform sampler2D tRoad,tSky;uniform float lap,rev;varying vec4 vT;varying vec2 vM;
 // rings of drops falling into standing water: slope
 vec2 rings(vec2 p){vec2 s=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(k==0?5.5:8.3)+float(k)*17.3,i=floor(q),f=fract(q)-.5;float r=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453),t=fract(wxB.w*1.3+r);vec2 o=(vec2(fract(r*17.),fract(r*91.))-.5)*.5,d=f-o;float l=length(d),w=l-t*.42;s+=d/max(l,1e-3)*sin(w*42.)*exp(-w*w*260.)*(1.-t);}return s;}
 float band(float x,float a,float b,float w){return clamp((min(x+w*.5,b)-max(x-w*.5,a))/w,0.,1.);}
@@ -118,9 +118,10 @@ if(wxB.x>.01||wxA.w>.01){float ln=k<.5?smoothstep(.06,.42,m.g+st*.12):0.,w=clamp
  // water darkens the stone, fills the hollows, and lies in shallow places as a mirror
  c*=mix(1.,.52,w);rough=mix(rough,.30+.13*h,w);b*=1.-.55*w;cav=mix(cav,1.,.8*w);spc=mix(spc,1.,w);c*=1.-.35*pud;rough=mix(rough,.06,pud);b=mix(b,rings(p)*wxB.z*.16*smoothstep(38.,8.,dist)+(g2)*.012,pud);h=mix(h,.7,pud);cav=mix(cav,1.,pud);flo=.05;low=mix(1.,smoothstep(-.02,.11,abs(reflect(-V,Ng).y)+.02),w*.55);
  float sn=clamp(wxA.w*1.5-ln*1.15+(g2*1.1+g3*1.3+st*.5)-.22+(k>.5?.2:0.),0.,1.)*wxA.w;sn=smoothstep(.25,.62,sn+(.5-h)*.25);vec3 gr=mix(vec3(.30,.31,.33),vec3(.74,.77,.82),smoothstep(.3,1.,sn+g2*.5));c=mix(c,gr*(.92+.16*c1),sn);c=mix(c,c*.62+.03,wxA.w*(1.-sn)*.6);rough=mix(rough,.75,sn);rough=mix(rough,.42,wxA.w*(1.-sn));b=mix(b,n1.xy*.5,sn*.7);cav=mix(cav,.5,sn);h=mix(h,.6,sn);mir=(.02+.98*pow(1.-max(dot(V,Ng),0.),5.))*max(pud,w*.62)*(1.-sn)*smoothstep(.12,.5,wxB.x);}
-b*=1.-.5*smoothstep(15.,120.,dist);vec3 N=normalize(Ng+vec3(b.x,0.,b.y));float nl=max(dot(N,SUND),0.),ao=mix(.62,1.08,smoothstep(.0,.7,h))*(.85+.15*N.y);
+b*=1.-.5*smoothstep(15.,120.,dist);Ng=normalize(mix(Ng,vec3(0.,1.,0.),pool_*.97));vec3 N=normalize(Ng+vec3(b.x,0.,b.y));float nl=max(dot(N,SUND),0.),ao=mix(.62,1.08,smoothstep(.0,.7,h))*(.85+.15*N.y);
 float grz=1.-clamp(V.y,0.,1.);rough=clamp(rough-.04*grz*grz*grz*grz,flo,1.);
-vec3 o=c*(SUNC*nl*L.sun+L.E*ao)+(glint(N,V,rough,f0)*L.sun+gleam(N,V,rough,f0)*low*min(1.,dot(L.E,LUM)*1.75))*cav*spc;
+vec3 o=c*(SUNC*nl*L.sun+L.E*ao)+(glint(N,V,rough,f0)*L.sun+gleam(N,V,rough,f0)*(1.-pool_)*low*min(1.,dot(L.E,LUM)*1.75))*cav*spc;
+if(pool_>.0){vec3 r=reflect(-V,N);float y=clamp(r.y,0.,1.),F=.02+.98*pow(1.-max(dot(N,V),0.),5.),v_=(-.55+sqrt(.3025+1.8*asin(y)/1.5707963))/.9;vec3 q=textureLod(tSky,vec2(atan(r.x,-r.z)/6.28318531,clamp(v_,.002,.998)),0.).rgb;q=mix(q*q*4.,skyward(r),max(wxA.y,smoothstep(.10,.02,y)));o+=q*F*pool_*min(1.,dot(L.E,LUM)*1.75);mir=max(mir,F*pool_);}
 gl_FragColor=vec4(air(o),1.-mir*.9);`],
 ground: [`varying vec2 vN,vL;uniform vec4 near,land;void main(){put(qlo+position*qext);vN=(vP.xz-near.xy)*near.z;vL=(vP.xz-land.xy)*land.z;}`,
 L + CARS + MATTER + TURF + WILD + MARKS + `uniform sampler2D tNear,tClass,tLand,tSky;uniform float blades;varying vec2 vN,vL;

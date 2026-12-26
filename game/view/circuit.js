@@ -16,7 +16,7 @@ const SKYF = `uniform sampler2D tSky,tGrey;uniform float ready,env;
 void main(){vec3 n=normalize(vD);float y=max(n.y,0.),az=atan(n.x,-n.z)/6.28318531,el=asin(clamp(n.y,0.,1.))/1.5707963,v=(-.55+sqrt(.3025+1.8*el))/.9;vec3 hz=horizon(normalize(vec3(n.x,0.,n.z)+1e-5)),o=hz;float sd=max(dot(n,SUND),0.);
 if(ready>.5){vec3 c=textureLod(tSky,vec2(az,clamp(v,.001,.999)),0.).rgb;o=c*c*4.;o=mix(hz,o,smoothstep(0.,.085,y));}
 if(wxA.y>0.){vec3 k=textureLod(tGrey,vec2(az+wxB.w*.00012,clamp(v,.001,.999)),0.).rgb;k*=k*2.5;float t=dot(k,vec3(.333))-1.;k=mix(vec3(1.),k,(1.15-.35*wxB.z)*smoothstep(0.,.05,y));o=mix(o,dull(y)*max(k,vec3(.25)),smoothstep(0.,1.,wxA.y*1.5-(.5-t)*.5*(1.-wxA.y)));}
-if(env<.5)o+=wxA.x*wxA.x*(vec3(30.,26.,20.)*smoothstep(.99985,.99996,sd)+vec3(1.4,1.15,.8)*pow(sd,900.)+vec3(.22,.18,.12)*pow(sd,40.));
+if(env<.5)o+=wxA.x*wxA.x*(vec3(46.,41.,33.)*smoothstep(.99982,.99998,sd)+vec3(20.,17.5,13.5)*pow(sd,5200.)+vec3(3.2,2.7,2.)*pow(sd,700.)+vec3(.34,.28,.19)*pow(sd,36.));
 if(n.y<0.)o=env>.5?mix(hz*.8,mix(vec3(.135,.165,.085)*(.62*wxA.x+.38*wsky),vec3(.6,.62,.66)*wsky*.75,wxA.w),smoothstep(0.,.10,-n.y)):hz;
 gl_FragColor=vec4(o,1.);`;
 const skyMat = env => new T.ShaderMaterial({uniforms: {...WX, tSky: {value: null}, tGrey: {value: null}, ready: {value: 0}, env: {value: env ? 1 : 0}}, vertexShader: SKYV, fragmentShader: AIR.replace('vP,vD', 'vD').replace(/vec3 air[^\n]*\n/, '') + SKYF + OUT, side: T.BackSide, depthWrite: false, depthTest: !env});
