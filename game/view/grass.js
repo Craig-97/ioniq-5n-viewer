@@ -14,9 +14,9 @@ export function buildGrass(renderer, group, uni, G) {
   const P = [], I = []; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let b = 0; b < BLADES; b++) { const o = P.length / 3; for (const [h, s] of [[0, -.8], [0, .8], [.36, -1], [.36, 1], [.72, -.68], [.72, .68], [1, 0]]) P.push(b, h, s); I.push(o, o + 1, o + 2, o + 2, o + 1, o + 3, o + 2, o + 3, o + 4, o + 4, o + 3, o + 5, o + 4, o + 5, o + 6); }
   const at = new Float32Array(MAX * 4); for (let i = 0; i < MAX; i++) at.set([rnd() * SIDE, rnd() * SIDE, i / MAX, rnd()], i * 4);
-  const pos = new T.Float32BufferAttribute(P, 3), inst = new T.InstancedBufferAttribute(at, 4), u = {...uni, tH: {value: rt.texture}, o3: {value: new T.Vector3()}, px: {value: .001}, eye: {value: new T.Vector3()}, carBox: {value: [new T.Vector4(-1e4, 0, 0, 1), new T.Vector4(-1e4, 0, 0, 1)]}, carY: {value: [0, 0]}};
+  const pos = new T.Float32BufferAttribute(P, 3), inst = new T.InstancedBufferAttribute(at, 4), u = {...uni, tH: {value: rt.texture}, o3: {value: new T.Vector3()}, px: {value: .001}, fat: {value: 1}, eye: {value: new T.Vector3()}, carBox: {value: [new T.Vector4(-1e4, 0, 0, 1), new T.Vector4(-1e4, 0, 0, 1)]}, carY: {value: [0, 0]}};
   const mat = new T.ShaderMaterial({side: T.DoubleSide, uniforms: u, vertexShader: VERT + `uniform vec4 carBox[2];uniform float carY[2];uniform vec4 wxA,wxB;uniform vec3 wsky,stillOn;uniform highp sampler2DShadow tStill;uniform mat4 mStill;
-attribute vec4 at;uniform sampler2D tH,tNear,tClass,tDetail;uniform vec3 o3,eye;uniform float px;varying vec3 vC;const vec3 SUND=vec3(${uniSun()});const vec3 SUN0=vec3(${uniCol('SUNC')});
+attribute vec4 at;uniform sampler2D tH,tNear,tClass,tDetail;uniform vec3 o3,eye;uniform float px,fat;varying vec3 vC;const vec3 SUND=vec3(${uniSun()});const vec3 SUN0=vec3(${uniCol('SUNC')});
 #define SUNC (SUN0*wxA.x)
   ` + lightGLSL(G) + turfAt + `
   float h1(float n){return fract(sin(n)*43758.5453);}
@@ -28,7 +28,7 @@ attribute vec4 at;uniform sampler2D tH,tNear,tClass,tDetail;uniform vec3 o3,eye;
    Lit L=lightAt(p,vec2(0.),vec2(0.));if(stillOn.x>.5){vec3 q=(mStill*vec4(g0+vec3(0.,.05,0.),1.)).xyz;float e=length(q.xy-.5);if(e<.49&&q.z<1.){float z=q.z-stillOn.z,o=stillOn.y;L.sun=mix(.25*(texture(tStill,vec3(q.xy+vec2(o,0.),z))+texture(tStill,vec3(q.xy-vec2(o,0.),z))+texture(tStill,vec3(q.xy+vec2(0.,o),z))+texture(tStill,vec3(q.xy-vec2(0.,o),z))),L.sun,smoothstep(.36,.49,e));}}float bare=L.wear*1.15+n1*.12;if(bare>.30+rn*.35)return;
    float mow=k.b,edge=smoothstep(-.9,-.1,max(gv,hd))+smoothstep(.95,.5,s.y),tall=mix(.23+.20*n2,.062+.030*n1,mow)*(.65+.7*h1(rn*91.7))*(1.+.8*edge*step(.5,h1(rn*17.3)))*grow;tall*=smoothstep(1.4,.35,bare*2.4);
    float bl=position.x,hh=position.y,r=h1(rn*311.+bl*7.13),r2=h1(rn*173.+bl*3.7),an=6.2831853*(bl/${BLADES}.+r*.6+rn*5.),lean=mix(.35,.95,r2);vec2 dir=vec2(cos(an),sin(an)),sd=vec2(-dir.y,dir.x);
-   float w=max(mix(.0021,.0032,1.-mow)*(1.+dist*.035),dist*px*.55),spread=mix(.10,.055,mow)*(1.+dist*.03);tall*=(.6+.7*r)*(1.-.62*wxA.w);
+   float w=max(mix(.0021,.0032,1.-mow)*(1.+dist*.035),dist*px*.55)*fat,spread=mix(.10,.055,mow)*(1.+dist*.03);tall*=(.6+.7*r)*(1.-.62*wxA.w);
    vec3 v=g0;v.xz+=dir*(spread*(.25+r2)+tall*lean*hh*hh)+sd*position.z*w;v.y+=tall*hh*(1.-.28*lean*hh)-.012*(1.-hh);{for(int k=0;k<2;k++){vec4 cr=carBox[k];vec2 r_=v.xz-cr.xy,c_=vec2(dot(r_,vec2(cr.w,-cr.z)),dot(r_,cr.zw));vec2 o_=abs(c_)-vec2(.92,2.25);float in_=smoothstep(.22,-.05,max(o_.x,o_.y));if(in_>0.&&cr.x>-9e3&&abs(v.y-carY[k])<1.6){float low=.10+.05*r;v.y=mix(v.y,min(v.y,y+low*hh),in_);v.xz-=cr.zw*tall*hh*.7*in_;}}}
    {float wt=wxB.w,gu=textureLod(tDetail,p*.011-vec2(.050,.032)*wt,1.).r+textureLod(tDetail,p*.037-vec2(.11,.06)*wt,1.).g-1.,fl=sin(wt*5.3+rn*40.+p.x*1.7)*.5+sin(wt*8.7+r*30.)*.3;v.xz+=vec2(.84,.54)*tall*hh*hh*(.10+gu*1.5+fl*.11);v.y-=tall*hh*hh*max(gu,0.)*.30;}
    vec3 e=v-o3;vec4 mv=modelViewMatrix*vec4(e,1.);vP=v;vD=back_()*mv.xyz;gl_Position=projectionMatrix*mv;
@@ -39,20 +39,22 @@ attribute vec4 at;uniform sampler2D tH,tNear,tClass,tDetail;uniform vec3 o3,eye;
   fragmentShader: AIR + `varying vec3 vC;void main(){gl_FragColor=vec4(air(vC),1.);` + OUT});
   mat.name = 'circuit grass';
   const pool = [], root = new T.Group(), inv = new T.Matrix4(), e = new T.Vector3(), a = new T.Vector3(); root.name = 'grass'; group.add(root);
-  for (let i = 0; i < POOL; i++) { const g = new T.InstancedBufferGeometry(); g.setAttribute('position', pos); g.setAttribute('at', inst); g.setIndex(I); g.instanceCount = 0; g.boundingSphere = new T.Sphere(new T.Vector3(SIDE / 2, 0, SIDE / 2), 7.5); const m = new T.Mesh(g, mat); m.layers.set(LAYER); m.matrixAutoUpdate = false; m.renderOrder = 1.5; m.visible = false; m.onBeforeRender = () => { u.o3.value.copy(m.userData.o); mat.uniformsNeedUpdate = true; }; m.userData.o = new T.Vector3(); root.add(m); pool.push(m); }
+  // near blades are bent and drawn in five triangles; further off one, a little wider, is enough
+  const J = [], inear = new T.BufferAttribute(new Uint16Array(I), 1); for (let b = 0; b < BLADES; b++) J.push(b * 7, b * 7 + 1, b * 7 + 6); const ifar = new T.BufferAttribute(new Uint16Array(J), 1), make = ix => { const g = new T.InstancedBufferGeometry(); g.setAttribute('position', pos); g.setAttribute('at', inst); g.setIndex(ix); g.instanceCount = 0; g.boundingSphere = new T.Sphere(new T.Vector3(SIDE / 2, 0, SIDE / 2), 7.5); return g; };
+  for (let i = 0; i < POOL; i++) { const G2 = [make(inear), make(ifar)], g = G2[0], m = new T.Mesh(g, mat); m.userData.g = G2; m.userData.fat = 1; m.layers.set(LAYER); m.matrixAutoUpdate = false; m.renderOrder = 1.5; m.visible = false; m.onBeforeRender = () => { u.o3.value.copy(m.userData.o); u.fat.value = m.userData.fat; mat.uniformsNeedUpdate = true; }; m.userData.o = new T.Vector3(); root.add(m); pool.push(m); }
   const h = SIDE / 2, api = {
     root, on: true, amount: 1, tris: 0,
     // called before each picture: puts squares where the camera is and hands out the blades
     // the two cars nearest to the eye press the grass down
     press(k, car) { const v = u.carBox.value[k]; if (!car) { v.x = -1e4; return; } const l = Math.hypot(car.R[2], car.R[8]) || 1; v.set(car.p[0], car.p[2], car.R[2] / l, car.R[8] / l); u.carY.value[k] = car.p[1] - .5; },
     update(cam) {
-      let k = 0, n = 0; if (api.on && cam.isPerspectiveCamera && cam.layers.mask >> LAYER & 1) {
+      let k = 0, t3 = 0; if (api.on && cam.isPerspectiveCamera && cam.layers.mask >> LAYER & 1) {
         inv.copy(group.matrixWorld).invert(); e.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv); a.set(0, 0, -1).transformDirection(cam.matrixWorld).transformDirection(inv); const half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * Math.hypot(1, cam.aspect)) + .06, X = Math.floor(e.x / SIDE), Z = Math.floor(e.z / SIDE), R = Math.ceil(REACH / SIDE), l = [];
         for (let x = X - R; x <= X + R; x++) for (let z = Z - R; z <= Z + R; z++) { const dx = x * SIDE + h - e.x, dz = z * SIDE + h - e.z, d = Math.hypot(dx, dz), c = Math.max(0, d - 5.7); if (c > REACH) continue; if (d > 9) { const w = Math.acos(Math.min(1, (dx * a.x + dz * a.z) / (d * Math.hypot(a.x, a.z) + 1e-6))) - Math.asin(Math.min(1, 6 / d)); if (w > half) continue; } l.push([c, x, z]); }
-        l.sort((p, q) => p[0] - q[0]); for (const [d, x, z] of l) { if (k >= POOL) break; const den = Math.min(1, (9 / Math.max(d, 9)) ** 1.45) * Math.min(1, Math.max(0, (REACH - d) / 22) * 1.6), c = Math.ceil(MAX * den * api.amount); if (c < 3) continue; const m = pool[k++]; m.geometry.instanceCount = c; m.userData.o.set(x * SIDE, e.y - 1.3, z * SIDE); m.matrix.makeTranslation(m.userData.o.x, m.userData.o.y, m.userData.o.z); m.matrixWorld.multiplyMatrices(group.matrixWorld, m.matrix); m.visible = true; n += c; }
+        l.sort((p, q) => p[0] - q[0]); for (const [d, x, z] of l) { if (k >= POOL) break; const den = Math.min(1, (9 / Math.max(d, 9)) ** 1.45) * Math.min(1, Math.max(0, (REACH - d) / 22) * 1.6), c = Math.ceil(MAX * den * api.amount); if (c < 3) continue; const m = pool[k++], far = d > 13 ? 1 : 0; m.geometry = m.userData.g[far]; m.userData.fat = far ? 1.7 : 1; m.geometry.instanceCount = c; t3 += c * (far ? 1 : 5); m.userData.o.set(x * SIDE, e.y - 1.3, z * SIDE); m.matrix.makeTranslation(m.userData.o.x, m.userData.o.y, m.userData.o.z); m.matrixWorld.multiplyMatrices(group.matrixWorld, m.matrix); m.visible = true; }
         u.eye.value.copy(e); const t = renderer.getRenderTarget(); u.px.value = 2 * Math.tan(cam.fov * Math.PI / 360) / (t ? t.height : renderer.domElement.height);
       }
-      for (; k < POOL; k++) pool[k].visible = false; api.tris = n * BLADES * 3;
+      for (; k < POOL; k++) pool[k].visible = false; api.tris = t3 * BLADES;
     },
   };
   return api;

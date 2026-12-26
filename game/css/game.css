@@ -16,7 +16,7 @@ button,select,input{font:inherit;color:inherit}
 #load.bad #load-what{color:var(--red)}
 /* menus */
 #ui{position:fixed;inset:0;z-index:20;display:flex;pointer-events:none}
-.menu{pointer-events:auto;width:min(480px,100vw);height:100%;overflow:auto;padding:max(26px,env(safe-area-inset-top)) 34px 34px var(--safe);background:linear-gradient(90deg,rgba(11,15,19,.92),rgba(11,15,19,.84) 90%,rgba(11,15,19,0));display:flex;flex-direction:column;padding-left:max(34px,env(safe-area-inset-left));scrollbar-width:thin;scrollbar-color:#3a4650 transparent}
+.menu{pointer-events:auto;width:min(480px,100vw);height:100%;overflow:auto;padding:max(26px,env(safe-area-inset-top)) 34px 34px var(--safe);background:linear-gradient(90deg,rgba(11,15,19,.92),rgba(11,15,19,.80) 70%,rgba(11,15,19,.42) 88%,rgba(11,15,19,0));display:flex;flex-direction:column;padding-left:max(34px,env(safe-area-inset-left));scrollbar-width:thin;scrollbar-color:#3a4650 transparent}
 .menu>*{flex-shrink:0}.menu.solid{background:rgba(11,15,19,.90)}.menu.wide{width:min(760px,100vw)}
 .menu h1{font-size:clamp(46px,7vw,74px);margin:4px 0 2px}.menu .sub{color:var(--dim);margin:0 0 26px;max-width:44ch}.menu h2{font-size:38px;margin:4px 0 18px}.menu h3{font-size:21px;margin:26px 0 8px}
 .menu p{margin:0 0 12px;max-width:64ch}.menu a{color:var(--blue)}
