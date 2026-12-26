@@ -1,5 +1,6 @@
 // The other cars, tyre marks, smoke and dust: all of it stands in the circuit's own space and is lit the way the circuit is.
 import {SKIN} from './kart.js';
+import {LIVERY, RALLYPIC} from './rally.js';
 import {berth, shoot, solid} from './berth.js';
 import {TILT} from './cockpit.js';
 import {CRUSH, SCAR, dentUni, outline, showDents} from './damage.js';
@@ -18,7 +19,7 @@ const ENV = `uniform sampler2D tSky;uniform vec3 amb;uniform float sunV;
 vec3 around(vec3 r,float ro){float y=r.y;vec3 s=skyward(r);if(ro<.45){float az=atan(r.x,-r.z)/6.28318531,el=asin(clamp(y,0.,1.))/1.5707963,v=(-.55+sqrt(.3025+1.8*el))/.9;vec3 c=textureLod(tSky,vec2(fract(az),clamp(v,.002,.998)),0.).rgb;s=mix(c*c*3.4,s,max(wxA.y,smoothstep(.1,.45,ro)));}
 float w=.012+ro*.5,h=.055+.03*sin(atan(r.x,r.z)*7.)+.02*sin(atan(r.x,r.z)*17.);s=mix(vec3(.075,.092,.05)*(SKYC+SUNC*.25),s,smoothstep(h-w,h+w,y));return mix(vec3(.085,.085,.082)*(AMB+SUNC*.42*sunV),s,smoothstep(-w,w*.6,y));}
 `;
-const FRAG = SCAR + 'varying vec4 vDent;' + AIR.replace('varying vec3 vP,vD;', 'varying vec3 vP,vD,vN,vO;varying vec4 vC,vM;') + GLINT + CARSUN + ENV + '\n#ifdef KART\nvarying vec2 vU;' + SKIN + '\n#endif\n' + `uniform float fade;uniform vec4 inner;uniform mat4 baseM;uniform vec3 paint;uniform vec2 finish;uniform vec4 lamps;uniform float decal;uniform sampler2D tDecal;
+const FRAG = SCAR + 'varying vec4 vDent;' + AIR.replace('varying vec3 vP,vD;', 'varying vec3 vP,vD,vN,vO;varying vec4 vC,vM;') + GLINT + CARSUN + ENV + '\n#ifdef KART\nvarying vec2 vU;' + SKIN + '\n#endif\n#ifdef RALLY\nvarying vec2 vU;uniform mat4 carM;' + LIVERY + '\n#endif\n' + `uniform float fade;uniform vec4 inner;uniform mat4 baseM;uniform vec3 paint;uniform vec2 finish;uniform vec4 lamps;uniform float decal;uniform sampler2D tDecal;
 void main(){if(fade<.999){float h_=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(fade>0.?h_>=fade:h_<-fade)discard;}vec3 V=normalize(-vD),N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 g=facet(vP,N);if(vDent.w>.02){if(dot(g,V)<0.)g=-g;N=normalize(mix(N,g,min(.6,vDent.w)));}float ao=vC.a,pm=vM.x,me=mix(vM.y,finish.x,pm),ro=clamp(mix(vM.z,.42,pm),.05,1.);vec3 b=mix(vC.rgb*vC.rgb,paint,pm);
 if(inner.w>.5&&pm>.4){vec3 q=(baseM*vec4(vO,1.)).xyz;if(q.y>inner.y&&q.z<inner.z&&abs(q.x)<inner.x){pm=0.;me=0.;ro=.93;b=vec3(.11,.11,.115);ao=.42;}}   // from the seats the frame round the windows is trimmed, not painted
 #ifdef GRAIN
@@ -26,6 +27,10 @@ if(ro>.6){vec3 q=vO*2300.;q+=1.9*sin(q.yzx*.61+vec3(.3,1.7,4.1))+1.1*sin(q.zxy*1
 #endif
 #ifdef KART
 pm=max(pm,kartSkin(vU,paint,vD,b,ro,N));
+#endif
+#ifdef RALLY
+if(inner.w>.5&&vU.x>0.&&vU.y>.41&&vU.y<.547)discard;
+if(!livery(vU,(baseM*vec4(vO,1.)).xyz,normalize(inverse(mat3(carM))*N),b,pm,me,ro))discard;
 #endif
 if(vDent.w>.02){float k=scar(vDent.xyz,vDent.w)*max(pm,.3)*step(vM.w,.1);b=mix(b,vec3(.17),k*.9);ro=mix(ro,.55,k);pm*=1.-k*.8;}float nv=max(dot(N,V),1e-3);
 float sh=sunV*carSun(vP+N*.07+SUND*.05),nl=max(dot(N,SUND),0.),f=pow(1.-nv,5.);vec3 E=AMB*(.55+.45*N.y)+vec3(.09,.088,.08)*SUNC*.55*sunV*max(0.,.5-.5*N.y);
@@ -53,8 +58,8 @@ export function buildOthers(uni, sky, parent, casters, skin) {
   class Other {
     static damage = true;
     constructor(model, info, colour, ghost) {
-      const M = models.get(model) || lod(model); models.set(model, M); this.model = model; this.info = info; if (info.mine) this.berth = berth(M, info); this.root = new T.Group(); this.root.matrixAutoUpdate = false; this.cast = new T.Group(); this.cast.matrixAutoUpdate = false; this.uni = {...shared, carM: {value: new T.Matrix4()}, paint: {value: new T.Color(.2, .2, .2)}, finish: {value: new T.Vector2(.6, 1)}, lamps: {value: new T.Vector4(2.2, .5, 0, 0)}, amb: {value: new T.Vector3(.5, .6, .8)}, sunV: {value: 1}, eyeW: {value: new T.Vector3()}, decal: {value: 0}, wing: {value: new T.Vector4()}, rim: {value: 0}, ...skin, num: {value: info.num || 0}}; this.bent = dentUni(); this.dentN = 0; const body = M.body1 || M.body0; this.edge = body.edge ||= outline([[body.g, body.m]], .30, .82);
-      const mk = (fragmentShader, o = {}) => { const u = {...this.uni, ...none, fade: {value: 1}, inner: {value: new T.Vector4()}, carM: {value: new T.Matrix4()}, baseM: {value: new T.Matrix4()}}; return new T.ShaderMaterial({uniforms: u, vertexShader: VERT, fragmentShader, vertexColors: true, ...(info.id === 'kart' ? {defines: {KART: 1}} : {}), ...o}); }; this.mats = [];
+      const M = models.get(model) || lod(model); models.set(model, M); this.model = model; this.info = info; if (info.mine) this.berth = berth(M, info); this.root = new T.Group(); this.root.matrixAutoUpdate = false; this.cast = new T.Group(); this.cast.matrixAutoUpdate = false; this.uni = {...shared, carM: {value: new T.Matrix4()}, paint: {value: new T.Color(.2, .2, .2)}, finish: {value: new T.Vector2(.6, 1)}, lamps: {value: new T.Vector4(2.2, .5, 0, 0)}, amb: {value: new T.Vector3(.5, .6, .8)}, sunV: {value: 1}, eyeW: {value: new T.Vector3()}, decal: {value: 0}, wing: {value: new T.Vector4()}, rim: {value: 0}, ...skin, ...RALLYPIC, sA: {value: new T.Color()}, sB: {value: new T.Color()}, num: {value: info.num || 0}}; this.bent = dentUni(); this.dentN = 0; const body = M.body1 || M.body0; this.edge = body.edge ||= outline([[body.g, body.m]], .30, .82);
+      const mk = (fragmentShader, o = {}) => { const u = {...this.uni, ...none, fade: {value: 1}, inner: {value: new T.Vector4()}, carM: {value: new T.Matrix4()}, baseM: {value: new T.Matrix4()}}; return new T.ShaderMaterial({uniforms: u, vertexShader: VERT, fragmentShader, vertexColors: true, ...(info.id === 'kart' ? {defines: {KART: 1}} : info.id === 'rally' ? {defines: {RALLY: 1}} : {}), ...o}); }; this.mats = [];
       const add = (k, glass, wheel) => { const q = M[k]; if (!q) return null; const m = mk(glass ? GLASS : FRAG, glass ? {transparent: true, depthWrite: false, side: T.DoubleSide} : {side: T.DoubleSide}), o = new T.Mesh(q.g, m); o.name = k; o.matrixAutoUpdate = false; o.userData.base = q.m; o.matrix.copy(q.m); o.frustumCulled = true; o.renderOrder = glass ? 4.5 : .5; o.userData.wheel = wheel; o.onBeforeRender = (r, s, cam) => { m.uniforms.carM.value.copy(inv.copy(parent.matrixWorld).invert()).multiply(o.matrixWorld); m.uniforms.eyeW.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv); m.uniformsNeedUpdate = true; }; this.root.add(o); this.mats.push(m); if (wheel === undefined) { Object.assign(m.uniforms, this.bent); m.uniforms.baseM.value.copy(q.m); } return o; };
       if (info.headless && M.body0) { const q = M.body0; if (!q.cut) { const g = q.g, p = g.attributes.position, I = g.index.array, a = [], y = i => { V3.fromBufferAttribute(p, i).applyMatrix4(q.m); return V3.y > .77 && V3.z < -.03; }; for (let t = 0; t < I.length; t += 3) if (!(y(I[t]) && y(I[t + 1]) && y(I[t + 2]))) a.push(I[t], I[t + 1], I[t + 2]); const h = q.cut = new T.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(a); h.computeBoundingSphere(); } }
       this.lods = [0, 1].map(l => { const b = [add('body' + l), add('glass' + l, true)], w = [0, 1, 2, 3].map(i => add((i > 1 && M[`wheelr${l}_l`] ? 'wheelr' : 'wheel') + l + '_l', false, i)); return [...b, ...w].filter(Boolean); });
@@ -70,7 +75,7 @@ export function buildOthers(uni, sky, parent, casters, skin) {
     }
     // in: seen from one of the seats; turn: of the steering wheel
     inside(on, turn) { const c = this.cock; if (!c) return; const b = this.lods[0].find(o => o.name === 'body0'), g = this.lods[0].find(o => o.name === 'glass0'), q = models.get(this.model).body0; b.geometry = on ? q.open : q.g; b.material.uniforms.inner.value.w = on ? 1 : 0; if (g && on) g.visible = false; else if (g) g.visible = b.visible; this.cabin.visible = this.helm.visible = on; if (on) this.helm.matrix.makeTranslation(...c.hub).multiply(M4.makeRotationX(TILT)).multiply(M5.makeRotationZ(-turn)); this.helm.matrixWorldNeedsUpdate = true; }
-    setColour(c) { if (!c) return; this.uni.paint.value.set(c.hex); this.uni.finish.value.set(c.metal ?? .55, c.matt ? 0 : 1); }
+    setColour(c) { if (!c) return; this.uni.paint.value.set(c.hex); this.uni.finish.value.set(c.metal ?? .55, c.matt ? 0 : 1); if (c.a) { this.uni.sA.value.set(c.a); this.uni.sB.value.set(c.b); this.uni.num.value = c.num; } }
     // m: place of the centre of gravity in the circuit; car: its physics; eye: where the picture is taken from
     set(m, car, eye, light) {
       const S = car.spec, off = V3.set(0, -S.h + S.mass * 9.81 / 4 / S.tyreRate, car.a - S.wheelbase / 2); this.root.matrix.copy(m).multiply(M4.makeTranslation(off.x, off.y, off.z)); this.root.matrixWorldNeedsUpdate = true; this.cast.matrix.copy(this.root.matrix); this.cast.matrixWorldNeedsUpdate = true; if (this.dentN !== (car.dentN || 0) + (Other.damage ? 0 : .5)) { this.dentN = (car.dentN || 0) + (Other.damage ? 0 : .5); showDents(this.bent, car, this.edge, 0, Other.damage); }
@@ -139,8 +144,8 @@ export function buildSpray(parent, max = 2600) {
 const pick = L => L[Math.floor(Math.random() * L.length)], STONE = [[.40, .37, .33], [.30, .27, .24], [.52, .49, .45], [.36, .31, .25]], EARTH = [[.10, .065, .038], [.07, .045, .028]], GREEN = [[.13, .22, .045], [.18, .27, .06], [.09, .16, .035]];
 // what one wheel of a car throws up in dt seconds. Numbers judged by eye from race pictures, not measured
 export function throwUp(spray, c, o, dt, amount) {
-  const gravel = o.kind === 4, sp = c.speed, sl = o.slide; if (sp < 2.5 && sl < 2 || o.Fz < 300) return; const rate = (gravel ? 210 : 80) * Math.min(1.5, sp / 16 + sl / 7) * Math.min(1.4, o.Fz / 4500) * amount * dt; let n = Math.floor(rate) + (Math.random() < rate % 1 ? 1 : 0); const R = c.R, back = Math.max(-6, Math.min(9, o.om * c.spec.radius - c.forward));
+  const gravel = o.kind === 4 || o.kind === 8, mud = o.kind === 9 || o.kind === 10, sp = c.speed, sl = o.slide; if (sp < 2.5 && sl < 2 || o.Fz < 300) return; const rate = (gravel ? 210 : mud ? 190 : 80) * Math.min(1.5, sp / 16 + sl / 7) * Math.min(1.4, o.Fz / 4500) * amount * dt; let n = Math.floor(rate) + (Math.random() < rate % 1 ? 1 : 0); const R = c.R, back = Math.max(-6, Math.min(9, o.om * c.spec.radius - c.forward));
   while (n-- > 0) { const k = Math.random(), up = (.8 + 3.6 * k * k) * Math.min(1.25, .45 + sp / 26 + sl / 14), side = (Math.random() - .5) * (1.6 + sp * .11), keep = .25 + .5 * Math.random(), x = o.cx + (Math.random() - .5) * .24, z = o.cz + (Math.random() - .5) * .24; const vx = c.v[0] * keep + R[0] * side - R[2] * back * .35, vz = c.v[2] * keep + R[6] * side - R[8] * back * .35, y = o.gy + .03;
-    if (gravel) spray.add(x, y, z, vx, up, vz, .008 + .016 * Math.random() ** 2, pick(STONE)); else if (Math.random() < .58) spray.add(x, y, z, vx, up * .85, vz, .0035 + .003 * Math.random(), pick(GREEN), 5 + 6 * Math.random()); else spray.add(x, y, z, vx, up * .8, vz, .008 + .022 * Math.random() ** 2, pick(EARTH)); }
+    if (gravel) spray.add(x, y, z, vx, up, vz, .008 + .016 * Math.random() ** 2, pick(STONE)); else if (mud) spray.add(x, y, z, vx, up * 1.05, vz, .010 + .030 * Math.random() ** 2, pick(EARTH)); else if (Math.random() < .58) spray.add(x, y, z, vx, up * .85, vz, .0035 + .003 * Math.random(), pick(GREEN), 5 + 6 * Math.random()); else spray.add(x, y, z, vx, up * .8, vz, .008 + .022 * Math.random() ** 2, pick(EARTH)); }
 }
 void SUN;

@@ -56,3 +56,4 @@ export const CABIN = {
     wheel: wheel({d: .315, rim: .0165, hub: ['round', .040], spokes: [[4, .022, .016], [176, .022, .016], [-90, .024, .017]], badge: 'momo', mark: [.75, .60, .02], suede: 1}),
     items: [['rk', .335, -.060, 4, .026], ['g', .205, -.066, .027], ['rk', .143, -.060, 2, .026], ['g', .070, -.066, .027], ['g', .000, -.066, .027], ['kn', -.058, -.090, 1, 0, .009, CHR], ['hz', -.058, -.046]], knob: [K, .3, 0], door: {ins: [.028, .028, .03], grip: K}},
 };
+CABIN.rally = CABIN.fiestazetecs;   // the school's car: the same cabin

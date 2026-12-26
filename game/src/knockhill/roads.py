@@ -6,8 +6,8 @@ _D=np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'data/roads.n
 def _resample(P,st,closed):
     P=np.asarray(P,float); P=np.r_[P,P[:1]] if closed else P; u=np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))]; m=int(round(u[-1]/st)); q=np.linspace(0,u[-1],m+1); q=q[:-1] if closed else q; return np.stack([np.interp(q,u,P[:,i]) for i in(0,1)],1),q,u[-1]
 class Road:
-    def __init__(s,name,P,hw,st,sig,closed=False,lines=()):
-        s.name=name; s.closed=closed; m0=len(P); C,s.u,s.len=_resample(P,st,closed); s.C=C; md='wrap' if closed else 'nearest'; w=np.broadcast_to(np.asarray(hw,float),(m0,)); s.hw=np.interp(np.linspace(0,1,len(C)),np.linspace(0,1,m0),w)
+    def __init__(s,name,P,hw,st,sig,closed=False,lines=(),code=None):
+        s.code=code; s.name=name; s.closed=closed; m0=len(P); C,s.u,s.len=_resample(P,st,closed); s.C=C; md='wrap' if closed else 'nearest'; w=np.broadcast_to(np.asarray(hw,float),(m0,)); s.hw=np.interp(np.linspace(0,1,len(C)),np.linspace(0,1,m0),w)
         t=np.gradient(np.r_[C[-1:],C,C[:1]],axis=0)[1:-1] if closed else np.gradient(C,axis=0); s.T=t/np.hypot(*t.T)[:,None]; s.N=np.stack([s.T[:,1],-s.T[:,0]],1)                    # N: to the left
         Y=np.stack([np.mean([terrain(*(C+s.N*(s.hw*f+o)[:,None]).T)-Y0 for o in(-.4,0,.4)],0) for f in(-.86,0,.86)],1); Y=G1(median_filter(Y,(5,1),mode=md),sig/(s.len/len(C)),axis=0,mode=md); s.Y=Y[:,1]; s.b=(Y[:,2]-Y[:,0])/(1.72*s.hw); s.c=((Y[:,2]+Y[:,0])/2-Y[:,1])/(.86*s.hw)**2; s.lines=lines
         a,b=C+s.N*s.hw[:,None],C-s.N*s.hw[:,None]; s.poly=(Polygon(a).symmetric_difference(Polygon(b)) if closed else Polygon(np.r_[a,b[::-1]])).buffer(0)
@@ -18,15 +18,15 @@ class Road:
         for a,b,k,d in cut: bands.append((lo,a(s.hw),0,None)); bands.append((a(s.hw),b(s.hw),k,d)); lo=b(s.hw)
         bands.append((lo,s.hw,0,None)); V=[];A=[];F=[];n0=0; j=np.arange(m if s.closed else m-1); j1=(j+1)%m
         for a,b,k,d in bands:
-            sub=np.linspace(0,1,2 if np.max(b-a)<1 else 4)
+            sub=np.linspace(0,1,2 if np.max(b-a)<1 else 4 if s.code is None else 8)
             for f0,f1 in zip(sub[:-1],sub[1:]):
                 p,q=a+(b-a)*f0,a+(b-a)*f1; on=np.ones(len(j),bool) if d is None else ((s.u[j]%d[0])<d[1])&(s.u[j]<(d[2] if len(d)>2 else 1e9))
                 for code,kk in((k,on),(0,~on)):
                     if not kk.any(): continue
-                    for l in(p,q): P=s.C+s.N*l[:,None]; V.append(np.c_[P[:,0],s.y(i,l),P[:,1]]); A.append(np.c_[l,s.u,np.full(m,float(code))])
+                    for l in(p,q): P=s.C+s.N*l[:,None]; V.append(np.c_[P[:,0],s.y(i,l),P[:,1]]); A.append(np.c_[l,s.u,np.full(m,float(code)) if s.code is None else s.code(s.u,l/s.hw)])
                     r=n0; g=n0+m; F.append(np.stack([np.c_[r+j[kk],g+j[kk],r+j1[kk]],np.c_[g+j[kk],g+j1[kk],r+j1[kk]]],1).reshape(-1,3)); n0+=2*m
         V=snap(np.concatenate(V)); A=np.concatenate(A); F=np.concatenate(F); p,q,r=V[F[:,0]],V[F[:,1]],V[F[:,2]]; ny=(q[:,2]-p[:,2])*(r[:,0]-p[:,0])-(q[:,0]-p[:,0])*(r[:,2]-p[:,2]); F=np.where((ny<0)[:,None],F[:,::-1],F)
-        ls=A[:,0]*.25; tr=np.c_[ls,A[:,1]+4000.,np.abs(ls)+6.,A[:,2]]; w=lambda v,k:np.abs((v/k)%2-1)*k                                   # tone: a clean piece of the way out of the pits, to and fro
+        ls=A[:,0]*(.25 if s.code is None else 1.); tr=np.c_[ls,A[:,1]+(4000. if s.code is None else 0.),np.abs(ls)+6. if s.code is None else np.abs(ls)*0+3.,A[:,2]+(0. if s.code is None else 1000.)]; w=lambda v,k:np.abs((v/k)%2-1)*k                                   # tone: a clean piece of the way out of the pits, to and fro
         from pit import XC,XS,LAT0,LATW
         mp=np.c_[(2048+6+np.clip((9.6+A[:,0]*.18-LAT0)/LATW,0,1)*500)/3072,(8+np.clip((L+118+w(A[:,1],60.)-XC-XS)/XS,0,1)*2032)/2048] if False else np.c_[(2048+512+6+np.clip((9.6+A[:,0]*.18-LAT0)/LATW,0,1)*500)/3072,(8+np.clip((L+118+w(A[:,1],60.)-XC-XS)/XS,0,1)*2032)/2048]
         e=[np.c_[(s.C+s.N*l[:,None])[:,0],s.y(i,l),(s.C+s.N*l[:,None])[:,1]] for l in(-s.hw,s.hw)]
@@ -44,12 +44,31 @@ A823=Road('a823',_a,2.95,3.,7.,False,[(*edge(-1,.22),12,None),(*mid(),12,(9.,3.)
 _u=np.r_[0,np.cumsum(np.hypot(*np.diff(_d,axis=0).T))]; DRIVE_END=250.; _g=np.clip((272-_u)/16,0,1); _t=np.gradient(_d,axis=0); _t/=np.hypot(*_t.T)[:,None]; _d=_d+np.stack([_t[:,1],-_t[:,0]],1)*(.10*_g+.30*(1-_g))[:,None]
 YL=[(*edge(sg,o_,.075),8,(1e5,1e5,DRIVE_END)) for sg in(-1,1) for o_ in(.22,.42)]; LANE=[((lambda h,x=x:0*h+x-.06),(lambda h,x=x:0*h+x+.06),12,(9.,5.5,DRIVE_END)) for x in(-1.45,1.45)]
 DRIVE=Road('drive',_d,3.0+1.33*_g,2.,5.,False,YL+LANE)
-ALL=[KARTR,A823,DRIVE]
+# The rally stage on the hillside inside the lap: the middle of the road and its width followed on Knockhill's own drone photograph after laying that over the laser survey; heights from the survey.
+# What the surface is where: 20 old pale tarmac with dust on it, 22 loose gravel, 24 mud, 26 standing water, and everything between.  Knockhill says "mainly tarmac with some gravel" and shows one splash;
+# the splash lies where the ditch crosses the road, mud beside it and under the trees; which bends are gravel is an estimate.
+_R=np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'data/rally.npz')); SPLASH=(303.,319.)
+GRAV=((138.,262.),(536.,704.)); MUD=((292.,346.),(772.,872.))
+def surface(u,f):
+    ramp=lambda a,b,w:np.clip((u-a)/w+.5,0,1)*np.clip((b-u)/w+.5,0,1); k=np.zeros(len(u)); g=0*k
+    for a,b in GRAV: k=np.maximum(k,2*ramp(a,b,9.))
+    for a,b in MUD: k=np.maximum(k,4*ramp(a,b,11.))
+    k=np.maximum(k,6*ramp(*SPLASH,7.)*np.clip((1.06-np.abs(f))/.34,0,1)); e=np.clip((np.abs(f)-.70)/.30,0,1); w=.5+.5*np.sin(u*.21)*np.sin(u*.083+1.); return 20.+np.where(k<2,k+(2-k)*e*(.35+.6*w),k)          # stones lie along the edges
+_u=np.arange(len(_R['C'])); _wide=lambda a,b,w,r:w*np.clip((_u-a)/r,0,1)*np.clip((b-_u)/r,0,1)          # at the splash the road opens out (pictures)
+RALLY=Road('rally',_R['C'],np.clip(_R['hw'],2.5,3.3)+_wide(292,334,1.6,14.),1.5,2.,True,(),surface)
+_px=lambda *p:LineString(np.array(p,float)/4+[-460,90])
+# the other ways across the hillside, off the same photograph: dark, loose, not part of the stage
+LINKS=[_px((655,112),(600,85),(545,60),(500,40)).buffer(2.6),_px((612,232),(575,320),(545,385)).buffer(3.),_px((1018,240),(1035,300),(1055,360),(1068,398),(1078,470),(1090,560),(1102,640),(1100,720),(1088,800)).buffer(2.4),
+    _px((605,240),(760,282),(960,330)).buffer(1.5),_px((560,380),(700,395),(890,415)).buffer(1.5),_px((520,480),(700,492),(890,484)).buffer(1.6),_px((510,232),(430,212),(340,240),(250,290),(235,330)).buffer(2.),_px((235,330),(238,540)).buffer(1.9),_px((240,540),(330,522),(400,516),(478,530)).buffer(2.4),_px((1082,480),(1220,440)).buffer(1.8),_px((300,915),(420,918),(700,912),(1070,892)).buffer(1.5),_px((460,920),(492,960),(505,1030)).buffer(1.6)]
+YARD=[_px((830,95),(900,150),(980,205),(1050,290),(1150,380),(1230,440)).buffer(5.5),_px((1010,225),(1050,290)).buffer(5.)]
+STAGE=Polygon([(-404,95),(-262,95),(-215,130),(-150,190),(-150,392),(-404,392)])
+ALL=[KARTR,A823,DRIVE,RALLY]
 _r=None
 def region():
     global _r
     if _r is None: _r=unary_union([r.poly for r in ALL])
     return _r
+def paved(): return unary_union([r.poly for r in ALL if r is not RALLY])
 def kp(u,off,sd):
     """point off metres outside the kart track's edge; sd 1: outer edge of the big loop"""
     K=KARTR; u=np.atleast_1d(np.asarray(u,float))%K.len; i=np.arange(len(K.C)+1); q=u/K.len*len(K.C); f=lambda a:np.stack([np.interp(q,i,np.r_[a[:,j],a[0,j]]) for j in(0,1)],1); C_=f(K.C); N_=f(K.N); w=np.interp(q,i,np.r_[K.hw,K.hw[0]]); return C_+N_*((w+off)*sd)[:,None]

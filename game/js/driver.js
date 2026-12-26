@@ -42,7 +42,7 @@ export class Line {
     for (let i = 0; i < n; i++) { const k = Math.abs(this.k[i]), m = mu * (T.bold(i * ds) ? bold : side) * T.grip(i * ds), b = Math.sign(-this.k[i]) * this.bank[i], s = (m + b) * G; v[i] = Math.min(spec.top * .99, Math.sqrt(s / Math.max(k - m * this.vert[i] - (spec.clA[0] + spec.clA[1]) * .6 / M * m, 2e-3))); room[i] = s; }
     const vmax = v.slice(), air = .5 * 1.215 * spec.cdA / M, left = (u, i) => Math.sqrt(Math.max(.0, 1 - Math.min(1, u * u * Math.abs(this.k[i]) / Math.max(1, room[i] + mu * this.vert[i] * u * u)) ** 2));
     for (let pass = 0; pass < 2; pass++) {
-      for (let q = 0; q < n * 2; q++) { const i = q % n, j = (i + 1) % n, u = v[i], a = Math.min(drive * mu * G * share * left(u, i), P / M / Math.max(u, 5), pull) - air * u * u - .013 * G - G * this.g[i]; v[j] = Math.min(v[j], Math.sqrt(Math.max(4, u * u + 2 * a * this.d[i]))); }
+      for (let q = 0; q < n * 2; q++) { const i = q % n, j = (i + 1) % n, u = v[i], a = Math.min(drive * mu * (T.rally ? T.grip(i * ds) : 1) * G * share * left(u, i), P / M / Math.max(u, 5), pull) - air * u * u - .013 * G - G * this.g[i]; v[j] = Math.min(v[j], Math.sqrt(Math.max(4, u * u + 2 * a * this.d[i]))); }
       for (let q = n * 2; q > 0; q--) { const i = q % n, j = (i + n - 1) % n, u = v[i], a = brake * mu * T.grip(i * ds) * G * left(u, i) + air * u * u + G * this.g[j]; v[j] = Math.min(v[j], Math.sqrt(u * u + 2 * a * this.d[j])); }
     }
     let t = 0; for (let i = 0; i < n; i++) t += this.d[i] * 2 / (v[i] + v[(i + 1) % n]); return {v, vmax, time: t, turns: this.turns(v)};
@@ -83,7 +83,7 @@ export class Driver {
     let u = acc / G + err * (err > 0 ? .55 : .42) + .02; const room = Math.sqrt(Math.max(.06, 1 - (Math.abs(c.gLat) / (S.mu * this.g)) ** 2)); 
     if (u >= 0) { o.throttle = clamp(u * 1.4, 0, 1); if (Math.abs(c.gLat) > .55) o.throttle = Math.min(o.throttle, clamp(room * 1.25, .12, 1)); o.brake = 0; if (err > 1.2 && Math.abs(c.gLat) < .5) o.throttle = 1; } else { o.throttle = 0; const b = -u - .05; o.brake = clamp(b / (S.brake.g || 1.25), 0, room); if (b < .03) o.brake = 0; }
     // on the grass: little brake, or it only slides
-    if (this.off && c.wheels[0].kind > 2 && c.wheels[1].kind > 2) o.brake = Math.min(o.brake, Math.abs(beta) < .1 ? .6 : .3);
+    if (this.off && c.wheels[0].soft > .5 && c.wheels[1].soft > .5) o.brake = Math.min(o.brake, Math.abs(beta) < .1 ? .6 : .3);
     if (Math.abs(beta) > .22 && v > 8) o.throttle *= .3;
     o.handbrake = this.yank > 0 ? 1 : 0; if (this.yank > 0) this.yank -= dt;
     // nose against a wall: back out, then try again

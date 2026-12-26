@@ -12,9 +12,9 @@ export class Walker {
     return false;
   }
   stand(x, z, yaw, y = this.car.p[1]) { this.on = true; this.p[0] = x; this.p[2] = z; this.p[1] = this.w.ground.at(x, z, NONE, y + 1.2).y; this.v[0] = this.v[1] = 0; this.yaw = yaw; this.pitch = 0; }
-  free(x, z) { for (const s of this.w.walls.near(x, z)) { if (s.h < STEP) continue; const t = clamp((x - s.ax) * s.tx + (z - s.az) * s.tz, 0, s.l); if (Math.hypot(s.ax + s.tx * t - x, s.az + s.tz * t - z) < R + .02) return false; } for (const e of this.w.cars) if (!e.gone) { const [a, b, hx, hz] = this.rel(e.car, x, z); if (Math.abs(a) < hx + R && Math.abs(b) < hz + R) return false; } return true; }
+  free(x, z) { for (const s of this.w.walls.near(x, z)) { if (s.h < STEP) continue; const t = clamp((x - s.ax) * s.tx + (z - s.az) * s.tz, 0, s.l); if (Math.hypot(s.ax + s.tx * t - x, s.az + s.tz * t - z) < R + .02) return false; } for (const e of this.w.every) if (!e.gone) { const [a, b, hx, hz] = this.rel(e.car, x, z); if (Math.abs(a) < hx + R && Math.abs(b) < hz + R) return false; } return true; }
   // what can be got into from here: {e, kart} or null
-  near() { let b = null, d = 1.5; for (const e of this.w.cars) { if (e.gone || !e.human && !(e.parked && e.spec.kart)) continue; const [a, l, hx, hz] = this.rel(e.car, this.p[0], this.p[2]), D = Math.hypot(Math.max(0, Math.abs(a) - hx), Math.max(0, Math.abs(l) - hz)); if (D < d) { d = D; b = {e, kart: !e.human}; } } return b; }
+  near() { let b = null, d = 1.5; for (const e of this.w.cars) { if (e.gone || !e.human && !(e.parked && (e.spec.kart || e.spec.rally))) continue; const [a, l, hx, hz] = this.rel(e.car, this.p[0], this.p[2]), D = Math.hypot(Math.max(0, Math.abs(a) - hx), Math.max(0, Math.abs(l) - hz)); if (D < d) { d = D; b = {e, kart: !e.human && !!e.spec.kart, rally: !e.human && !!e.spec.rally}; } } return b; }
   // i: ahead and right -1..1, run, turn and tilt in radians since the last picture
   step(dt, i) {
     this.yaw -= i.turn; this.pitch = clamp(this.pitch - i.tilt, -1.25, 1.2); const n = Math.max(1, Math.hypot(i.ahead, i.right)), top = i.run ? 4.6 : 1.9, s = Math.sin(this.yaw), c = Math.cos(this.yaw), a = i.ahead / n * top, r = i.right / n * top * .85, k = 1 - Math.exp(-dt * 9), p = this.p;
@@ -24,7 +24,7 @@ export class Walker {
   }
   push() {
     const p = this.p; for (let n = 0; n < 2; n++) { for (const s of this.w.walls.near(p[0], p[2])) { if (s.h < STEP) continue; const t = clamp((p[0] - s.ax) * s.tx + (p[2] - s.az) * s.tz, 0, s.l), dx = p[0] - s.ax - s.tx * t, dz = p[2] - s.az - s.tz * t, d = Math.hypot(dx, dz); if (d < R && d > 1e-6) { p[0] += dx / d * (R - d); p[2] += dz / d * (R - d); } }
-      for (const e of this.w.cars) { if (e.gone) continue; const [a, l, hx, hz] = this.rel(e.car, p[0], p[2]), u = hx + R - Math.abs(a), w = hz + R - Math.abs(l), M = e.car.R; if (u <= 0 || w <= 0 || Math.abs(p[1] - e.car.p[1]) > 2.5) continue; const q = u < w ? [M[0], M[6], u * Math.sign(a || 1)] : [M[2], M[8], w * Math.sign(l || 1)]; p[0] += q[0] * q[2]; p[2] += q[1] * q[2]; } }
+      for (const e of this.w.every) { if (e.gone) continue; const [a, l, hx, hz] = this.rel(e.car, p[0], p[2]), u = hx + R - Math.abs(a), w = hz + R - Math.abs(l), M = e.car.R; if (u <= 0 || w <= 0 || Math.abs(p[1] - e.car.p[1]) > 2.5) continue; const q = u < w ? [M[0], M[6], u * Math.sign(a || 1)] : [M[2], M[8], w * Math.sign(l || 1)]; p[0] += q[0] * q[2]; p[2] += q[1] * q[2]; } }
   }
   // eye: place, and the small sway of walking
   eye() { const a = this.way * Math.PI, b = this.bob; return {x: this.p[0] + Math.cos(this.yaw) * Math.cos(a) * .012 * b, y: this.p[1] + EYE - Math.abs(Math.cos(a)) * .028 * b, z: this.p[2] - Math.sin(this.yaw) * Math.cos(a) * .012 * b}; }

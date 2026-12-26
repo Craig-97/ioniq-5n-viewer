@@ -5,7 +5,7 @@ export const KINDS = [['sunny', 'Sunny'], ['overcast', 'Overcast'], ['rain', 'Ra
 const SKY = {sunny: {cloud: 0, rain: 0, flakes: 0}, overcast: {cloud: .88, rain: 0, flakes: 0}, shower: {cloud: .94, rain: .45, flakes: 0}, rain: {cloud: 1, rain: .85, flakes: 0}, snow: {cloud: 1, rain: 0, flakes: .8}};
 // Share of the dry grip on each kind of ground (asphalt, kerb, paint, grass, gravel, hard standing, none), wet through and under trodden snow.
 // Wet asphalt: chosen so that a lap in the rain takes about 11 % longer, as BTCC cars do at Knockhill (about 57 s against 51 s). Paint, kerbs and grass suffer more. Snow: road tyres made for summer; estimates.
-const WET = [.77, .56, .56, .62, .95, .74, 1], SNOW = [.30, .28, .28, .55, .75, .30, 1], SLICK = .84;   // SLICK: karts run treadless tyres
+const WET = [.77, .56, .56, .62, .95, .74, 1, .80, .90, .82, 1], SNOW = [.30, .28, .28, .55, .75, .30, 1, .40, .62, .75, 1], SLICK = .84;   // SLICK: karts run treadless tyres
 export class Weather {
   constructor(kind = 'sunny', rnd = Math.random) {
     this.kind = kind; this.rnd = rnd; const s = SKY[kind] || SKY[['sunny', 'overcast', 'overcast', 'shower'][Math.floor(rnd() * 4)]]; Object.assign(this, {cloud: s.cloud, rain: s.rain, flakes: s.flakes, wet: s.rain ? clamp(.45 + s.rain * .6, 0, 1) : 0, pool: s.rain ? s.rain * .9 : 0, snow: s.flakes ? 1 : 0, time: 0, to: s, left: 50 + rnd() * 70, news: null, was: s});

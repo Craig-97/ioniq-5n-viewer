@@ -57,7 +57,8 @@ def pg(*p): return Polygon(p).buffer(0)
 def fl(*p): return Polygon([at(np.array(a%L),np.array(b)) for a,b in p]).buffer(0)
 FLARE=[fl((1484,-4.),(1492,-9.),(1499,-16.),(1532,-16.),(1540,-9.),(1549,-4.)),fl((1788,-4.),(1802,-9.),(1811,-17.),(1814,-26.),(1831,-26.),(1838,-17.),(1848,-10.),(1860,-4.5)),fl((396,-4.),(401,-9.),(407,-9.),(415,-4.))]
 PADD=[shapely.transform(pg(*p),lambda c:c+OLD0) for p in(((-315,-128),(-150,-117),(-60,-108),(40,-95),(70,-88),(60,-60),(95,-52),(100,-30),(30,-22),(-60,-32),(-110,-36),(-140,-56),(-205,-62),(-320,-78)),((20,-20),(100,-12),(100,-3),(20,-12)))]+[pg((225,-79),(292,-74),(290,-36),(220,-41))]
-HARDP=[PITL,buf(LINK,6.5),buf(RX,4.5),roads.region().buffer(.25)]+roads.HARD+FLARE+PADD+pave+[b['g'].buffer(1.2) for b in BLD if near(b['g'],560) and b['area']>60]
+pave=[g.difference(roads.STAGE) for g in pave]; grit=[g.difference(roads.STAGE) for g in grit]+roads.LINKS+[roads.RALLY.poly.buffer(.7)]          # the hillside with the rally stage: its own ways instead of the map's
+HARDP=[PITL,buf(LINK,6.5),buf(RX,4.5),roads.paved().buffer(.25)]+roads.HARD+roads.YARD+FLARE+PADD+pave+[b['g'].buffer(1.2) for b in BLD if near(b['g'],560) and b['area']>60]
 GRITP=GRAVEL+grit+[pg((-42,33),(87,35),(86,62),(75,75),(60,85),(-30,85),(-32,73),(-60,73),(-61,55),(-42,55))]
 if __name__=='__main__':
     H,d=heightfield(); hard=sdf(mask(HARDP)); np.savez_compressed(KH+'height.npz',H=H,d=d)

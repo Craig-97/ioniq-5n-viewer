@@ -73,8 +73,15 @@ float band(float x,float a,float b,float w){return clamp((min(x+w*.5,b)-max(x-w*
 void main(){float spc=1.,lat=vT.x,s=vT.y,e=vT.z-abs(lat),k=vT.w,wl=fwidth(lat)+1e-4,ws=fwidth(s)+1e-4,dist=length(vD);vec2 p=vP.xz,dx=dFdx(p),dy=dFdy(p);vec3 V=-vD/dist,m=texture2D(tRoad,vM).rgb,Ng=normalize(cross(dFdy(vP),dFdx(vP)));if(dot(Ng,V)<0.)Ng=-Ng;if(Ng.y<.5)Ng=vec3(0.,1.,0.);
 Lit L=lightAt(p,dx,dy);L.sun*=carSun(vP);dy+=go*(dot(dy,go)<0.?-1.:1.);vec3 c0=vec3(1.),n0=vec3(0.,0.,.5),c1,n1;float cl=1.-smoothstep(45.,80.,dist);if(cl>0.){scan(0.,p,1.45,.5,dx,dy,c0,n0);c0=mix(vec3(1.),c0,cl);n0=mix(vec3(0.,0.,.5),n0,cl);}scan(0.,p,5.3,2.1,dx,dy,c1,n1);
 float g2=texture2D(tDetail,p*.081+.37).b-.5,g3=texture2D(tDetail,p*.013+.11).r-.5,st=texture2D(tDetail,vec2(lat*.31,s*13./lap)).b-.5,su=texture2D(tDetail,vec2(lat*.083+.4,s*6./lap)).b-.5;
-vec3 c;vec2 b=n0.xy*1.25+n1.xy*.55;float rough,f0=.04,h=n0.z;vec3 grit=c0*mix(vec3(1.),c1,.45);
-if(k<.5){
+vec3 c;vec2 b=n0.xy*1.25+n1.xy*.55;float rough,f0=.04,h=n0.z,pool_=0.;vec3 grit=c0*mix(vec3(1.),c1,.45);
+if(k>1000.){k-=1000.; // the rally stage: 20 pale old tarmac under dust, 22 gravel, 24 mud, 26 standing water, broken into each other by the height of the stones and noise
+ float q=(k-20.)*.5+g2*.34+g3*.16,rut=exp(-pow((abs(lat+.10*sin(s*.23)+g3*.5)-.78)/.24,2.)),gvl=smoothstep(.30,.72,q+(.5-h)*.35),mu_=smoothstep(1.28,1.74,q+(.5-h)*.30);pool_=smoothstep(2.42,2.50,(k-20.)*.5+g2*.8+g3*1.0+(.5-h)*.10);vec3 c2,n2,c3,n3;
+ scan(1.,p,4.6,1.1,dx,dy,c2,n2);float du=clamp(.42+g2*1.5+g3*1.0-rut*.38+st*.4,0.,1.);c=mix(vec3(.128,.126,.121),vec3(.215,.198,.165),du*.8)*mix(grit,c2,.72)*(1.+su*.25);b=mix(b,n2.xy*1.15,.7);h=mix(h,n2.z,.7);rough=mix(.80,.92,du);
+ if(gvl>.004){scan(4.,p,1.35,.3,dx,dy,c2,n2);scan(4.,p,4.9,1.9,dx,dy,c3,n3);vec3 a=vec3(.222,.200,.163)*c2*mix(vec3(1.),c3,.5)*(1.+g2*.5)*(1.-.30*rut);c=mix(c,a,gvl);b=mix(b,(n2.xy*1.8+n3.xy)*(1.-.45*rut),gvl);h=mix(h,n2.z*(1.-.25*rut),gvl);rough=mix(rough,.90,gvl);}
+ if(mu_>.004){scan(5.,p,1.7,.7,dx,dy,c2,n2);float we=clamp(.45+rut*.55+g2*1.4,0.,1.);vec3 a=mix(vec3(.098,.073,.047),vec3(.040,.029,.018),we)*c2;c=mix(c,a,mu_);b=mix(b,n2.xy*(1.9-.8*rut)+vec2(rut*(lat>0.?1.:-1.)*(abs(lat)-.78)*.0),mu_);h=mix(h,n2.z,mu_);rough=mix(rough,mix(.62,.30,we),mu_);}
+ if(pool_>.0){float tw=wxB.w*1.1;vec2 rp=vec2(sin(p.x*2.1+tw)+.6*sin(p.y*3.7-tw*1.3+p.x),sin(p.y*2.6+tw*.8)+.6*sin(p.x*3.1+tw*1.7-p.y))*.010;c=mix(c,vec3(.050,.037,.022),pool_);b=mix(b,rp,pool_);h=mix(h,.7,pool_);rough=mix(rough,.05,pool_);}
+ float dirt=smoothstep(.45,.0,vT.z>0.?3.-abs(lat)+g2*.6:1.);c=mix(c,vec3(.092,.076,.050)*(.4+.6*c1),dirt*.6*(1.-pool_));spc=mix(.45,1.,max(pool_,mu_*.7));
+}else if(k<.5){
  float tone=(m.r-.5)*2.,old=m.b;vec3 a=vec3(.0730,.0734,.0740)*(1.+tone*1.35+g2*.28+g3*.34+st*.70+su*.55);
  // stretches that have gone old: a scan of cracked asphalt comes through
  if(old>.01){vec3 c2,n2;scan(1.,p,4.6,atan(dFdx(s),dFdx(lat))*0.+1.1,dx,dy,c2,n2);float w=smoothstep(0.,.55,old+(.5-c2.g*.5)*.35);grit=mix(grit,c2,w);b=mix(b,n2.xy*1.2,w);a*=mix(vec3(1.),vec3(1.20,1.17,1.10),w);h=mix(h,n2.z,w);}
@@ -98,7 +105,7 @@ if(k<.5){
  float gf=step(e,0.)*step(5990.,s)*step(3.5,k)*step(k,4.5);   // the painted floor of the player's garage: rolled on, worn in places, not rough
  c*=mix(vec3(1.),grit,.55-.43*gf)*(1.-gf*(.10+.16*(g2+g3)));c=mix(c,vec3(.115,.110,.100)*mix(grit,vec3(1.),.6*gf),chip*mix(.75,.16,gf));c=mix(c,vec3(.085,.076,.058)*mix(grit,vec3(1.),.7*gf),dirt*mix(.55,.22,gf));float tyre=smoothstep(.36,.0,-e)*clamp(.5+st*2.6+su*1.5,0.,1.);c=mix(c,vec3(.022),.72*tyre);rough=mix(mix(.66,.82,dirt),.40+.22*dirt,gf);b*=mix(.8,.16,gf);spc=mix(.38,.9,gf);
 }
-float cav=mix(.55,1.,smoothstep(.1,.6,h)),low=1.,flo=.3;
+float cav=mix(.55,1.,smoothstep(.1,.6,h)),low=1.,flo=mix(.3,.04,pool_);cav=mix(cav,1.,pool_);
 if(wxB.x>.01||wxA.w>.01){float ln=k<.5?smoothstep(.06,.42,m.g+st*.12):0.,w=clamp(wxB.x*1.25-ln*(1.-wxB.z)*(1.-wxB.x)*.9+(g2+g3)*.25*(1.-wxB.x),0.,1.),lie=texture2D(tDetail,p*.021+.2).g*.5+texture2D(tDetail,p*.0067+.6).r*.5+.10*smoothstep(1.6,.1,e)*step(k,.5)+(.5-h)*.05,pud=smoothstep(.555,.60,lie)*step(k,.5)*smoothstep(.15,.6,wxB.y);
  // water darkens the stone, fills the hollows, and lies in shallow places as a mirror
  c*=mix(1.,.52,w);rough=mix(rough,.30+.13*h,w);b*=1.-.55*w;cav=mix(cav,1.,.8*w);spc=mix(spc,1.,w);c*=1.-.35*pud;rough=mix(rough,.06,pud);b=mix(b,rings(p)*wxB.z*.16*smoothstep(38.,8.,dist)+(g2)*.012,pud);h=mix(h,.7,pud);cav=mix(cav,1.,pud);flo=.05;low=mix(1.,smoothstep(-.02,.11,abs(reflect(-V,Ng).y)+.02),w*.55);
@@ -116,8 +123,8 @@ float t=max(0.,log2(dist/12.)),i=floor(t),f=smoothstep(.1,.9,t-i),ly=mow+n2*.9+n
 vec3 g=turf(p,texture2D(tNear,vN).rgb,mow)*mix(c,vec3(dot(c,vec3(.3,.6,.1))),.25);float grass=1.,h=n.z,far=smoothstep(200.,520.,dist);vec2 b=n.xy*1.5;
 // worn earth where wheels run wide and beside the kerbs
 float ws=smoothstep(.34,.66,L.wear*1.15+(.52-h)*.55*step(.02,L.wear)+n1*.12*step(.02,L.wear));if(ws>.004){vec3 c2,n2_;scan(5.,p,1.9,.7,dx,dy,c2,n2_);g=mix(g,vec3(.118,.088,.055)*c2,ws);b=mix(b,n2_.xy*1.6,ws);h=mix(h,n2_.z,ws);grass*=1.-ws;}
-float w=max(fwidth(gv),.10),mg=smoothstep(-w,w,gv+n2*1.0+(.5-h)*.35-.05);if(mg>.004){vec3 c2,n2_,c3,n3_;scan(4.,p,1.5,.3,dx,dy,c2,n2_);scan(4.,p,5.7,1.9,dx,dy,c3,n3_);vec3 v=vec3(.262,.240,.196)*c2*mix(vec3(1.),c3,.55)*(1.+n2*.5);
- float ra=dot(p,vec2(.86,.51))*11.+n2*5.+n1*1.2,rake=sin(ra),rf=smoothstep(70.,12.,dist)*smoothstep(1.2,.3,fwidth(ra));v*=1.+.16*cos(ra)*rf;b=mix(b,n2_.xy*1.9+n3_.xy+vec2(.86,.51)*rake*.42*rf,mg);g=mix(g,v,mg);h=mix(h,n2_.z,mg);grass*=1.-mg;}
+float w=max(fwidth(gv),.10),mg=smoothstep(-w,w,gv+n2*1.0+(.5-h)*.35-.05);if(mg>.004){vec3 c2,n2_,c3,n3_;scan(4.,p,1.5,.3,dx,dy,c2,n2_);scan(4.,p,5.7,1.9,dx,dy,c3,n3_);float rs=step(p.x,-150.)*step(95.,p.y)*step(p.y,392.)*step((p.x+262.)*35.,(p.y-95.)*47.)*step((p.x+215.)*60.,(p.y-130.)*65.);vec3 v=mix(vec3(.262,.240,.196),vec3(.118,.100,.076)*(1.+n2*.9),rs)*c2*mix(vec3(1.),c3,.55)*(1.+n2*.5);
+ float ra=dot(p,vec2(.86,.51))*11.+n2*5.+n1*1.2,rake=sin(ra),rf=(1.-rs)*smoothstep(70.,12.,dist)*smoothstep(1.2,.3,fwidth(ra));v*=1.+.16*cos(ra)*rf;b=mix(b,n2_.xy*1.9+n3_.xy+vec2(.86,.51)*rake*.42*rf,mg);g=mix(g,v,mg);h=mix(h,n2_.z,mg);grass*=1.-mg;}
 w=max(fwidth(hd),.10);float mh=smoothstep(-w,w,hd+n2*.8+(.5-h)*.4);if(mh>.004){vec3 c2,n2_,c3,n3_;scan(1.,p,4.4,.2,dx,dy,c2,n2_);scan(0.,p,2.3,1.4,dx,dy,c3,n3_);g=mix(g,vec3(.088,.086,.083)*c2*mix(vec3(1.),c3,.5)*(1.+n2*.5),mh);b=mix(b,n2_.xy*1.1+n3_.xy*.6,mh);h=mix(h,n2_.z,mh);grass*=1.-mh;
  vec2 pm=marksAt(p,dx,dy);float pa=max(pm.x,pm.y);if(pa>.002){pa*=mh*clamp(1.02-.62*smoothstep(.50,.85,h+n1*.7+n2*.8)-.3*smoothstep(.05,.3,n2),.12,1.);g=mix(g,(pm.x>=pm.y?vec3(.50,.495,.47):vec3(.52,.36,.075))*(.72+.4*h),pa);b*=1.-.35*pa;}}
 float wt=wxB.x;g*=1.-wt*mix(.45,.20,grass);float ws_=wxA.w*smoothstep(-.10,.42,h*.6+.18+n2*.9+n1*.5-.12*grass);if(ws_>.003){g=mix(g,vec3(.76,.79,.84)*mix(.90,1.06,h),ws_);b*=1.-.55*ws_;grass*=1.-ws_;h=mix(h,.75,.7*ws_);}

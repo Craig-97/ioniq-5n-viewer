@@ -167,4 +167,16 @@ def site(free):
     # booths at the gate, lamps along the drive's last bend and the car park
     for x,z in((-177.2,-148.6),(-170.4,-148.6)): q0=SP.Q; pit_props.parked('booth','#ffffff',x,z,np.pi,1.8,1.8); SP.box([x,base(x,z)-.1,z],(2.0,2.2,2.4),0.,'c_charcoal',skip=('top',)); SP.box([x,base(x,z)+1.05,z],(2.05,1.5,.85),0.,'c_darkglass',skip=('top',)); SP.box([x,base(x,z)+2.3,z],(2.7,2.9,.16),0.,'c_white',top='c_roof'); SP.box([x-1.15,base(x,z)+.95,z],(.3,1.5,.06),0.,'alu'); foot('pay booth',2.4,x,z,0,2.,2.2); SP.CAR.update(range(q0,SP.Q))
     for x,z in((-120,-154.),(-70,-151.),(-20,-147.)): lampost(x,z,1.5,8.); foot('lamp',8.,x,z,0,.2,.2)
-def everything(free): kart(); carpark(free); site(free)
+def bale(x,z,yaw,r=.62,l=1.22,m=12):
+    """silage bale in black wrap, lying on its side"""
+    y=base(x,z)+r-.05; a=np.arange(m)*2*np.pi/m; e=np.array([np.cos(yaw),0,np.sin(yaw)]); s=np.array([-e[2],0,e[0]]); D=[s*np.cos(t)+np.array([0,np.sin(t),0]) for t in a]; c=np.array([x,y,z])
+    for i in range(m):
+        i2=(i+1)%m; P=[c-e*l/2+D[i]*r,c-e*l/2+D[i2]*r,c+e*l/2+D[i2]*r,c+e*l/2+D[i]*r]; n=np.cross(P[1]-P[0],P[3]-P[0]); P=P if n@D[i]>0 else P[::-1]; raw(P,[(.2,.2),(.8,.2),(.8,.8),(.2,.8)],'c_black',ao=.8); SP.N[-1]=np.array([D[i],D[i2],D[i2],D[i]] if n@D[i]>0 else [D[i],D[i2],D[i2],D[i]][::-1])
+    for sd in(-1,1):
+        for i in range(0,m,2): q=[c+e*sd*l/2,c+e*sd*l/2+D[i]*r,c+e*sd*l/2+D[(i+1)%m]*r,c+e*sd*l/2+D[(i+2)%m]*r]; n=np.cross(q[1]-q[0],q[2]-q[0]); q=q if (n@e)*sd>0 else q[::-1]; raw(q,[(.5,.5)]*4,'c_black',ao=.7); SP.N[-1]=np.broadcast_to(e*sd,(4,3))
+    foot('silage bale',2*r,x,z,yaw,l,1.6*r)
+def rally():
+    """the long stack of tyres above the first straight (survey, drone photograph); wrapped bales near the ditch, as in the pictures (their number and places are estimates)"""
+    tyres([(-302.5,105.),(-289,109.5),(-275.,115.)],'rally tyre wall',h=.62,rows=2,back=-1); r=np.random.default_rng(5)
+    for i in range(7): bale(-236-1.35*(i%4)-.7*(i//4),241.+1.4*(i//4)+r.normal(0,.06),np.pi/2+r.normal(0,.08))
+def everything(free): rally(); kart(); carpark(free); site(free)

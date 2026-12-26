@@ -1,11 +1,20 @@
 // What the tyres touch: height, slope and kind of surface at any point, read from the same triangles that are drawn. No graphics library needed, so it also runs in Node.
-export const KIND = {asphalt: 0, kerb: 1, paint: 2, grass: 3, gravel: 4, hard: 5, none: 6};
+export const KIND = {asphalt: 0, kerb: 1, paint: 2, grass: 3, gravel: 4, hard: 5, none: 6, dusty: 7, loose: 8, mud: 9, water: 10};
 // grip as a share of dry asphalt; roll: extra rolling resistance (share of the load); rough: height of the bumps, metres
 // grip: against dry asphalt; roll: resistance on the wheel; dig: how hard loose ground holds the car, in g. Loose gravel beds slowed cars by .45 g at 40 mph (Laker, road research tests); grass is an estimate
 export const SURFACE = [
   {name: 'asphalt', grip: 1, roll: 0, rough: .0006}, {name: 'kerb', grip: .95, roll: .002, rough: .0045}, {name: 'paint', grip: .90, roll: 0, rough: .001},
   {name: 'grass', grip: .42, roll: .03, dig: .055, rough: .011}, {name: 'gravel', grip: .44, roll: .03, dig: .42, rough: .013}, {name: 'hard', grip: .93, roll: .004, rough: .003}, {name: 'none', grip: .4, roll: .1, rough: .01},
+  // The rally stage. grip: against the same tyre on dry asphalt. wide: how many times further the tyre slips before it holds best; keep: how much of that is left when it slides freely (on asphalt .77; stones pile up in front of a locked wheel, so loose ground gives hardly any of it back)
+  // dig: earth pushed aside, in g; lift: how far stones and mud are thrown. Gravel roads: about .55 to .65 of asphalt in road tests; mud: .3 to .4, estimates; standing water: drag grows with the square of speed (see physics.js)
+  {name: 'dusty tarmac', grip: .84, roll: .004, rough: .0045, wide: 1.25, keep: .84, soft: 0}, {name: 'gravel road', grip: .55, roll: .016, dig: .040, rough: .009, wide: 2.3, keep: .95, soft: 1}, {name: 'mud', grip: .33, roll: .045, dig: .070, rough: .013, wide: 2.8, keep: .90, soft: 1}, {name: 'water', grip: .46, roll: .03, dig: .02, rough: .012, wide: 1.7, keep: .86, soft: 1},
 ];
+for (const s of SURFACE) { s.dig ||= 0; s.wide ||= /grass|gravel/.test(s.name) ? 2 : 1; s.keep ||= .77; s.soft ??= /grass|gravel|none/.test(s.name) ? 1 : 0; }
+export const loose = k => SURFACE[k].soft === 1;
+export const DIP = .13;   // depth of the splash, metres
+// on the stage one surface runs into the next: k 20 dusty tarmac, 22 gravel, 24 mud, 26 water. Gives the two and how far between
+const blend = {name: 'stage', grip: 1, roll: 0, dig: 0, rough: 0, wide: 1, keep: 1, soft: 0};
+export function stageSurface(k, o = blend) { const x = Math.min(2.9999, Math.max(0, (k - 20) / 2)), i = Math.floor(x), f = x - i, a = SURFACE[7 + i], b = SURFACE[8 + i]; for (const n of ['grip', 'roll', 'dig', 'rough', 'wide', 'keep', 'soft']) o[n] = a[n] + (b[n] - a[n]) * f; return o; }
 export function readCircuit(buf) {
   const dv = new DataView(buf), jl = dv.getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 12, jl))), base = 12 + jl;
   return {H, arr: (A, [o, n]) => new A(buf, base + o, n)};
@@ -19,7 +28,7 @@ export class Ground {
     for (const m of list) {
       const n = m.pos[1] / 3, p = m.raw ? arr(Float32Array, m.pos) : arr(Uint16Array, m.pos), k = m.track && arr(Float32Array, m.track), ix = arr(m.i32 ? Uint32Array : Uint16Array, m.idx);
       for (let i = 0; i < n * 3; i++) P[v * 3 + i] = m.raw ? p[i] : lo[i % 3] + p[i] / 65535 * ext[i % 3];
-      for (let i = 0; i < n; i++) { const q = k ? k[i * m.trackN + 3] : -1; K[v + i] = q > 9 && k[i * m.trackN + 1] > 4000 ? 9 : q; }   // blue and white in the pit lane is flat paint, not a kerb
+      for (let i = 0; i < n; i++) { const q = k ? k[i * m.trackN + 3] : -1; K[v + i] = q > 9 && q < 19 && k[i * m.trackN + 1] > 4000 ? 9 : q; }   // blue and white in the pit lane is flat paint, not a kerb
       for (let i = 0; i < ix.length; i++) I[t * 3 + i] = ix[i] + v; v += n; t += ix.length / 3;
     }
     // squares of 2 m, each with the triangles that reach into it
@@ -41,6 +50,8 @@ export class Ground {
     for (const [kind, L] of sets) for (const p of L) { let z0 = 1e9, z1 = -1e9; for (const q of p) { z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); } for (let j = Math.floor((z0 - b) / S); j <= (z1 - b) / S; j++) { const z = b + (j + .5) * S, X = []; for (let i = 0; i < p.length; i++) { const u = p[i], v = p[(i + 1) % p.length]; if (u[1] > z !== v[1] > z) X.push(u[0] + (z - u[1]) / (v[1] - u[1]) * (v[0] - u[0])); } X.sort((m, n) => m - n); for (let i = 0; i + 1 < X.length; i += 2) for (let k = Math.max(0, Math.ceil((X[i] - a) / S - .5)); k <= (X[i + 1] - a) / S - .5; k++) D[j * w + k] = kind + 1; } }
     this.extra = {a, b, S, w, h, D};
   }
+  // the hillside with the rally stage (STAGE in roads.py): its gravel is a road to drive on, not a trap
+  inStage(x, z) { return x < -150 && x > -404 && z > 95 && z < 392 && (x + 262) * 35 < (z - 95) * 47 && (x + 215) * 60 < (z - 130) * 65; }
   // o: {y, nx, ny, nz, kind, k}. from: do not look for ground higher than this (a wall top or the footbridge would be), metres
   at(x, z, o, from = 1e9) {
     const S = this.S, i = Math.floor((x - this.x0) / S), j = Math.floor((z - this.z0) / S), N = this.N; o.y = -1e9; o.kind = KIND.none; o.nx = o.nz = 0; o.ny = 1; o.k = -1;
@@ -51,8 +62,9 @@ export class Ground {
     }
     if (hit < 0) { o.y = o.last ?? 0; return o; } const a = I[hit] * 3, b = I[hit + 1] * 3, d = I[hit + 2] * 3, e1x = P[b] - P[a], e1y = P[b + 1] - P[a + 1], e1z = P[b + 2] - P[a + 2], e2x = P[d] - P[a], e2y = P[d + 1] - P[a + 1], e2z = P[d + 2] - P[a + 2];
     let nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x; const l = (ny < 0 ? -1 : 1) / Math.hypot(nx, ny, nz); o.nx = nx * l; o.ny = ny * l; o.nz = nz * l; o.last = o.y;
-    const ka = this.K[I[hit]]; if (ka < 0) { const u = Math.floor((x - this.near[0]) / this.near[2] * this.w), v = Math.floor((z - this.near[1]) / this.near[2] * this.w); o.kind = u < 0 || v < 0 || u >= this.w || v >= this.w ? KIND.grass : this.cls[v * this.w + u]; const e = this.extra; if (e) { const i = Math.floor((x - e.a) / e.S), j = Math.floor((z - e.b) / e.S); if (i >= 0 && j >= 0 && i < e.w && j < e.h) { const q = e.D[j * e.w + i]; if (q) { o.kind = q - 1; if (o.kind === KIND.kerb) o.y += .035; } } } }
-    else { const k = o.k = ka + U * (this.K[I[hit + 1]] - ka) + V * (this.K[I[hit + 2]] - ka); o.kind = k < .5 ? KIND.asphalt : k > 9.5 ? KIND.kerb : KIND.paint; }
+    const ka = this.K[I[hit]]; if (ka < 0) { const u = Math.floor((x - this.near[0]) / this.near[2] * this.w), v = Math.floor((z - this.near[1]) / this.near[2] * this.w); o.kind = u < 0 || v < 0 || u >= this.w || v >= this.w ? KIND.grass : this.cls[v * this.w + u]; const e = this.extra; if (e) { const i = Math.floor((x - e.a) / e.S), j = Math.floor((z - e.b) / e.S); if (i >= 0 && j >= 0 && i < e.w && j < e.h) { const q = e.D[j * e.w + i]; if (q) { o.kind = q - 1; if (o.kind === KIND.kerb) o.y += .035; } } } if (o.kind === KIND.gravel && this.inStage(x, z)) o.kind = KIND.loose; }
+    else if (ka > 1000) { const k = o.k = ka + U * (this.K[I[hit + 1]] - ka) + V * (this.K[I[hit + 2]] - ka) - 1000; o.kind = Math.min(10, 7 + Math.round((k - 20) / 2)); if (k > 24) { const f = (k - 24) / 2; o.y -= DIP * f * f * (3 - 2 * f); } }
+    else { const k = o.k = Math.min(10, ka + U * (this.K[I[hit + 1]] - ka) + V * (this.K[I[hit + 2]] - ka)); o.kind = k < .5 ? KIND.asphalt : k > 9.5 ? KIND.kerb : KIND.paint; }
     return o;
   }
 }
@@ -61,6 +73,7 @@ export class Ground {
 const LAPS = {
   full: {id: 'full', name: 'Knockhill', sectors: [697, 1508], from: 1905, corner: 1560, lane: 5, margin: 1.15, look: 3.5, far: 45, grid: {front: 69.4, row: 8, back: 2, mid: .2, half: 2.35}, grip: s => s < 330 || s > 1800 ? 1.05 : s < 365 ? 1.05 - (s - 330) / 35 * .08 : s > 1770 ? .97 + (s - 1770) / 30 * .08 : .97, bold: s => s < 330 || s > 1800, boost: (s, hunt) => s > 1690 && s < 2030 || s > 790 && s < 900 || hunt && s > 1150 && s < 1400},
 };
+const rallyGrip = (k, s) => { let g = SURFACE[7].grip; for (const [a, b] of k.gravel) if (s > a - 14 && s < b + 4) g = SURFACE[8].grip; for (const [a, b] of k.mud) if (s > a - 14 && s < b + 4) g = SURFACE[9].grip; return g; };
 export class Lap {
   constructor(buf) {
     const {H, arr} = readCircuit(buf); this.lay(arr(Float32Array, H.track.data).slice(), H.length, H.names.map(([name, s]) => ({name, s})), LAPS.full);
@@ -77,6 +90,11 @@ export class Lap {
   static kart(k, off) {
     const n = k.p.length, E = new Float32Array(n * 8), at = i => (i % n + n) % n; for (let i = 0; i < n; i++) { const q = k.p[at(i + k.line)]; E.set([q[0], q[1], q[2], q[4], off ? off[at(i + k.line)] : 0, 0, 0, q[3]], i * 8); }
     return Object.create(Lap.prototype).lay(E, k.length, [], {id: 'kart', name: 'Kart track', sectors: [142, 284], from: 385, corner: 385, lane: 9, margin: .8, look: 2.4, far: 14, grid: {front: 93, row: 4, back: 0, mid: 0, half: 1.75}, grip: () => 1, bold: () => true, boost: () => false, kart: true});
+  }
+  // the rally stage, from roam.json: one loop on the hillside, both ways round
+  static rally(k, off, back = false) {
+    const n = k.p.length, E = new Float32Array(n * 8), at = i => (i % n + n) % n; for (let i = 0; i < n; i++) { const q = k.p[at(back ? -i : i)]; E.set([q[0], q[1], q[2], back ? -q[4] : q[4], off ? off[i] : 0, 0, 0, q[3]], i * 8); }
+    const L = k.length; return Object.create(Lap.prototype).lay(E, L, [], {id: back ? 'rallyback' : 'rally', name: back ? 'Rally stage, reverse' : 'Rally stage', sectors: [350, 700], from: L - 30, corner: L - 30, lane: 9, margin: 1.05, look: 3, far: 26, grid: {front: 0, row: 8, back: 0, mid: 0, half: 0}, grip: s => rallyGrip(k, back ? L - s : s), bold: () => false, boost: () => false, rally: true});
   }
   wrap(s) { return (s % this.length + this.length) % this.length; }
   get(s, c) { const x = this.wrap(s) / this.ds, i = Math.floor(x) % this.n, f = x - Math.floor(x), j = (i + 1) % this.n; return this.D[i * 8 + c] * (1 - f) + this.D[j * 8 + c] * f; }

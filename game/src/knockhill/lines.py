@@ -14,4 +14,10 @@ def reverse():
 def kart():
     import roads; K=roads.KARTR; n=len(K.C); R.grip=lambda car,m:np.full(m,car['mu']); R.BOOST=dict(gain=1.,on=10.,off=10.,where=((0,0,0),)); R.first=lambda v:int(v.argmin()); lim=K.hw-.68-.12
     car=dict(mu=1.30,infield=1.,brake=.42,drive=.55,power=5900.,mass=232.,cda=.62); return R.best(K.C,lim,lim,ground_of(K.Y,K.b,K.c,K.hw,K.len/n),car,step=1,knot=4.,rounds=60,jerk=3.)
-p,k=sys.argv[1:]; o,v,T=dict(reverse=reverse,kart=kart)[k](); J=json.load(open(p)) if os.path.exists(p) else {}; J[k]=[round(float(x),2) for x in o]; json.dump(J,open(p,'w'),separators=(',',':')); print(k,'lap',round(T,2),'speed',v.min().round(1),v.max().round(1),'offset',o.min().round(2),o.max().round(2))
+def rally(back=False):
+    import roads; K=roads.RALLY; n=len(K.C); u=K.u; gr=np.full(n,.84)
+    for a,b in roads.GRAV: gr[(u>a-10)&(u<b+3)]=.55
+    for a,b in roads.MUD: gr[(u>a-10)&(u<b+3)]=.33
+    i=(n-np.arange(n))%n if back else np.arange(n); s=-1 if back else 1; R.grip=lambda car,m:np.interp(np.arange(m)*n/m,np.arange(n),(car['mu']*gr)[i]); R.BOOST=dict(gain=1.,on=10.,off=10.,where=((0,0,0),)); R.first=lambda v:int(v.argmin()); lim=K.hw[i]-1.05
+    car=dict(mu=1.05,infield=1.,brake=.62,drive=.55,power=98000.,mass=1255.,cda=.69); return R.best(K.C[i],lim,lim,ground_of(K.Y[i],s*K.b[i],K.c[i],K.hw[i],K.len/n),car,step=1,knot=6.,rounds=60)
+p,k=sys.argv[1:]; o,v,T=dict(reverse=reverse,kart=kart,rally=rally,rallyback=lambda:rally(True))[k](); J=json.load(open(p)) if os.path.exists(p) else {}; J[k]=[round(float(x),2) for x in o]; json.dump(J,open(p,'w'),separators=(',',':')); print(k,'lap',round(T,2),'speed',v.min().round(1),v.max().round(1),'offset',o.min().round(2),o.max().round(2))

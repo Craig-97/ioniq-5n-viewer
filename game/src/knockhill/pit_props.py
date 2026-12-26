@@ -261,7 +261,11 @@ def small(kind,x,z,yaw,l,w,h,colour='#ffffff',solid_=True):
     """a small thing: its stand-in is a box"""
     q=SP.Q; SP.box([x,base(x,z)-.03,z],(l,w,h),yaw,'greyp'); SP.CAR.update(range(q,SP.Q)); parked(kind,colour,x,z,yaw,l*.8,w*.8)
     if solid_: foot(kind,h,x,z,yaw,l,w)
+def off_stage(x,z,gap=2.9):
+    """nobody parks on the rally road"""
+    import roads; R_=roads.RALLY; d=np.hypot(R_.C[:,0]-x,R_.C[:,1]-z); k=d.argmin(); return d[k]>R_.hw[k]+gap
 def car(x,z,yaw,van=False):
+    if not off_stage(x,z): return
     if van: return vanm(x,z,yaw)
     q0=SP.Q; parked(str(RK.choice(FAST if RK.random()<.34 else DAILY)),str(RK.choice(SHADE)),x,z,yaw,2.6,1.5)
     Q,a,b=frame_(x,z,yaw); c=RC.choice(['c_silver','c_white','c_black','c_red','c_navy','greyp','whitep','c_charcoal','greyp','c_silver','bluep']); k=RC.random(); l=4.25+.35*k; hs=1.0 if k<.75 else 1.12; H=lambda f:l/2-f*l/4.3
