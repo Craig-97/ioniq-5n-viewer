@@ -177,9 +177,23 @@ def stand(b):
 import pit_props; pit_props.setup(globals())
 import buildings; buildings.setup(globals()); buildings.paddock()
 nb=0
-for b in BLD:
+def wings(b):
+    """an outline with a corner in it is two buildings side by side, not the rectangle round it (that put a shed on the A823): cut where the two rectangles fit best"""
+    from shapely.ops import split
+    g=b['g'].simplify(.3); full=lambda q:q.minimum_rotated_rectangle.area
+    if g.geom_type!='Polygon' or g.area<24 or g.area/full(g)>.80: return [b]
+    c=np.array(shapely.geometry.polygon.orient(g).exterior.coords)[:-1]; best=(full(g)*.93,None)
+    for i in range(len(c)):
+        u,v=c[i]-c[i-1],c[(i+1)%len(c)]-c[i]
+        if u[0]*v[1]-u[1]*v[0]>-.5: continue
+        for e in(u,-v):
+            e=e/np.hypot(*e); q=[p for p in split(g,LineString([c[i]-e*.02,c[i]+e*80])).geoms if p.area>1]
+            if len(q)>1 and min(p.area for p in q)>10 and sum(map(full,q))<best[0]: best=(sum(map(full,q)),q)
+    if best[1] is None: return [b]
+    print('two wings:',b['name'],[round(v) for v in b['g'].centroid.coords[0]],[round(p.area) for p in best[1]]); return [dict(b,g=p,area=p.area) for p in best[1]]
+for first,b in [(w is W_[0],w) for b_ in BLD for W_ in [wings(b_) if near(b_['g'],545) and b_['cls']!='garages' and not buildings.DONE&{b_['name'] or ''} else [b_]] for w in W_]:
     if not near(b['g'],545): continue
-    c=np.array(b['g'].exterior.coords); s,l,d=frenet(c); nb+=1; nm=b['name'] or ''; near_pit=np.hypot(b['g'].centroid.x+20,b['g'].centroid.y+60)<150; a=b['area']; h=height_of(b); cx=b['g'].centroid
+    c=np.array(b['g'].exterior.coords); s,l,d=frenet(c); nb+=first; nm=b['name'] or ''; near_pit=np.hypot(b['g'].centroid.x+20,b['g'].centroid.y+60)<150; a=b['area']; h=height_of(b); cx=b['g'].centroid
     if b['cls']!='garages' and buildings.own(b): continue
     if b['cls']!='garages' and not (a<24 and d.min()<34): pit_props.solid(nm or 'building',h,ring_ccw(b['g'].simplify(.35)),True)
     if b['cls']=='shelter': stand(b) if b['area']>250 else shelter(b,['c_greenp'])

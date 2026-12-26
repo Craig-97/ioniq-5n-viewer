@@ -196,3 +196,10 @@ def rally():
     tyres([(-302.5,105.),(-289,109.5),(-275.,115.)],'rally tyre wall',h=.62,rows=2,back=-1); r=np.random.default_rng(5)
     for i in range(7): bale(-236-1.35*(i%4)-.7*(i//4),241.+1.4*(i//4)+r.normal(0,.06),np.pi/2+r.normal(0,.08))
 def everything(free): rally(); kart(); carpark(free); site(free)
+# the house by the A823 near the east end: a thin boundary, 2.1 m high all along, stands between it and the road in the laser survey; that it is a boarded fence is a guess
+import buildings as _b; from shapely.geometry import LineString
+for _w in([(395,-29.6),(409.2,-23.75),(420,-18.3),(430,-12.1),(437.5,-9.2)],[(461,4.6),(472.5,10)]):
+    _l=LineString(_w); _n=int(_l.length/2.4)+1; _p=[np.array(_l.interpolate(i/_n,True).coords[0]) for i in range(_n+1)]; _b.solid('garden fence',2.,_p)
+    for _a,_c in zip(_p[:-1],_p[1:]):
+        for _i,_j in((_a,_c),(_c,_a)): _b.SP.quad([[_i[0],_b.base(*_i)-.15,_i[1]],[_j[0],_b.base(*_j)-.15,_j[1]],[_j[0],_b.base(*_j)+2.,_j[1]],[_i[0],_b.base(*_i)+2.,_i[1]]],'timber',u=(0,.5))
+        _b.bar((_a[0],_b.base(*_a)-.2,_a[1]),(_a[0],_b.base(*_a)+2.08,_a[1]),.10,'c_brown')
