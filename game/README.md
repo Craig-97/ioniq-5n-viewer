@@ -78,6 +78,7 @@ The mouse looks round, or steers if you choose that under Controls (left button 
 - **Rain on the ground** (`view/weather.js` buildSplash, `view/surface.js`): puddles spread in the paddock with rings and what stands behind them mirrored; drops burst where they land.
 - **Marshals' shelters by the kart track** (`roam_props.py` hut): place, size and green are from pictures; frame, roof edge, window, door and shelf are an estimate.
 - **Garden fence by the A823** (`roam_props.py`, east end): line and height (2.1 m) are from the laser survey; that it is boarded timber is an estimate.
+- **House by the A823** (`props.py` house): footprint and ridge height are from the survey; rough-cast walls, slate roof, chimneys, windows and door are an estimate.
 - **Detailed parked vehicles** (`parked_hi.glb`) are loaded in every mode except on Low.
 - **Tyre walls**: every tyre of the modelled walls (`src/knockhill/data/heaps.json`, written by `roam_props.py`) has a scanned one over it within 15 m. `src/dress/place.mjs` also fills the pit garages.
 - **Scanned objects** (`src/dress`, `view/dress.js`): `models.py` thins them to three levels, `pack.py` packs them, `place.mjs` sets them out (seeded; run it again after walls or buildings change).

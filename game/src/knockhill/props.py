@@ -191,6 +191,27 @@ def wings(b):
             if len(q)>1 and min(p.area for p in q)>10 and sum(map(full,q))<best[0]: best=(sum(map(full,q)),q)
     if best[1] is None: return [b]
     print('two wings:',b['name'],[round(v) for v in b['g'].centroid.coords[0]],[round(p.area) for p in best[1]]); return [dict(b,g=p,area=p.area) for p in best[1]]
+def house(b):
+    """the house beside the A823: footprint and ridge height from the survey; rough-cast walls, slate roof, windows and chimneys are an estimate (a usual Fife cottage)"""
+    r=ring_ccw(Polygon(np.array(b['g'].minimum_rotated_rectangle.exterior.coords)[:4]))
+    if np.hypot(*(r[1]-r[0]))<np.hypot(*(r[2]-r[1])): r=np.roll(r,-1,0)
+    w=np.hypot(*(r[2]-r[1])); L_=np.hypot(*(r[1]-r[0])); gs=[base(*(r[i]+(r[(i+1)%4]-r[i])*f)) for i in range(4) for f in(0,.25,.5,.75)]; lo=min(gs)-.3; fl=float(np.median(gs))+.15; rd=max(b['top'],fl+4.9); ev=max(fl+2.55,rd-w*.36); Y3=lambda p,y:[p[0],y,p[1]]
+    ov=(r[1]-r[0])/L_*.12; side=(r[2]-r[1])/w; m1=(r[1]+r[2])/2; m2=(r[3]+r[0])/2; pit_=(rd-ev)/(w/2)
+    for i in range(4): buildings.face(r[i],r[(i+1)%4],lo,ev,'harl')
+    for p,q,m in((r[1],r[2],m1),(r[3],r[0],m2)): SP.quad([Y3(p,ev),Y3(q,ev),Y3(m,rd),Y3(m,rd)],'harl',v=(.14,.95),ao=(1,1))
+    o=.28
+    for a_,b_,c_,d_,sg in((r[0]-ov,r[1]+ov,m1+ov,m2-ov,-1),(r[2]+ov,r[3]-ov,m2-ov,m1+ov,1)):
+        a_,b_=a_+side*sg*o,b_+side*sg*o; e_=ev-o*pit_; buildings.slope(Y3(a_,e_+.06),Y3(b_,e_+.06),Y3(c_,rd+.06),Y3(d_,rd+.06),'slate'); l_=np.hypot(*(b_-a_)); yw=np.arctan2(*(b_-a_)[::-1]); mm=(a_+b_)/2; SP.box([mm[0],e_-.08,mm[1]],(l_,.11,.13),yw,'c_charcoal')
+        for f in(.03,.97): q_=a_+(b_-a_)*f-side*sg*(o-.06); SP.box([q_[0],base(*q_)-.1,q_[1]],(.07,.07,e_-base(*q_)),yw,'c_charcoal',skip=('top',))
+    yw=np.arctan2(*(m1-m2)[::-1]); mr=(m1+m2)/2; SP.box([mr[0],rd+.0,mr[1]],(L_+.24,.24,.12),yw,'c_charcoal')
+    for m,sg in((m1,-1),(m2,1)):      # a chimney on each gable, two pots
+        c=m+(r[1]-r[0])/L_*sg*.42; SP.box([c[0],rd-.55,c[1]],(.62,1.15,1.45),yw,'harl'); SP.box([c[0],rd+.88,c[1]],(.74,1.27,.10),yw,'c_charcoal')
+        for k in(-.28,.28): q=c+side*k; SP.box([q[0],rd+.96,q[1]],(.2,.2,.34),yw,'brick')
+    for i in(0,2):                    # long sides: windows either side of the door
+        p,q=r[i],r[(i+1)%4]; e=(q-p)/L_
+        for f in(.14,.34,.66,.86): fix('winwb' if f in(.14,.66) else 'winw',p+e*L_*f,e,1.15,fl+.9,1.2)
+        g_=base(*(p+e*L_*.5)); fix('door',p+e*L_*.5,e,.98,max(fl,g_),2.05,'#1f3b2c')
+    for i,m in((1,m1),(3,m2)): e=(r[(i+1)%4]-r[i])/w; fix('winw',m,e,.85,min(ev+.1,rd-1.75),1.0)
 for first,b in [(w is W_[0],w) for b_ in BLD for W_ in [wings(b_) if near(b_['g'],545) and b_['cls']!='garages' and not buildings.DONE&{b_['name'] or ''} else [b_]] for w in W_]:
     if not near(b['g'],545): continue
     c=np.array(b['g'].exterior.coords); s,l,d=frenet(c); nb+=first; nm=b['name'] or ''; near_pit=np.hypot(b['g'].centroid.x+20,b['g'].centroid.y+60)<150; a=b['area']; h=height_of(b); cx=b['g'].centroid
@@ -207,6 +228,7 @@ for first,b in [(w is W_[0],w) for b_ in BLD for W_ in [wings(b_) if near(b_['g'
     elif nm=='Scrutineering': pit_props.marquee(b['g'],0)
     elif nm=='Commentary Tower': building(b,['green','glass'],h)
     elif nm=='Timekeepers': building(b,'glass',h,fascia=None)
+    elif np.hypot(cx.x-449,cx.y-7)<6 and a>60: house(b)
     elif a>200: building(b,'grey' if nb%2 else 'green',h,'gable')
     elif a<24 and d.min()<34:                                                                             # marshals' posts: small orange-topped huts on their mapped spots
         pit_props.marshal(cx.x,cx.y,b['g'])
