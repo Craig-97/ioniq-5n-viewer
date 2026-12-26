@@ -64,6 +64,10 @@ const WILD = `vec3 dress(vec3 c,float n){c*=.66*wxA.x*cloudy(vP)+.38*wsky;c*=1.-
 vec3 wild(sampler2D t,vec3 c,float k){float n1=texture2D(t,vP.xz*.027,1.3).r-.5,n2=texture2D(t,vP.zx*vec2(.0061,.0049)).r-.5,n3=texture2D(t,vP.xz*.0013).r-.5,near=exp(-length(vD)/2600.),ro=smoothstep(2.0,1.32,c.g/max(c.r,.001))*k;
 c*=1.+n1*1.05*near+n2*.6;// woods are not a flat dark patch: crowns with light and shade; pasture is striped by mowing and grazing
 float wd=smoothstep(.085,.035,dot(c,vec3(.3,.6,.1))),nr=exp(-length(vD)/1500.),k1=texture2D(t,vP.xz*.041).g-.5,k2=texture2D(t,vP.zx*.013).b-.5;c*=1.+wd*nr*(k1*3.4+k2*1.6)+(1.-wd)*nr*(k2*.9+k1*.35);c=max(c,vec3(.004));
+// on the open hill: bracken in brown and dark green patches, the narrow paths sheep tread along the slope, a stone here and there
+float op=(1.-wd)*k*exp(-length(vD)/3200.);if(op>.01){vec2 q=vP.xz;float fy=fwidth(vP.y),b1=texture2D(t,q*.0037+.13,-2.).g-.5,b2=texture2D(t,q*.0121+.4,-2.).r-.5,b3=texture2D(t,q*.047+.7,-1.5).r-.5,br=smoothstep(.00,.13,b1+b2*.55+b3*.35);
+ c=mix(c,mix(vec3(.040,.055,.016),vec3(.128,.080,.032),smoothstep(-.10,.16,b2+b3*.6-b1*.4))*(1.+b3*1.8),br*.80*op);c*=1.-.45*op*smoothstep(.06,.20,b3+b2*.5);
+ float ln=abs(fract(vP.y*.19+b2*.5+b1*1.2)-.5),pa=smoothstep(.07+min(fy*.19,.3),.0,ln)*smoothstep(.10,-.05,b1);c=mix(c,vec3(.165,.140,.085),pa*.42*op*smoothstep(.6,.15,fy*.19));c=mix(c,vec3(.21,.205,.19),smoothstep(.20,.27,texture2D(t,q*.031+.2,-1.5).b-.5+b1*.25)*.6*op);}
 return mix(c,vec3(c.g*1.50,c.g*1.16,c.g*.66),ro*clamp(.36+n1*2.0*near+n2*2.6+n3*1.8,0.,.86));}
 `;
 // the turf's colour at a point: also used by the grass that stands up from it

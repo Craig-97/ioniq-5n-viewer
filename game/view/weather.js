@@ -46,3 +46,19 @@ export function buildScreen(parent) {
   }`}), o = new T.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 9; o.visible = false; parent.add(o);
   return {mesh: o, step(w, dt, open, inside) { const n = Math.max(w.rain, w.flakes * .35); u.n.value = n * open; if (n > .03) this.last = 6; else this.last = (this.last || 0) - dt; o.visible = inside && this.last > 0; if (!o.visible) return; u.t.value += dt; if (u.t.value % u.gap.value > 1.02 || n <= .03) u.gap.value = n > .5 ? 1.05 : n > .15 ? 2.4 : 5; if (u.t.value > 5e3) u.t.value = 0; }};
 }
+
+// Drops that burst on the ground round the camera: a low crown that opens, and a few beads thrown up. They are set down one by one where the ground is, which is asked of the same surface the tyres touch
+export function buildSplash(parent, layer, max = 420) {
+  const g = new T.InstancedBufferGeometry(), at = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4), P = [...Array(max)].map(() => ({t: Math.random() * .22})), u = {...WX, k: {value: 1}}; at.setUsage(T.DynamicDrawUsage); g.setAttribute('position', new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('at', at); g.instanceCount = 0;
+  const m = new T.ShaderMaterial({transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: u, vertexShader: 'attribute vec4 at;varying vec2 q;varying float t,d,r;void main(){t=at.w;r=fract(at.x*17.3+at.z*9.1);q=position.xy;vec4 v=modelViewMatrix*vec4(at.xyz,1.);d=-v.z;vec3 up=mat3(viewMatrix)*vec3(0.,1.,0.);float s=.010+.017*r*r;v.xyz+=vec3(1.,0.,0.)*q.x*s*1.25+up*q.y*s*1.5;gl_Position=t<0.?vec4(2.,2.,2.,1.):projectionMatrix*v;}',
+    fragmentShader: WXU + DULL + `uniform float k;varying vec2 q;varying float t,d,r;float h(float n){return fract(sin(n*91.7+r*317.)*43758.5);}void main(){float x=q.x,y=q.y,R=.22+.70*sqrt(t),hi=(1.-t)*t*3.4,w=fwidth(x)*1.5+.10,j=floor((x/R+1.)*4.5),up=hi*(.25+.75*h(j)),wall=smoothstep(R+w,R-.1,abs(x))*smoothstep(up+.10,up-.18,y)*(.30+.70*smoothstep(R*.35,R,abs(x))),foot=smoothstep(.30,.0,y)*smoothstep(R*1.15+w,R*.8,abs(x))*(1.-t),a=wall*.40+foot*.28;
+     for(int i=0;i<3;i++){float f=float(i),e=h(f+20.),z=t*(1.2+.8*e);vec2 b=vec2((h(f+30.)-.5)*1.7*(.4+t),max(0.,z*(1.35-z))*(1.1+.8*e));a+=smoothstep(.05+w*.6,.0,length(q-b))*.5*(1.-t);}
+     a*=k*(1.-t*t)*smoothstep(.4,1.4,d)*smoothstep(10.,4.,d)*.62;if(a<.01)discard;gl_FragColor=vec4(dull(.9)*1.15,min(a,.5));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  }`}), o = new T.Mesh(g, m), G = {}; o.name = 'splashes'; o.frustumCulled = false; o.renderOrder = 7.9; o.visible = false; o.layers.set(layer); parent.add(o);
+  // eye and view in the circuit's frame; ground: js/ground.js
+  return {mesh: o, amount: 1, step(w, eye, ahead, ground, dt, open) {
+    const n = Math.floor(max * this.amount * Math.min(1, w.rain * 1.1) * open); o.visible = n > 5 && w.flakes < .02; g.instanceCount = n; if (!o.visible) return; u.k.value = open; const A = at.array, a0 = Math.atan2(ahead.x, ahead.z);
+    for (let i = 0; i < n; i++) { const p = P[i]; p.t += dt / (.14 + .1 * (i % 7) / 6); if (p.t >= 1) { p.t = p.t < 2 ? p.t - 1 : Math.random() * .5; const a = a0 + (Math.random() - .5) * 1.9, d = 1.1 + 9 * Math.random() ** .7, x = eye.x + Math.sin(a) * d, z = eye.z + Math.cos(a) * d; ground.at(x, z, G, eye.y + 1); A[i * 4] = x; A[i * 4 + 1] = Number.isFinite(G.y) && G.kind !== 3 ? G.y + .004 : -999; A[i * 4 + 2] = z; } A[i * 4 + 3] = p.t; } at.clearUpdateRanges(); at.addUpdateRange(0, n * 4); at.needsUpdate = true; }};
+}
