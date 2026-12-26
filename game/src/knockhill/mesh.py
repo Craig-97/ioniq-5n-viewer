@@ -94,7 +94,7 @@ def ground_mesh():
         if bad.mean()<.0012 or len(dt.simplices)>GMAX: break
         i=np.where(bad)[0]; o=i[np.lexsort((-er[i],tri_[i]))]; _,fi=np.unique(tri_[o],return_index=True); i=o[fi]; i=i[np.argsort(-er[i])][:1700]; rest=np.r_[rest,SP_[i]]; y=np.r_[y,SY[i]]
     P=np.concatenate(pts+[wp,bd,rest]); Y=np.concatenate(ys+[wy,by,y]); V=snap(np.c_[P[:,0],Y,P[:,1]]); dt=Delaunay(V[:,[0,2]]); t=dt.simplices; global GROUND_Y; GROUND_Y=LinearNDInterpolator(dt,V[:,1]); n0_=sum(map(len,pts))+len(wp); BD=slice(n0_,n0_+len(bd))
-    c=V[t][:,:,[0,2]].mean(1); q,l,d=frenet(c); ins=np.abs(l)<np.where(l>0,edge_lat(q,1),edge_lat(q,-1)); t=t[~(ins&(d<17))]; c=V[t][:,:,[0,2]].mean(1); t=t[outp(c,RP)]
+    c=V[t][:,:,[0,2]].mean(1); q,l,d=frenet(c); ins=np.abs(l)<np.where(l>0,edge_lat(q,1),edge_lat(q,-1)); t=t[~(ins&(d<17))]; c=V[t][:,:,[0,2]].mean(1); t=t[outp(c,RP)&(box_(c)<512.)]      # a road that ends just past the square must not pull walls along its edge
     a,b_,c_=V[t[:,0]],V[t[:,1]],V[t[:,2]]; ny=(b_[:,2]-a[:,2])*(c_[:,0]-a[:,0])-(b_[:,0]-a[:,0])*(c_[:,2]-a[:,2]); t=np.where((ny<0)[:,None],t[:,::-1],t); t=t[np.abs(ny)>1e-3]
     ch=chunk_p(V[t][:,:,[0,2]].mean(1))
     for q in range(4): emit('ground',q,V,t[ch==q])
