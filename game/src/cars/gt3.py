@@ -5,7 +5,7 @@ K = Kit('gt3', ('mask', 'drlamp', 'drl', 'mark', 'mark_l', 'lipf', 'brk', 'diff'
 BOT = np.array(((-2.4, .24), (-2.0, .20), (-1.6, .14), (1.6, .115), (2.3, .115)))
 def dent(p):
     """the bonnet falls away into the two air outlets"""
-    x, z = np.abs(p[:, 0]), p[:, 2]; t = np.clip((z - 1.50) / .52, 0, 1); a = .125 + .015 * (1 - t); b = .375 + .05 * (1 - t); zf = 2.045 - .12 * (x - .11); return .016 * t ** 1.6 * sm((x - a + .012) / .024) * sm((b + .012 - x) / .024) * sm((zf - z) / .06) * (p[:, 1] > .45)
+    x, z = np.abs(p[:, 0]), p[:, 2]; t = np.clip((z - 1.50) / .52, 0, 1); a = .125 + .015 * (1 - t); b = .375 + .05 * (1 - t); zf = 2.045 - .12 * (x - .11); return .023 * t ** 1.6 * sm((x - a + .012) / .024) * sm((b + .012 - x) / .024) * sm((zf - z) / .06) * (p[:, 1] > .45)
 def shape(c, p):
     y, z = p[:, 1], p[:, 2]; F = flare(c, WB / 2, -WB / 2, .34, .36); s, t, f, r = basic(c, p, F); low = smax(smax(s, t, np.interp(z, [-2., .3, 1.2, 1.9], [.10, .07, .14, .14])), smax(f, r, .001), .05); a, b = cabin(c, p, False, 2.5); cab = smax(smax(a, b, .09), .74 - y, .05); cab = smax(cab, -(z + 2.12), .05); return smax(smin(low, cab, .06), np.interp(z, BOT[:, 0], BOT[:, 1]) - y, .015) + dent(p)
 sk = K.form(shape); f = sk.f; XW = ([-1.9, -1.568, -1.187, -.86], [.448, .459, .480, .473])
@@ -69,7 +69,7 @@ def make():
     c.lamp(S('drlamp', zone=front), .012, wall='black', inner=[(S('drl'), 'drl', 0)])
     c.mat(S('mask', zone=front), 'black'); c.mat(S('lipf', zone=front), 'black'); i = c.sink(S('grille', zone=front), .055, 'void', 'black'); c.grid(i, .030, lambda V: hexgrid(V[:, 1] + .01, V[:, 0] / 1.5, .024, .0016), m_(.020, .35), .010, .010)
     c.mat(S('nos', zone=lambda p: p[:, 2] > 1.7), 'void')
-    mir = m_(.35, .15, .9); c.lamp(S('lamp', zone=front), .030, wall='black', inner=[(S('lamp_in'), m_(.14, .22, .85), 0), (S('lamp_p'), m_(.55, .08, 1.), 0)] + [(S(f'lamp_d{k}'), 'drl', 0) for k in (1, 2, 3, 4)], bowl=m_(.040, .22, .6), lens=.10); strip(c, S('lamp_ring', False, front), .003, m_(.35, .2, .8), -2.)
+    mir = m_(.35, .15, .9); c.lamp(S('lamp', zone=front), .030, wall='black', inner=[(S('lamp_in'), m_(.42, .22, .35), 0), (S('lamp_p'), m_(.05, .05, .3), -.006)] + [(S(f'lamp_d{k}'), 'drl', 0) for k in (1, 2, 3, 4)], bowl=m_(.20, .30, .25), lens=.06); strip(c, S('lamp_ring', False, front), .003, m_(.35, .2, .8), -2.)
     c.lamp(S('mark', zone=front), .006, wall='black', inner=[(S('mark_l'), m_((.45, .30, .20), .2, .3, .8), 0)])
     # tail
     c.lamp(S('tail', zone=rear), .012, wall='black', inner=[(S('bar'), m_((.22, .006, .005), .15, 0, .4), 0), (S('brk'), 'brake', 0), (S('ind'), m_((.20, .10, .06), .15, .3, .8), 0)], lens=.12)

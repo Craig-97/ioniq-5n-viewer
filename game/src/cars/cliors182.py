@@ -9,7 +9,10 @@ def shape(c, p):
     fl = flare(c, WB / 2, -WB / 2, .292, .335); h = hips(c, WB / 2, -WB / 2, y0=(.70, .64), y1=(.72, .72), reach=((.50, .95), (.52, .95)))
     s, t, f, r = basic(c, p, lambda z, y: fl(z, y) + h(z, y)); a, b, w = cabin(c, p, True); y, z = p[:, 1], p[:, 2]
     top = np.where(z < .25, b, smin(t, b, .03)); q = smax(smax(smax(s, a, .045), top, .06), smax(f, smax(r, w, .04), .001), .05); return smax(q, np.interp(z, BOT[:, 0], BOT[:, 1]) - y, .015)
-sk = K.form(shape); f = sk.f
+LINES = [('side', (-.95, -.55, 0, .50, .92), (.330, .318, .305, .296, .292), .008, .009, 1, .08, (.2, .2)),      # foot of the doors, waist under the windows, the two folds of the bonnet, edge of the rear bumper
+    ('side', (-1.60, -1.2, -.6, 0, .55, 1.0), (.800, .812, .806, .786, .768, .760), .003, .008, -1, .10, (.3, .35)),
+    ('top', (.92, 1.15, 1.40, 1.62, 1.80), (.47, .44, .39, .33, .27), .005, .006, 1, .08, (.22, .14))]
+sk0 = K.form(shape); sk = K.form(lambda c, p: shape(c, p) - press(p, LINES)); f = sk.f
 GREY = (.120, .123, .130)
 def wheel(lod):
     """16 inch, eight flat spokes, round middle with a ring of small bolts"""

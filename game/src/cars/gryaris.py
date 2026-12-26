@@ -4,7 +4,12 @@ from lib.kit import *; from lib import wheels as W; from lib.form import *; from
 K = Kit('gryaris', ('mask', 'gtop', 'gmid', 'fogin', 'duct', 'fin1', 'fin2', 'blade0', 'blade1', 'blade2', 'blade3', 'lamp_drl', 'lamp_fin', 'lamp_finb', 'lamp_r1', 'lamp_r2', 'lamp_r3', 'lamp_l1', 'lamp_l2', 'lamp_l3', 'slit', 'tail', 'tail_cell', 'tail_ind', 'tail_rev', 'tail_brk', 'bar_u', 'bar_l', 'diff')); WB = K.wb; SP = K.SP
 A = dict(under=2.5, k=(.05, .045, .06), bottom=((-2.2, .27), (-1.6, .27), (-1.0, .255), (1.0, .215), (2.2, .17)))
 def side(c): h = hips(c, WB / 2, -WB / 2, y0=(.70, .64), y1=(.74, .76), reach=((.55, 1.0), (.62, 1.05))); return lambda z, y: h(z, y) + c('tl') * bell((z + 1.56) / .22) * bell((y - .945) / .085)
-sk = K.form(lambda c, p: hatch(c, p, WB, .315, .36, side=side(c), **A)); f = sk.f; sk0 = sk; ROOFX = ([-1.3, -1.18, -.9, -.3, .1, .4], [.47, .485, .53, .565, .575, .57])
+LINES = [('front', (16, 30, 35, 41, 47, 53, 59, 66, 74), (.562, .565, .566, .575, .590, .613, .645, .675, .70), .011, .015, -1, .085, (12, 9)),      # traced from photographs: the ridge under the lamps, foot of the doors, waist, tailgate, bonnet
+    ('side', (-.60, -.17, .34, .67, .88), (.372, .330, .312, .285, .272), .012, .012, 1, .09, (.22, .14)),
+    ('side', (-.93, -.60, -.15, .37, .85, 1.12), (.868, .842, .789, .749, .738, .74), .002, .006, -1, .12, (.55, .35)),
+    ('rear', (-1, 12, 24, 32, 41, 50), (.772, .770, .765, .761, .768, .79), .007, .008, 1, .06, (0, 12)),
+    ('top', (.95, 1.23, 1.49, 1.72, 1.95), (.50, .515, .53, .52, .47), .004, .006, 1, .07, (.25, .2))]
+sk0 = K.form(lambda c, p: hatch(c, p, WB, .315, .36, side=side(c), **A)); sk = K.form(lambda c, p: hatch(c, p, WB, .315, .36, side=side(c), **A) - press(p, LINES)); f = sk.f; ROOFX = ([-1.3, -1.18, -.9, -.3, .1, .4], [.47, .485, .53, .565, .575, .57])
 def wheel(lod):
     n = (84, 36)[lod]; R, rim = SP['radiusF'], .2286; dark = (.018, .019, .021)
     sp = [[(.03, -.018), (.075, -.016), (.11, -.0105), (.17, -.0062), (.2345, -.0030), (.2345, .0030), (.17, .0062), (.11, .0105), (.075, .016), (.03, .018)]]
