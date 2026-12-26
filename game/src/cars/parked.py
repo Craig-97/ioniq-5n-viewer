@@ -15,7 +15,7 @@ def lum(c): return c @ np.array([.21, .72, .07])
 CFG = {
  'citroen-c3': dict(len=3.941, mats={'Carro_Pintura': 'paint', 'Carro_Roda': 'rim', 'Carro_Refletor': 'keep', 'FrontColor': 'dark'}, y=(.47, .80)),
  'kia-sportage': dict(len=4.515, mats={'mirror': 'chrome', '#': 'auto'}, y=(.53, .52)),
- 'mercedes-sprinter': dict(len=5.91, mats={'Carrosserie': 'white', 'Vitre': 'glass'}, y=(.50, .72)),
+ 'mercedes-sprinter': dict(len=5.91, cut=True, mats={'Carrosserie': 'white', 'Vitre': 'glass'}, y=(.50, .72)),
  'peugeot-3008': dict(len=4.447, mats={'CarPaint': 'paint', 'rims_black': 'steel', 'wheel.001': 'tyre', 'Material.007': 'glass', 'Material.012': 'glass', 'Metal_Bling': 'chrome', 'Material.lar': 'red', 'Material.021': 'red'}, y=(.43, .85)),
  'renault-duster': dict(len=4.315, mats={'varnish': 'paint', 'metal_dark': 'steel', 'metal': 'rim', 'glass': 'glass'}, y=(.52, .86)),
  'hyundai-tucson': dict(len=4.475, mats={'varnish': 'paint', 'metal_dark': 'steel', 'metal': 'rim', 'brakes': 'steel'}, y=(.45, .60)),
@@ -65,9 +65,17 @@ def own(id):
     d = json.load(open(H + '/data/' + id + '.json')); n = glb.load(AST + 'cars/' + id + '.glb'); b, g = rt.assemble(n, d, 0); o = [strip(p) for p in b]
     for p in g: p = strip(p); p['C'][:] = K['glass'][0]; p['P'][:] = 0; p['M'][:] = 0; p['R'][:] = .04; p['L'][:] = 0; o.append(p)
     return join(o), d['length']
+def reds(b): return (b['C'][:, 0] > .2) & (b['C'][:, 1] < .5 * b['C'][:, 0]) & (b['P'] < .5)
+def cut(b, L):
+    """tail lamps that are only a picture on the body: cut out along their edge, one red, so that thinning cannot smear them"""
+    from scipy.spatial import cKDTree; V = b['V']; r = reds(b) & (V[:, 2] < -L / 2 + .6) & (np.abs(V[:, 0]) > .55); f = r[b['F']].sum(1) > 1; x, y = take(b, f), take(b, ~f)
+    x['C'][:] = K['red'][0]; x['P'][:] = 0; x['R'][:] = K['red'][3]; q = reds(y) & (y['V'][:, 2] < -L / 2 + .6); t = cKDTree(y['V'][~q]); i = t.query(y['V'][q])[1]
+    for k in ('C', 'P', 'R'): y[k][q] = y[k][~q][i]
+    return join([strip(x), strip(y)])
 def thin(b, n, err, wn, wc, w=0):
-    pa = (b['P'][b['F']].mean(1) > .5); o = []; a = len(b['F'])
-    for sel, share in ((pa, .5), (~pa, .5)):
+    pa = (b['P'][b['F']].mean(1) > .5); o = []; a = len(b['F']); re_ = reds(b)[b['F']].all(1) if b.get('cut') else pa & False; b = {k: v for k, v in b.items() if k != 'cut'}
+    if re_.any(): o.append(strip(simplify(take(b, re_), max(300, int(n * .04)), wn=wn, wc=wc, err=err, flags=0 | 4)))
+    for sel, share in ((pa & ~re_, .5), (~pa & ~re_, .5)):
         x = take(b, sel); t = int(n * share)
         if not len(x['F']): continue
         x = weld(x, w, .5) if w else x
@@ -92,7 +100,7 @@ def wrap(b, n, h=.032, off=.028):
     for k in ('C', 'P', 'M', 'R', 'L', 'A'): q[k] = np.einsum('ij,ij...->i...', W, at(k)[i])
     q['P'] = np.round(q['P']); q['C'][q['P'] > .5] = .03; return strip(simplify(q, n, wn=.012, wc=.07, err=.2, flags=4))
 def make(id):
-    own_ = id in OWN; b, L = own(id) if own_ else source(id); V = b['V']
+    own_ = id in OWN; b, L = own(id) if own_ else source(id); c_ = not own_ and CFG[id].get('cut'); b = cut(b, L) if c_ else b; V = b['V']
     b = take(b, grow(b, seen(V, b['F'], 110, .007, -.12))); pl = [[], []]
     if not own_:
         c = CFG[id]; t = TXT[list(CFG).index(id)]; V = b['V']
@@ -100,7 +108,7 @@ def make(id):
             y = c['y'][rear]; s = -1 if rear else 1; m = (np.abs(V[:, 0]) < .2) & (np.abs(V[:, 1] - y) < .06); z = (V[m, 2] * s).max() * s if m.any() else s * L / 2
             for f in (0, 1): pl[f].append(strip(plate(t, bool(rear), (0, y, z + s * .012), 3, far=bool(f))))
     al = join([b, *pl[0]]); occ = trimesh.Trimesh(al['V'], al['F'], process=False); r = []
-    for l, (n, e, wn, wc, w) in enumerate(((25000, .0016, .035, .03, 0), (7000, .006, .03, .04, .002))): r.append(bake(join([thin(b, n, e, wn, wc, w), *pl[l]]), occ, 48, floor=.05))
+    for l, (n, e, wn, wc, w) in enumerate(((25000, .0016, .035, .03, 0), (7000, .006, .03, .04, .002))): r.append(bake(join([thin(dict(b, cut=1) if c_ else b, n, e, wn, wc, w), *pl[l]]), occ, 48, floor=.05))
     for n in (1900, 300): r.append(wrap(r[0], n))
     for x in r: x['L'][:] = 0
     pickle.dump(dict(L=L, w=float(np.percentile(np.abs(b['V'][:, 0]), 99)) * 2, h=float(b['V'][:, 1].max()), lods=r), open(OUT + id + '.pkl', 'wb')); print(id, len(b['F']), [len(x['F']) for x in r], np.ptp(b['V'], 0).round(2), flush=True)
