@@ -2,14 +2,14 @@
 // Colour of the light and shadow come from the same maps as the ground they stand on; they grow out of the ground over the last metres of the reach, so none pops up.
 import * as T from './vendor/three.min.js';
 import {VERT, AIR, OUT, lightGLSL, SUN, SUNC as SC} from './surface.js';
-const CELL = 16, MOST = 150, TUFTS = 420, f5 = v => v.map(x => x.toFixed(5)).join(',');
+const CELL = 16, MOST = 320, TUFTS = 900, f5 = v => v.map(x => x.toFixed(5)).join(',');
 export function buildWeeds(buf, map, uni, group, G, layer, smooth, rough) {
   const n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), at = (A, [o, k]) => new A(buf.slice(4 + n + o, 4 + n + o + k * A.BYTES_PER_ELEMENT));
   const eye = {value: new T.Vector4()}, mat = new T.ShaderMaterial({side: T.DoubleSide, alphaToCoverage: true, blending: 5, blendEquation: 100, blendSrc: 201, blendDst: 200, blendSrcAlpha: 200, blendDstAlpha: 201, uniforms: {...uni, tWeed: {value: map}, eyeR: eye}, vertexShader: VERT + `uniform vec4 wxA,wxB;uniform vec3 wsky;
 attribute vec3 nor;attribute vec4 a,b;uniform sampler2D tNear;uniform vec4 eyeR;varying vec2 vU;varying vec3 vN,vS,vE;varying float vK;const vec3 SUND=vec3(${f5([SUN.x, SUN.y, SUN.z])});const vec3 SUN0=vec3(${f5([...SC])});
 #define SUNC (SUN0*wxA.x)
 ` + lightGLSL(G) + `
-void main(){float c=cos(b.x),s=sin(b.x),k=a.w*smoothstep(eyeR.w,eyeR.w-6.,distance(a.xyz,eyeR.xyz));vec3 q=position*k;q=vec3(q.x*c+q.z*s,q.y,q.z*c-q.x*s);vN=vec3(nor.x*c+nor.z*s,nor.y,nor.z*c-nor.x*s);float h=clamp(position.y/b.z,0.,1.),w=wxB.w*1.4+a.x*.7+a.z*.5;
+void main(){float c=cos(b.x),s=sin(b.x),k=a.w*smoothstep(eyeR.w,eyeR.w*.5,distance(a.xyz,eyeR.xyz));vec3 q=position*k;q=vec3(q.x*c+q.z*s,q.y,q.z*c-q.x*s);vN=vec3(nor.x*c+nor.z*s,nor.y,nor.z*c-nor.x*s);float h=clamp(position.y/b.z,0.,1.),w=wxB.w*1.4+a.x*.7+a.z*.5;
 q.xz+=(vec2(sin(w),cos(w*.83))*.05+vec2(sin(w*3.3+b.y*40.),cos(w*2.9))*.02)*q.y*h;q.y*=1.-.45*wxA.w;vec3 p=a.xyz+q;vec4 mv=modelViewMatrix*vec4(p,1.);vP=p;vD=back_()*mv.xyz;gl_Position=projectionMatrix*mv;
 Lit L=lightAt(a.xz,vec2(0.),vec2(0.));vS=SUNC*L.sun*mix(.45,1.,smoothstep(.0,.7,h));vE=L.E*mix(.42,1.05,h);vU=uv;vK=b.y;}`,
   fragmentShader: AIR + `uniform sampler2D tWeed;uniform float cut;varying vec2 vU;varying vec3 vN,vS,vE;varying float vK;
