@@ -38,7 +38,7 @@ float bd=1.-pm*finish.y*(1.-me)*.85;if(pm>.4&&me>.02){vec3 q=vO*900.;float e=1.-
 vec3 F0=mix(vec3(.04),b,me)*bd,r=reflect(-V,N);vec3 o=b*(1.-me)*(SUNC*nl*sh+E*ao);o+=glint(N,V,max(ro,.12),1.)*sh*(F0+(1.-F0)*bd*pow(1.-max(dot(V,normalize(V+SUND)),0.),5.));float so=clamp(ao*1.25-.1,0.,1.);
 o+=around(r,ro)*(F0+(max(vec3(1.-ro),F0)-F0)*f*bd)*so*(1.-.35*ro);
 if(pm>.01){float cc=finish.y*pm,fc=.05+.95*f;o*=1.-fc*cc;o+=around(r,.02)*fc*cc*so+glint(N,V,.075,.05)*sh*cc;}
-float l=vM.w;if(l>.1){vec3 e=l<.3?vec3(1.,1.,1.04)*lamps.x:l<.5?vec3(1.,.03,.012)*lamps.y:l<.7?vec3(1.,.03,.012)*lamps.z:l<.9?vec3(1.,.38,.02)*0.:vec3(.9)*lamps.w;o+=e;}
+float l=vM.w;if(l>.1){vec3 e=l<.3?vec3(1.,.985,.95)*lamps.x*(.10+1.35*pow(max(dot(N,V),0.),7.))*(.72+.28*sin(vO.x*420.)*sin(vO.y*420.)):l<.5?vec3(1.,.03,.012)*lamps.y:l<.7?vec3(1.,.03,.012)*lamps.z:l<.9?vec3(1.,.38,.02)*0.:vec3(.9)*lamps.w;o+=e;}
 gl_FragColor=vec4(air(o),1.);` + OUT;
 const GLASS = AIR.replace('varying vec3 vP,vD;', 'varying vec3 vP,vD,vN,vO;varying vec4 vC,vM;') + GLINT + ENV + `uniform float fade;void main(){vec3 V=normalize(-vD),N=normalize(vN);if(dot(N,V)<0.)N=-N;float f=.04+.96*pow(1.-max(dot(N,V),0.),5.);vec3 r=reflect(-V,N),c=around(r,.0)*f+glint(N,V,.06,.04)*sunV;float dark=mix(.42,.86,smoothstep(.2,.02,vC.g));gl_FragColor=vec4(air(c+vec3(.004)*dark),clamp(dark+f*.5,0.,1.)*(fade>0.?fade:1.+fade));` + OUT;
 // The dark patch under a car lies on the road itself: the height of the ground is read at 5 x 9 points below the car and the patch is bent over them. A flat one sinks into every crest and kerb.
