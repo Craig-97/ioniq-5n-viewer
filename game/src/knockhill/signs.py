@@ -40,9 +40,7 @@ def cata(k):
     W,H=192*k,48*k; im=Image.new('RGB',(W,H),(240,243,243)); word(im,(.05*W,.20*H,.46*W,.66*H),'CATA',(24,84,168),'bi',.06,heavy=5); word(im,(.425*W,.20*H,.95*W,.66*H),'CLEAN',(28,138,74),'bi',.06,heavy=5)
     word(im,(.14*W,.76*H,.86*W,.86*H),'CLEANS   ·   PROTECTS   ·   RESTORES',(60,90,130),'bold'); return im
 def purple(k): return Image.new('RGB',(112*k,48*k),(60,34,110))      # free
-def ents(k):
-    """only the end of the name shows in the owner's video, behind the mirror"""
-    W,H=320*k,48*k; im=Image.new('RGB',(W,H),(190,26,42)); word(im,(.54*W,.24*H,.96*W,.74*H),'ENTS.COM',(248,240,238),'bold',heavy=4); return im
+def ents(k): return Image.new('RGB',(320*k,48*k),(190,26,42))      # free
 def marker(k): W,H=96*k,48*k; im=Image.new('RGB',(W,H),(242,243,242)); d=ImageDraw.Draw(im); d.rectangle((1,1,W-2,H-2),outline=(60,62,64),width=k); word(im,(.09*W,.24*H,.91*W,.76*H),'BRAKE',(20,20,22),'bi',.05,heavy=6); return im
 def jclark(k):
     W,H=192*k,96*k; im=Image.new('RGB',(W,H),(30,27,30)); d=ImageDraw.Draw(im); w=(246,244,242); cx=.10*W; y=.5*H; b=int(.075*H)

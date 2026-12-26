@@ -64,7 +64,7 @@ Published lap length (about 2.04 km) and climb (37 m, 121 ft) came from search s
 
 ## Made here
 
-All textures except the satellite colours are drawn by the scripts in this folder: asphalt, grass, gravel, trees, clouds, boards, cladding. The boards are redrawn by `signs.py` from the 2026 stills; the scripts draw letters, nothing is cut from a frame. What the stills leave blurred was read from Knockhill's own photographs of 2025 and 2026 (looked at only). Two boards stay unread and carry no invented words: the red board with the white lozenge before the hairpin, and the first half of the "...ENTS.COM" board at the exit of Clark's. The names on them belong to the sponsors.
+All textures except the satellite colours are drawn by the scripts in this folder: asphalt, grass, gravel, trees, clouds, boards, cladding. The boards are redrawn by `signs.py` from the 2026 stills; the scripts draw letters, nothing is cut from a frame. What the stills leave blurred was read from Knockhill's own photographs of 2025 and 2026 (looked at only). Two boards could not be read and are replaced: the red one with the white lozenge before the hairpin by the Caber Coffee Co board that hung right below it, and the half-hidden "...ENTS.COM" at the exit of Clark's by the John Young Signs board that hangs under the stand of that corner. The names on them belong to the sponsors.
 
 ## Building it again
 

@@ -235,7 +235,7 @@ G=along('L3',1.75); d0=LineString(np.array([b for b in BB if b['nm']=='L3'][0]['
 def run_(cell,a,b,h=1.02,legs=.34):
     m=max(1,int(round((b-a)/3.4)))
     for i in range(m): p,q=G(d0+a+(b-a)*i/m),G(d0+a+(b-a)*(i+1)/m); sign(p,q,0,h,cell,u=(i/m,(i+1)/m),ya=base(*p)+legs,yb=base(*q)+legs)
-for cell,a,b in(('strath',0.,7.1),('red0',7.1,10.4),('s_john',10.6,18.6),('s_loz',18.8,28.)): run_(cell,a,b)
+for cell,a,b in(('strath',0.,7.1),('red0',7.1,10.4),('s_john',10.6,18.6),('s_caber',18.8,28.)): run_(cell,a,b)
 for cell,a,b,h,legs in(('cata',(-384.0,11.2),(-389.9,5.9),2.15,2.4),('s_aiir',(-390.8,4.7),(-393.45,-.1),2.15,2.3)):
     a,b=np.array(a),np.array(b); y=max(base(*a),base(*b)); sign(a,b,y+legs,h,cell); e=(b-a)/np.hypot(*(b-a)); o=np.array([e[1],-e[0]])*.12
     for f_ in(.06,.36,.66,.94): p=a+(b-a)*f_+o; SP.box([p[0],base(*p)-.2,p[1]],(.11,.11,y+legs+h-base(*p)),0.,'c_silver',skip=('top',))
@@ -247,7 +247,7 @@ b=[b for b in BB if b['nm']=='L3'][0]; q=np.arange(1237.,1560.,4.1); la=np.inter
 for (p,y),(p2,y2) in zip(PR[:-1],PR[1:]):
     SP.box([p[0],y-.2,p[1]],(.10,.10,1.32),0.,'c_silver',skip=('top',)); [bar([p[0],y+hh,p[1]],[p2[0],y2+hh,p2[1]],w_,'c_white') for hh,w_ in((1.10,.11),(.78,.05),(.46,.05))]
 # red board on the bank at the exit of Clark's
-a,b=np.array([31.75,299.4]),np.array([34.55,308.4]); a,b=[p+np.array([.95,-.30])*1.1 for p in(a,b)]; sign(a,b,0,1.0,'ents',ya=max(base(*a)+.05,base(32.2,303.2)+.5),yb=max(base(*b)+.05,base(33.6,307.7)+.5))
+a,b=np.array([31.75,299.4]),np.array([34.55,308.4]); a,b=[p+np.array([.95,-.30])*1.1 for p in(a,b)]; sign(a,b,0,1.0,'s_jys',ya=max(base(*a)+.05,base(32.2,303.2)+.5),yb=max(base(*b)+.05,base(33.6,307.7)+.5))
 # ------------------------------------------------------------------ paddock: transporters, awnings, vans, cars
 rv=np.random.default_rng(12)
 pit_props.setup(globals()); from pit_props import truck,tent,car

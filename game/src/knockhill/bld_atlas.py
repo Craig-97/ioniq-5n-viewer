@@ -3,7 +3,7 @@ import numpy as np,cv2
 from PIL import Image,ImageDraw,ImageFont
 import pit_atlas as pa
 from pit_atlas import txt,relief,cub
-S=2; W=1024*S; HU=960; H=HU*S; Y0=2048
+S=2; W=1024*S; HU=1016; H=HU*S; Y0=2048
 CELL={'gclad':(0,0,256,128),'gsheet':(256,0,256,128),'brick':(512,0,256,128),'harl':(768,0,256,128),
  'roofg':(0,128,256,128),'roofl':(256,128,256,128),'gryclad':(512,128,256,128),'breeze':(768,128,128,128),'fasg':(896,128,128,64),'slate':(896,192,128,64),
  'racectl':(0,256,1024,72),
@@ -12,7 +12,7 @@ CELL={'gclad':(0,0,256,128),'gsheet':(256,0,256,128),'brick':(512,0,256,128),'ha
  's_office':(0,488,192,40),'s_media':(192,488,192,32),'s_toilets':(384,504,128,32),'s_ladies':(512,504,96,32),'s_gents':(608,504,96,32),'s_time':(704,504,64,32),
  's_break':(0,528,192,64),'s_hot':(192,536,192,64),'s_lic':(384,536,192,64),'s_medic':(576,536,160,32),'s_recep':(576,568,96,24),'s_noentry':(736,536,64,80),'s_helmet':(672,568,64,24),
  's_gsg':(0,600,512,56),'s_wheels':(512,600,192,56),'oldwood':(800,520,224,64),'s_way':(704,616,96,88),'s_asm':(800,584,160,32),'greenchk':(800,616,128,64),'teal':(960,584,64,32),'s_wc':(928,616,96,32),'s_k':(928,648,48,48),'olive2':(976,648,48,48),'s_pad1':(0,656,48,48),
- 's_aiirend':(0,704,512,80),'s_john':(512,704,400,52),'s_brk50':(912,704,52,52),'s_loz':(0,784,448,50),'s_welc':(512,756,384,100),'s_main':(896,756,88,104),'s_aiir':(0,860,256,100),'s_mack':(256,860,224,72),'f_uk':(480,860,128,72),'f_sal':(608,860,128,72),'f_lion':(736,860,128,72)}
+ 's_aiirend':(0,704,512,80),'s_john':(512,704,400,52),'s_brk50':(912,704,52,52),'s_caber':(0,784,448,50),'s_jys':(0,960,512,54),'s_welc':(512,756,384,100),'s_main':(896,756,88,104),'s_aiir':(0,860,256,100),'s_mack':(256,860,224,72),'f_uk':(480,860,128,72),'f_sal':(608,860,128,72),'f_lion':(736,860,128,72)}
 def page():
     A=np.full((H,W,3),.5,'f4'); N=np.zeros((H,W,3),'f4'); N[...,2]=.3
     def put(n,a,hh=None,k=.2,gl=.3):
@@ -101,9 +101,19 @@ def page():
         fit(im,d,w*.03,h*.5,'JOHN YOUNG','x',h*.62,w*.40,(30,32,40),'lm'); g=Image.new('L',(w,h),0); txt(g,(w*.65,h*.5),'SIGNS','x',h*.98,255,'mm'); o=Image.new('L',(w,h),0); txt(o,(w*.65,h*.5),'SIGNS','x',h*.98,255,'mm',0,int(h*.05),255); im.paste((40,30,24),(0,0),o); c=np.linspace(0,1,h)[:,None,None]*np.array([-30,-95,-30])+np.array([246,176,48]); im.paste(Image.fromarray(np.repeat(c,w,1).astype('u1')),(0,0),g)
         d.rounded_rectangle((w*.90,h*.10,w*.985,h*.90),h*.16,fill=(30,62,120)); d.ellipse((w*.925,h*.26,w*.960,h*.74),outline=WH,width=int(h*.09))
     sign('s_john',(240,240,238),jy)
-    # red board with a long white lozenge: its red block letters could not be made out in any picture, so there are none
-    def loz(im,d,w,h): m=np.linspace(-1,1,80); y=h*.47*(1-np.abs(m)**3.2)**.75; x=w*.52+m*w*.44; d.polygon([*zip(x,h/2-y),*zip(x[::-1],h/2+y[::-1])],fill=(244,244,242))
-    sign('s_loz',(204,26,36),loz); sign('s_brk50',(244,245,244),many(box(0,0,1,1,(60,62,64),),box(.03,.03,.97,.97,(244,245,244)),T('50','x',.66,(20,20,22))))
+    # before the hairpin a red board hangs that no picture shows clearly; the coffee roasters' board hung right below it, the same length, in Knockhill's photograph of the fence
+    def caber(im,d,w,h):
+        D=(48,50,54); O=(232,128,62); fit(im,d,w*.115,h*.52,'CABER','b',h*.80,w*.29,D,'lm'); fit(im,d,w*.445,h*.52,'COFFEE','b',h*.80,w*.31,O,'lm'); fit(im,d,w*.775,h*.52,'C','b',h*.80,w*.1,O,'lm'); fit(im,d,w*.848,h*.40,'O','b',h*.46,w*.1,O,'lm'); d.rectangle((w*.850,h*.68,w*.883,h*.74),fill=O)
+        def knot(x,k):       # ribbon: a loop over two crossed legs
+            t=max(2,int(h*.06)); r=h*.15; d.ellipse((x-r,h*.12,x+r,h*.12+2*r),outline=D,width=t); d.line([(x-r*.8,h*.36),(x+r*1.25,h*.86)],fill=D,width=t); d.line([(x+r*.8,h*.36),(x-r*1.25,h*.86)],fill=D,width=t); d.line([(x-r*1.25,h*.84),(x+r*1.25*k,h*.84)],fill=D,width=t)
+        knot(w*.052,0.); knot(w*.945,1.)
+    sign('s_caber',(238,236,230),caber)
+    # exit of Clark's: only "...ENTS.COM" of the board there can be seen in the owner's video; this one hangs under the stand of the same corner in Knockhill's photographs of 2025/26
+    def jys(im,d,w,h):
+        q=np.random.default_rng(3); [d.polygon([(x,h),(x+w*q.uniform(.03,.10),h*q.uniform(-.2,.5)),(x+w*q.uniform(.05,.16),h)],fill=(int(q.uniform(206,232)),int(q.uniform(52,92)),28)) for x in q.uniform(-.05,1,26)*w]
+        def ol(x,y,t,s,c,o,k,W_): L=d.textlength(t,font=ImageFont.truetype(pa.FT['x'],int(s))); s*=min(1,W_/L); txt(im,(x,y),t,'x',s,c,'lm',0,int(h*k),o)
+        ol(w*.03,h*.52,'JOHN YOUNG',h*.62,(42,40,44),WH,.045,w*.32); ol(w*.375,h*.50,'SIGNS',h*.92,(248,176,44),(30,24,22),.06,w*.24); txt(im,(w*.635,h*.80),'.co.uk','b',h*.24,WH); ol(w*.72,h*.30,'Signage',h*.34,WH,(60,20,14),.02,w*.2); ol(w*.72,h*.70,'Sports Trophies',h*.34,WH,(60,20,14),.02,w*.26)
+    sign('s_jys',(216,50,26),jys); sign('s_brk50',(244,245,244),many(box(0,0,1,1,(60,62,64),),box(.03,.03,.97,.97,(244,245,244)),T('50','x',.66,(20,20,22))))
     def welc(im,d,w,h):
         fit(im,d,w*.275,h*.20,'WELCOME TO','b',h*.13,w*.3); fit(im,d,w*.275,h*.45,"SCOTLAND'S NATIONAL",'x',h*.22,w*.49); fit(im,d,w*.275,h*.72,'MOTORSPORT CENTRE','x',h*.22,w*.49); mark(im,(w*.77,h*.48),h*.72)
     sign('s_welc',(20,21,24),welc)
