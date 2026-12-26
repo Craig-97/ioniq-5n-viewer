@@ -62,6 +62,8 @@ The mouse looks round, or steers if you choose that under Controls (left button 
 | `test/` | Checks, below |
 
 - **Karting** on Knockhill's own kart track: a race or a time trial. Outline from the laser survey; walls, kerbs, red paint, lamps, grid and finish line read off an aerial photograph. The kart is drawn after Knockhill's Sodi karts (`src/cars/kart.py`, its printed skin `src/cars/kart_print.py`).
+- **Rally experience** (`js/rally.js`, `view/rally.js`): Knockhill's own stage on the hillside, both ways round, in the rally school's Fiesta. The whole day (five runs, four in reverse, one marked run on the notes, a ride beside the instructor), a single timed run, or the ride alone. The co-driver's notes are worked out from the road and can be read aloud by the browser; cones fall over. The school's cars also run the stage in practice, track days and free roam, and in free roam you can walk up to one and take it out.
+- **Loose ground** (`SURFACE` in `js/ground.js`, tyres in `js/physics.js`): dusty tarmac, gravel, mud and standing water, each with its own grip, slip at which it holds best, drag and roughness. Mud stays in the tread and costs grip on the tarmac after it.
 - **Weather** (`js/weather.js`, `view/weather.js`): sunny, overcast, rain, snow, or changing. It alters grip on every kind of ground for every car, puddles lift tyres at speed, and in changing weather the driven line dries first. Wet grip is set so that a lap takes about 11 to 12 % longer, as for BTCC cars at Knockhill (about 57 s against 51 s); grip on snow, paint, kerbs and grass is estimated.
 - **Parked cars and vans** (`src/cars/parked.py`, `view/parked.js`): 27 kinds, each one mesh in four levels of detail (about 25 000, 7 000, 1 900 and 300 triangles) switched at 16, 48 and 130 m; only those in the picture are drawn. Their places come from `src/knockhill`, which also throws their shadows. Makers in `assets/standing.json`.
 - **Paddock and buildings** (`src/cars/stands.py`): race lorries, awnings, trailers, shelters, booths, windows, doors and shutters, built from sizes; picnic table, generator, tool chest and chair from Poly Haven (CC0). Same levels of detail.
@@ -78,6 +80,7 @@ The mouse looks round, or steers if you choose that under Controls (left button 
 - `node test/weather.mjs`: laps by different cars in every weather and an hour of changing weather.
 - `node test/walk.mjs`: gets out at every starting place, walks about for four minutes at each, finds the karts.
 - `node test/kart.mjs`: kart laps, pull and braking. `LAP=kart` or `LAP=reverse` before `node test/contacts.mjs` races that layout.
+- `node test/rally.mjs`: the rally stage both ways, a whole run with notes and marks, and the school's cars running for four minutes. `node test/keys.mjs .85 .18 1 rally` (or `rallyback`) drives it on a keyboard.
 
 ```bash
 node test/tests.mjs                       # speeds, braking and grip against published figures
@@ -98,6 +101,7 @@ These run in Chromium without a graphics card. The frame rate on a real one, and
 ## Known and estimated
 
 - Kart: shape drawn by eye from pictures, grip and gearing set so that laps agree with what Knockhill publishes (34 to 36 s average) and with its timing sheets (best of a July Pro session 34.4 s). The published record is 31.85 s. The place of the grid for the reverse layout is an estimate.
+- Rally stage: the loop we could trace is 1,050 m; Knockhill advertises a mile, so its runs probably take in link roads we leave out. Line, width and heights are measured; where gravel and mud lie, how many bales and cones there are and where they stand are estimates. Rally Fiesta: power, front-wheel drive, five gears and hydraulic handbrake are published; weight, torque curve, final drive, tyres and suspension are estimated. It takes about 8.4 s to 60 mph here against the 7.5 s advertised. Marks out of 100 are our own scheme.
 Published and used as given: size, weight, power, torque, top speed. Estimates: tyre curves (tuned until acceleration, braking and cornering match published tests), gear speeds of N e-Shift, paint shades, the sounds.
 
 Sources and licences of the data are on the game's credits page, `credits.html`. It has to stay with the game: the map and survey licences ask for it.
