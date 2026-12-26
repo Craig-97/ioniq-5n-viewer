@@ -41,7 +41,8 @@ vec3 glint(vec3 N,vec3 V,float rough,float f0){vec3 H=normalize(V+SUND);float a=
 `, CARSUN = CARS;
 const LIGHT = G => `uniform sampler2D tFine,tLight,tGeo,tIdx;uniform vec4 near;const vec3 LUM=vec3(.2126,.7152,.0722);
 struct Lit{float sun;vec3 E;float wear;vec3 N;};
-Lit lightAt(vec2 p,vec2 dx,vec2 dy){Lit o;vec2 u=(p-near.xy)*near.z;vec3 g=texture2D(tGeo,u).rgb,e=texture2D(tLight,u).rgb;o.E=e*e*wsky*${G.imax.toFixed(3)};o.sun=g.b;o.wear=0.;vec2 n=(g.rg-.5)*${(2 / 1.4).toFixed(5)};o.N=vec3(n.x,sqrt(max(.05,1.-dot(n,n))),n.y);
+Lit lightAt(vec2 p,vec2 dx,vec2 dy){Lit o;vec2 u=(p-near.xy)*near.z;vec3 g=texture2D(tGeo,u).rgb,e=texture2D(tLight,u).rgb;o.E=e*e*wsky*${G.imax.toFixed(3)};{vec3 f_=wsky*vec3(.130,.180,.130);o.E=sqrt(o.E*o.E+f_*f_);}      // deep shade still gets light through the leaves and off the ground around
+o.sun=g.b;o.wear=0.;vec2 n=(g.rg-.5)*${(2 / 1.4).toFixed(5)};o.N=vec3(n.x,sqrt(max(.05,1.-dot(n,n))),n.y);
  vec2 c=(p-near.xy)/${G.cell.toFixed(1)};ivec2 ci=ivec2(floor(c));if(ci.x>=0&&ci.y>=0&&ci.x<${G.cells}&&ci.y<${G.cells}){vec4 id=texelFetch(tIdx,ci,0);if(id.b>.5){
   const vec2 S=vec2(${(1 / G.w).toFixed(8)},${(1 / G.h).toFixed(8)});vec2 q=(floor(id.rg*255.+.5)*${(G.px + 2 * G.pad).toFixed(1)}+${G.pad.toFixed(1)}+fract(c)*${G.px.toFixed(1)});
   float lx=length(dx)*${(G.px / G.cell).toFixed(3)},ly=length(dy)*${(G.px / G.cell).toFixed(3)},m=max(lx,ly),far=smoothstep(7.,14.,min(lx,ly));dx*=min(1.,12./max(lx,1e-4));dy*=min(1.,12./max(ly,1e-4));
@@ -169,7 +170,7 @@ float bk=max(dot(vD/dist,SUND),0.);vec3 o=g*(SUNC*wrap*L.sun*mix(1.,cav,.8*grass
 o+=grass*g*vec3(1.15,1.30,.50)*SUNC*L.sun*(.10+.75*bk*bk*bk)*smoothstep(.25,.95,h)*.75*(1.-.7*st);     // light through the blades
 float ro=mix(.78,.58,grass);ro=mix(ro,mix(.40,.50,grass),wt);ro=mix(ro,.34,damp);float op=min(1.,dot(L.E,LUM)*1.75);o+=(glint(N,V,max(ro,.05),.04)*L.sun*(1.-pud*.6)+gleam(N,V,ro,.04)*op*(1.-pud))*mix(mix(.6,1.,damp),.10,grass)*mix(cav,1.,damp);float mir=mh*wxB.x*(1.-wxA.w)*.55*(.02+.98*pow(1.-max(V.y,0.),5.))*(1.-pud)*smoothstep(.1,.5,wxB.x);
 if(pud>.0){vec3 r=reflect(-V,N);float y=clamp(r.y,0.,1.),F=.02+.98*pow(1.-max(dot(N,V),0.),5.),v_=(-.55+sqrt(.3025+1.8*asin(y)/1.5707963))/.9;vec3 s=textureLod(tSky,vec2(atan(r.x,-r.z)/6.28318531,clamp(v_,.002,.998)),0.).rgb;s=mix(s*s*4.,skyward(r),max(wxA.y,smoothstep(.10,.02,y)));o+=s*F*pud*op;mir=max(mir,F*pud*op);}
-vec2 e=abs(vN-.5);float em=max(e.x,e.y)+n2*.03,ed=mix(smoothstep(.36,.485,em),smoothstep(.45,.49,em),max(mg,mh));if(ed>0.){vec3 l=texture2D(tLand,vL).rgb;o=mix(o,dress(wild(tDetail,l*l,1.),n2*1.4),ed);}
+vec2 e=abs(vN-.5);float em=max(e.x,e.y)+n2*.03,ed=mix(smoothstep(.42,.490,em),smoothstep(.45,.49,em),max(mg,mh));if(ed>0.){vec3 l=texture2D(tLand,vL).rgb;float sh_=mix(clamp(dot(SUNC*.8*L.sun+L.E,LUM)/dot(SUNC*.8*wxA.x+SKYC*wsky,LUM),.12,1.),1.,smoothstep(.478,.496,em));o=mix(o,dress(wild(tDetail,l*l,1.),n2*1.4)*sh_*mix(.72+.56*h,1.,smoothstep(20.,90.,dist)),ed);}      // the trees shade the far colours too
 gl_FragColor=vec4(air(o),mix(1.-mir,2.,smoothstep(.25,.7,grass)*step(.01,blades)*(1.-ed)));`],
 land: [`attribute vec4 tint;varying vec4 vC;varying vec2 vL;uniform vec4 land;uniform float lg;void main(){vC=vec4(tint.rgb*tint.rgb*lg,tint.a);put(position);vL=(vP.xz-land.xy)*land.z;}`,
 WILD + `uniform sampler2D tLand,tDetail;varying vec4 vC;varying vec2 vL;void main(){vec3 c=vC.rgb;if(vC.a>0.){vec3 l=texture2D(tLand,vL).rgb;c=mix(c,l*l,vC.a);}
