@@ -53,5 +53,7 @@ for (let i = 0; i < 900; i++) { const x = U(-330, 420), z = U(-200, 480); if (gr
 console.log('in the rough', out.length - n0); n0 = out.length;
 // ---- covers in the hard ground
 for (let i = 0; i < 400; i++) { const x = U(-230, 200), z = U(-170, 20), g = ground.at(x, z, o); if (g.kind === 3 || lapAway(x, z) < 14 || wallAway(x, z) < 1.2 || !free(x, z, 9)) continue; put('water_manhole_cover', x, z, U(0, 6.3), {grass: false, hard: false, y: -.0585, r: .4, gap: 8}); }
+// ---- the walls of tyres (src/knockhill/roam_props.py) up close: a scanned tyre over each modelled one
+{ const T = M.old_tyre, L = JSON.parse(fs.readFileSync(new URL('../knockhill/data/heaps.json', import.meta.url))); for (const [x, y, z, r] of L) out.push([T.i, x, +(y - .006).toFixed(3), z, +U(0, 6.28).toFixed(2), +(r * 1.045 / .3).toFixed(3), 2]); }
 console.log('covers', out.length - n0, 'all', out.length, 'solid', solid.length); fs.writeFileSync(new URL('dress.json', A), JSON.stringify({list: out, walls: solid}));
 const cnt = {}; for (const v of out) cnt[H[v[0]].name] = (cnt[H[v[0]].name] || 0) + 1; console.log(JSON.stringify(cnt));
