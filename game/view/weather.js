@@ -9,8 +9,8 @@ export function setWeather(w, dt = 0) { const l = w.light(); WX.wxA.value.set(l.
 // Rain and flakes in a box that goes with the camera; each drop has a fixed place in it and only the box's offset changes, so nothing is sent to the graphics card but a few numbers. A drop is drawn as the streak it leaves while a shutter is open, seen from the moving camera.
 export function buildFall(parent, max = 7000) {
   const g = new T.InstancedBufferGeometry(), s = new Float32Array(max * 4); for (let i = 0; i < s.length; i++) s[i] = Math.random(); g.setAttribute('position', new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('s', new T.InstancedBufferAttribute(s, 4)); g.instanceCount = 0;
-  const u = {...WX, eye: {value: new T.Vector3()}, off: {value: new T.Vector3()}, go: {value: new T.Vector3()}, px: {value: .001}, flake: {value: 0}, k: {value: 1}}, m = new T.ShaderMaterial({transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: u, vertexShader: WXU + `attribute vec4 s;uniform vec3 eye,off,go;uniform float px,flake,k;varying vec2 q;varying float a;const vec3 B=vec3(22.,13.,22.);
-  void main(){vec3 p=mod(s.xyz*B+off*(flake>.5?.75+.5*s.w:.92+.16*s.w)-eye,B)-B*.5;if(flake>.5)p.xz+=vec2(sin(wxB.w*1.3+s.w*40.),cos(wxB.w*1.1+s.x*40.))*.18;p+=eye;vec4 v=modelViewMatrix*vec4(p,1.),e=modelViewMatrix*vec4(p-go,1.);float d=-v.z,fade=smoothstep(.35,1.2,d)*smoothstep(11.,7.,length(v.xyz));
+  const u = {...WX, eye: {value: new T.Vector3()}, off: {value: new T.Vector3()}, go: {value: new T.Vector3()}, px: {value: .001}, flake: {value: 0}, k: {value: 1}, cab: {value: 0}}, m = new T.ShaderMaterial({transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: u, vertexShader: WXU + `attribute vec4 s;uniform vec3 eye,off,go;uniform float px,flake,k,cab;varying vec2 q;varying float a;const vec3 B=vec3(22.,13.,22.);
+  void main(){vec3 p=mod(s.xyz*B+off*(flake>.5?.75+.5*s.w:.92+.16*s.w)-eye,B)-B*.5;if(flake>.5)p.xz+=vec2(sin(wxB.w*1.3+s.w*40.),cos(wxB.w*1.1+s.x*40.))*.18;p+=eye;vec4 v=modelViewMatrix*vec4(p,1.),e=modelViewMatrix*vec4(p-go,1.);float d=-v.z,fade=smoothstep(.35,1.2,d)*(cab>.5?smoothstep(1.7,2.5,length(v.xyz)):1.)*smoothstep(11.,7.,length(v.xyz));
   vec2 dir=e.xy/max(-e.z,.05)-v.xy/max(d,.05);float l=length(dir);dir=l>1e-5?dir/l:vec2(0.,1.);vec2 n=vec2(-dir.y,dir.x);float r=flake>.5?.0065+.008*s.x:.0011,w=max(r,d*px*.75);q=vec2(position.x,position.y);a=fade*k*(flake>.5?.95*min(1.,r/w*r/w*1.6):.62*min(1.,r/w*2.1));
   vec4 o=mix(v,e,position.y);o.xy+=n*position.x*w;if(flake>.5)o.xy+=dir*(position.y*2.-1.)*w;if(d<.1||e.z>-.1)o=vec4(0.,0.,5.,1.);gl_Position=projectionMatrix*o;}`,
   fragmentShader: WXU + DULL + `uniform float flake;varying vec2 q;varying float a;void main(){float e=flake>.5?smoothstep(1.,.35,length(vec2(q.x,q.y*2.-1.))):(1.-abs(q.x))*smoothstep(0.,.15,q.y)*smoothstep(1.,.85,q.y);gl_FragColor=vec4(dull(.9)*(flake>.5?1.5:1.25),a*e);
@@ -19,8 +19,9 @@ export function buildFall(parent, max = 7000) {
   }`});
   const o = new T.Mesh(g, m), was = new T.Vector3(1e9, 0, 0), go = new T.Vector3(); o.frustumCulled = false; o.renderOrder = 8; parent.add(o); let time = 0;
   return {mesh: o, k: 1, amount: 1,
-    // eye in the world; open: 0 under a roof
-    step(w, eye, dt, px, open) {
+    // eye in the world; open: 0 under a roof; cab: seen from inside a closed car, where nothing falls nearer than the glass
+    step(w, eye, dt, px, open, cab) {
+      u.cab.value = cab ? 1 : 0;
       const n = w.flakes > .02 ? w.flakes : w.rain, on = n > .02; o.visible = on; if (!on) { was.copy(eye); return; } const snow = w.flakes > .02; u.flake.value = snow ? 1 : 0; this.k += (open - this.k) * Math.min(1, dt * 6); u.k.value = this.k; g.instanceCount = Math.ceil(max * this.amount * Math.min(1, n * 1.1)); u.px.value = px; u.eye.value.copy(eye); time += dt;
       const V = snow ? [1.1 + .5 * Math.sin(time * .3), -1.5, .5] : [1.9 + .8 * Math.sin(time * .4), -8.6, .7], O = u.off.value; O.x = O.x + V[0] * dt; O.y += V[1] * dt; O.z += V[2] * dt; if (O.y < -13000) O.set(0, 0, 0);
       if (dt > 0) { go.copy(eye).sub(was).divideScalar(Math.max(dt, .004)); if (go.length() > 95 || was.x > 1e8) go.set(0, 0, 0); const open_ = snow ? .010 : .017; u.go.value.set(V[0] - go.x, V[1] - go.y, V[2] - go.z).multiplyScalar(-open_); } was.copy(eye);
