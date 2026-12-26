@@ -63,7 +63,7 @@ c*=1.+n1*1.05*near+n2*.6;return mix(c,vec3(c.g*1.55,c.g*1.16,c.g*.62),ro*clamp(.
 `;
 // the turf's colour at a point: also used by the grass that stands up from it
 export const TURF = `vec3 turf(vec2 p,vec3 a,float mow){float d2=texture2D(tDetail,mat2(.8,.6,-.6,.8)*p*.113,.7).r-.5,d3=(texture2D(tDetail,mat2(.6,-.8,.8,.6)*p*.0181,3.2).g-.5)*2.2;a=a*a*.30*vec3(1.10,1.06,.88);
- vec3 g=a*(1.+d2*.55+d3*.42);float ol=clamp(.12+d2*1.0+d3*.9-mow*.10,0.,.72);return mix(g,g*vec3(1.62,1.14,.74),ol);}
+ vec3 g=a*(1.+d2*.55+d3*.42);g=mix(vec3(dot(g,vec3(.3,.6,.1))),g,.84);float ol=clamp(.06+d2*.95+d3*.8-mow*.10,0.,.66);return mix(g,g*vec3(1.55,1.16,.86),ol);}
 `;
 // the same two, for use at a corner instead of a pixel
 export const turfAt = TURF.replace('*p*.113,.7)', '*p*.113,2.)').replace('*p*.0181,3.2)', '*p*.0181,4.)').replace(/texture2D/g, 'textureLod'), lightGLSL = G => LIGHT(G).replace(/texture2D\((\w+),u\)/g, 'textureLod($1,u,0.)');
@@ -108,15 +108,15 @@ if(k>1000.){k-=1000.; // the rally stage: 20 pale old tarmac under dust, 22 grav
  float gf=step(e,0.)*step(5990.,s)*step(3.5,k)*step(k,4.5);   // the painted floor of the player's garage: rolled on, worn in places, not rough
  c*=mix(vec3(1.),grit,.55-.43*gf)*(1.-gf*(.10+.16*(g2+g3)));c=mix(c,vec3(.115,.110,.100)*mix(grit,vec3(1.),.6*gf),chip*mix(.75,.16,gf));c=mix(c,vec3(.085,.076,.058)*mix(grit,vec3(1.),.7*gf),dirt*mix(.55,.22,gf));float tyre=smoothstep(.36,.0,-e)*clamp(.5+st*2.6+su*1.5,0.,1.);c=mix(c,vec3(.022),.72*tyre);rough=mix(mix(.66,.82,dirt),.40+.22*dirt,gf);b*=mix(.8,.16,gf);spc=mix(.38,.9,gf);
 }
-float cav=mix(.55,1.,smoothstep(.1,.6,h)),low=1.,flo=mix(.3,.04,pool_);cav=mix(cav,1.,pool_);
+float mir=0.,cav=mix(.55,1.,smoothstep(.1,.6,h)),low=1.,flo=mix(.3,.04,pool_);cav=mix(cav,1.,pool_);
 if(wxB.x>.01||wxA.w>.01){float ln=k<.5?smoothstep(.06,.42,m.g+st*.12):0.,w=clamp(wxB.x*1.25-ln*(1.-wxB.z)*(1.-wxB.x)*.9+(g2+g3)*.25*(1.-wxB.x),0.,1.),lie=texture2D(tDetail,p*.021+.2).g*.5+texture2D(tDetail,p*.0067+.6).r*.5+.10*smoothstep(1.6,.1,e)*step(k,.5)+(.5-h)*.05,pud=smoothstep(.555,.60,lie)*step(k,.5)*smoothstep(.15,.6,wxB.y);
  // water darkens the stone, fills the hollows, and lies in shallow places as a mirror
  c*=mix(1.,.52,w);rough=mix(rough,.30+.13*h,w);b*=1.-.55*w;cav=mix(cav,1.,.8*w);spc=mix(spc,1.,w);c*=1.-.35*pud;rough=mix(rough,.06,pud);b=mix(b,rings(p)*wxB.z*.16*smoothstep(38.,8.,dist)+(g2)*.012,pud);h=mix(h,.7,pud);cav=mix(cav,1.,pud);flo=.05;low=mix(1.,smoothstep(-.02,.11,abs(reflect(-V,Ng).y)+.02),w*.55);
- float sn=clamp(wxA.w*1.5-ln*1.15+(g2*1.1+g3*1.3+st*.5)-.22+(k>.5?.2:0.),0.,1.)*wxA.w;sn=smoothstep(.25,.62,sn+(.5-h)*.25);vec3 gr=mix(vec3(.30,.31,.33),vec3(.74,.77,.82),smoothstep(.3,1.,sn+g2*.5));c=mix(c,gr*(.92+.16*c1),sn);c=mix(c,c*.62+.03,wxA.w*(1.-sn)*.6);rough=mix(rough,.75,sn);rough=mix(rough,.42,wxA.w*(1.-sn));b=mix(b,n1.xy*.5,sn*.7);cav=mix(cav,.5,sn);h=mix(h,.6,sn);}
+ float sn=clamp(wxA.w*1.5-ln*1.15+(g2*1.1+g3*1.3+st*.5)-.22+(k>.5?.2:0.),0.,1.)*wxA.w;sn=smoothstep(.25,.62,sn+(.5-h)*.25);vec3 gr=mix(vec3(.30,.31,.33),vec3(.74,.77,.82),smoothstep(.3,1.,sn+g2*.5));c=mix(c,gr*(.92+.16*c1),sn);c=mix(c,c*.62+.03,wxA.w*(1.-sn)*.6);rough=mix(rough,.75,sn);rough=mix(rough,.42,wxA.w*(1.-sn));b=mix(b,n1.xy*.5,sn*.7);cav=mix(cav,.5,sn);h=mix(h,.6,sn);mir=(.02+.98*pow(1.-max(dot(V,Ng),0.),5.))*max(pud,w*.62)*(1.-sn)*smoothstep(.12,.5,wxB.x);}
 b*=1.-.5*smoothstep(15.,120.,dist);vec3 N=normalize(Ng+vec3(b.x,0.,b.y));float nl=max(dot(N,SUND),0.),ao=mix(.62,1.08,smoothstep(.0,.7,h))*(.85+.15*N.y);
 float grz=1.-clamp(V.y,0.,1.);rough=clamp(rough-.04*grz*grz*grz*grz,flo,1.);
 vec3 o=c*(SUNC*nl*L.sun+L.E*ao)+(glint(N,V,rough,f0)*L.sun+gleam(N,V,rough,f0)*low*min(1.,dot(L.E,LUM)*1.75))*cav*spc;
-gl_FragColor=vec4(air(o),1.);`],
+gl_FragColor=vec4(air(o),1.-mir*.9);`],
 ground: [`varying vec2 vN,vL;uniform vec4 near,land;void main(){put(qlo+position*qext);vN=(vP.xz-near.xy)*near.z;vL=(vP.xz-land.xy)*land.z;}`,
 L + CARS + MATTER + TURF + WILD + MARKS + `uniform sampler2D tNear,tClass,tLand,tSky;varying vec2 vN,vL;
 void main(){vec2 p=vP.xz,dx=dFdx(p),dy=dFdy(p);float dist=length(vD);vec3 V=-vD/dist,k=texture2D(tClass,vN).rgb;Lit L=lightAt(p,dx,dy);L.sun=stillSun(vP+vec3(0.,.02,0.),L.sun)*carSun(vP);dy+=go*(dot(dy,go)<0.?-1.:1.);
@@ -130,7 +130,7 @@ float w=max(fwidth(gv),.10),mg=smoothstep(-w,w,gv+n2*1.0+(.5-h)*.35-.05);if(mg>.
  float ra=dot(p,vec2(.86,.51))*11.+n2*5.+n1*1.2,rake=sin(ra),rf=(1.-rs)*smoothstep(70.,12.,dist)*smoothstep(1.2,.3,fwidth(ra));v*=1.+.16*cos(ra)*rf;b=mix(b,n2_.xy*1.9+n3_.xy+vec2(.86,.51)*rake*.42*rf,mg);g=mix(g,v,mg);h=mix(h,n2_.z,mg);grass*=1.-mg;}
 w=max(fwidth(hd),.10);float mh=smoothstep(-w,w,hd+n2*.8+(.5-h)*.4);if(mh>.004){vec3 c2,n2_,c3,n3_,c4,n4_;scan(0.,p,1.7,1.4,dx,dy,c3,n3_);scan(11.,p,5.3,.2,dx,dy,c4,n4_);float n5=texture2D(tDetail,p*.0173+.61).b-.5,n6=texture2D(tDetail,p*.0061+.17).r-.5;
  // laid in strips over the years: older and newer tarmac, squares dug up and filled again with a seam of tar
- vec2 sp=vec2(dot(p,vec2(.974,.225)),dot(p,vec2(-.225,.974)));float strip=fract(sin(floor(sp.y/6.2+.35*sin(sp.x*.021))*127.1)*43758.5453),old=smoothstep(.30,.62,strip+n6*1.6);vec3 v=mix(vec3(.060,.061,.063),vec3(.092,.091,.088),old)*c3*mix(vec3(1.),c4,.55)*(1.+n2*.16+n5*.28);vec2 bb=n3_.xy*1.15+n4_.xy*.7;float hh=n3_.z,ro_=0.;
+ vec2 sp=vec2(dot(p,vec2(.974,.225)),dot(p,vec2(-.225,.974)));float strip=fract(sin(floor(sp.y/6.2+.35*sin(sp.x*.021))*127.1)*43758.5453),old=smoothstep(.30,.62,strip+n6*1.6);vec3 v=mix(vec3(.060,.061,.063),vec3(.092,.091,.088),old)*c3*mix(vec3(1.),c4,.26)*(1.+n2*.10+n5*.34+n6*.5);vec2 bb=n3_.xy*1.15+n4_.xy*.7;float hh=n3_.z,ro_=0.;
  vec2 ce=floor(sp/vec2(19.,13.)),cf=fract(sp/vec2(19.,13.))*vec2(19.,13.);float r1=fract(sin(dot(ce,vec2(12.99,78.23)))*43758.5453),r2=fract(r1*57.31),r3=fract(r1*913.7);vec2 pc=vec2(4.+r2*10.,3.+r3*6.),ps=vec2(1.+r3*2.8,.6+r2*1.5),pq=abs(cf-pc)-ps;float pd=max(pq.x,pq.y)+n1*.05,on=step(r1,.42),wd=max(fwidth(pd),.012);
  v=mix(v,vec3(.044,.045,.047)*c3*(1.+n2*.4),on*smoothstep(wd,-wd,pd));float seam=on*smoothstep(.035+wd,.018,abs(pd));v=mix(v,vec3(.014),seam*.85);bb*=1.-seam*.8;
  // cracks only where it is oldest, oil under places where cars stand, dust and small plants from the edge inwards

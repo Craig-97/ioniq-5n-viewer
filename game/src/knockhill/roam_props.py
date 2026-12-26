@@ -12,17 +12,18 @@ def blocks(P,name,h=.62,w=.42,st=1.55,cells=('c_red','c_white')):
     for i,(p,q) in enumerate(zip(P[:-1],P[1:])): m=(p+q)/2; e=q-p; SP.box([m[0],min(base(*p),base(*q))-.06,m[1]],(np.hypot(*e)-.03,w,h+.06),np.arctan2(e[1],e[0]),cells[i%2])
     solid(name,h,P)
 RR=np.random.default_rng(12)
-def heap(x,z,y,k=3,m=8,r=.30,w=.205,hid=0):
-    """old tyres lying on each other, each a little out of line; the top one is open"""
-    an=np.arange(m)*2*np.pi/m+RR.random(); u=np.arange(m+1)/m
-    for j in range(hid,k):                                                     # the lowest `hid` ones cannot be seen
-        c=np.array([x,0,z])+np.r_[RR.normal(0,.016),0,RR.normal(0,.016)]; y0=y+j*w; D=np.stack([np.cos(an),0*an,np.sin(an)],1); q=r*RR.uniform(.95,1.03); R=[(0.,.93,-.7),(w*.5,1.02,0.),(w,.90,.8)]
-        for (a,ra,na),(b,rb,nb) in zip(R[:-1],R[1:]):
+def heap(x,z,y,k=3,m=14,r=.30,w=.205,hid=0):
+    """old tyres lying on each other, each a little out of line: bulged walls, round shoulders, grooved tread; the top one is open and hollow"""
+    PR=[(.06,.88,-.9),(.12,.965,-.5),(.30,1.,-.08),(.70,1.,.08),(.88,.965,.5),(.94,.88,.9)]
+    def ring(c,D,q,y0,R,cell,ao,uv):
+        for (a,ra,na),(b,rb,nb),o in zip(R[:-1],R[1:],ao):
             for i in range(m):
-                i2=(i+1)%m; P=[c+D[i]*q*ra+[0,y0+a,0],c+D[i]*q*rb+[0,y0+b,0],c+D[i2]*q*rb+[0,y0+b,0],c+D[i2]*q*ra+[0,y0+a,0]]; raw(P,[(u[i],a/w),(u[i],b/w),(u[i+1],b/w),(u[i+1],a/w)],'tread',ao=.6 if a==0 else (.8 if j==0 else 1.)); N_=np.array([D[i]+[0,na,0],D[i]+[0,nb,0],D[i2]+[0,nb,0],D[i2]+[0,na,0]]); SP.N[-1]=N_/np.linalg.norm(N_,axis=1,keepdims=True)
-        if j==k-1:
-            for i in range(m): i2=(i+1)%m; P=[c+D[i]*q*.90+[0,y0+w,0],c+D[i]*q*.58+[0,y0+w-.012,0],c+D[i2]*q*.58+[0,y0+w-.012,0],c+D[i2]*q*.90+[0,y0+w,0]]; raw(P,[(u[i],0),(u[i],1),(u[i+1],1),(u[i+1],0)],'tread',ao=1.); SP.N[-1]=np.broadcast_to([0,1.,0],(4,3))
-            for i in range(0,m,2): P=[c+[0,y0+w-.10,0]]+[c+D[q_%m]*q*.60+[0,y0+w-.03,0] for q_ in(i+2,i+1,i)]; raw(P,[(.5,.5)]*4,'c_black',ao=.18); SP.N[-1]=np.broadcast_to([0,1.,0],(4,3))
+                i2=(i+1)%m; P=[c+D[i]*q*ra+[0,y0+a*w,0],c+D[i]*q*rb+[0,y0+b*w,0],c+D[i2]*q*rb+[0,y0+b*w,0],c+D[i2]*q*ra+[0,y0+a*w,0]]; raw(P,[(u[i],uv(a)),(u[i],uv(b)),(u[i+1],uv(b)),(u[i+1],uv(a))],cell,ao=o); N_=np.array([D[i]*(1-abs(na))+[0,na,0],D[i]*(1-abs(nb))+[0,nb,0],D[i2]*(1-abs(nb))+[0,nb,0],D[i2]*(1-abs(na))+[0,na,0]]); SP.N[-1]=N_/np.linalg.norm(N_,axis=1,keepdims=True)
+    an0=RR.random(); u=np.arange(m+1)/m
+    for j in range(hid,k):                                                     # the lowest `hid` ones cannot be seen
+        an=(np.arange(m)+an0+.37*j)*2*np.pi/m; c=np.array([x,0,z])+np.r_[RR.normal(0,.020),0,RR.normal(0,.020)]; y0=y+j*w; D=np.stack([np.cos(an),0*an,np.sin(an)],1); q=r*RR.uniform(.94,1.04)
+        ring(c,D,q,y0,PR[1:5] if j<k-1 else PR[1:],'tread',[.62 if j else .5,.92,.8,.9],lambda t:t)
+        if j==k-1: ring(c,D,q,y0,[(.94,.88,.9),(.97,.74,.98),(.90,.60,.8),(.62,.57,-.2),(.10,.60,0.)],'c_black',[.95,.9,.5,.16],lambda t:.5); P0=[c+D[i]*q*.6+[0,y0+.1*w,0] for i in range(m)]; [raw([P0[0],P0[i+1],P0[i],P0[i]],[(.5,.5)]*4,'c_black',ao=.06) or SP.N.__setitem__(-1,np.broadcast_to([0,1.,0],(4,3))) for i in range(1,m-1)]
 def tyres(P,name,h=.62,rows=1,back=1):
     """a wall of loose tyres, three high; rows: how many deep, back: on which side of the line the others stand"""
     P=runs(P,.605); t=np.gradient(P,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True); nn=np.stack([-t[:,1],t[:,0]],1)*back

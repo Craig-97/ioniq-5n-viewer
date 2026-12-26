@@ -2,7 +2,7 @@
 A frame F lays u along the paddock (eastwards) and v towards the track; sides are N, E, S, W of the block as seen in that frame, t runs from the left end of a side as somebody in front of it sees it."""
 import numpy as np
 from layout import height,Y0
-def setup(g): globals().update({k:g[k] for k in('SP','bar','base','fix')}); globals()['solid']=g['pit_props'].solid
+def setup(g): globals().update({k:g[k] for k in('SP','bar','base','fix')}); globals()['solid']=g['pit_props'].solid; globals()['cyl']=g['pit_props'].cyl
 class F:
     def __init__(s,x,z,deg): a=np.radians(deg); s.o=np.array([x,z]); s.u=np.array([np.cos(a),np.sin(a)]); s.v=np.array([-np.sin(a),np.cos(a)]); s.a=a
     def __call__(s,u,v): return s.o+s.u*u+s.v*v
@@ -35,7 +35,7 @@ class Block:
             if k in skip: continue
             face(a,b,s.lo,top-fh+.05,clad)
             if k not in nofas: s.fascia(k,fas)
-        n=max(1,int(np.ceil((u1-u0)/4))); y=top-drop
+        full=s.S; s.S={k:v for k,v in full.items() if k not in skip}; trim(s,clad); s.S=full; n=max(1,int(np.ceil((u1-u0)/4))); y=top-drop
         slope(f.P(u0,v1,y),f.P(u1,v1,y),f.P(u1,v0,y+.12),f.P(u0,v0,y+.12),roof)
         for (a,b) in s.S.values(): face(b,a,y-.05,top,'c_charcoal',ao=.7)                    # inside of the parapet
         if name: solid(name,top-s.fl,[f(u0,v0),f(u1,v0),f(u1,v1),f(u0,v1)],True)
@@ -52,6 +52,18 @@ class Block:
     def sign(s,k,t,w,h,cell,y=None,wall=False,u=(0,1)):
         p,e,_=s.at(k,t); o=np.array([-e[1],e[0]])*(0 if wall else s.over); y=(s.top-s.fh/2-h/2 if not wall else s.fl+y); board(p-e*w/2+o,p+e*w/2+o,y,y+h,cell,u=u)
     def pipe(s,k,t): p,e,_=s.at(k,t); o=np.array([-e[1],e[0]]); q=p+o*.07; bar([q[0],s.lo,q[1]],[q[0],s.top-s.fh+.05,q[1]],.09,'c_white')
+def trim(b,clad,eave=False):
+    """what holds sheet walls together: flashing over the corners, a concrete foot, and on sheds a round gutter with its downpipes"""
+    if clad not in('gclad','gsheet','gryclad','green','grey','white','dark','galvrib'): return
+    e_='fasg' if clad in('gclad','green') else 'c_galv'; hi=b.top-b.fh+.02; cy=globals()['cyl']; I=sorted(b.S)
+    for k,(a,q) in b.S.items():
+        l=np.hypot(*(q-a)); 
+        if l<1.2: continue
+        e=(q-a)/l; o=np.array([-e[1],e[0]]); 
+        for t in(0,l-.13): p=a+e*t+o*.022; r=p+e*.13; SP.quad([[p[0],b.lo,p[1]],[r[0],b.lo,r[1]],[r[0],hi,r[1]],[p[0],hi,p[1]]],e_,u=(.35,.6),v=(.3,.7),ao=(.62,1.)); [SP.quad([[g[0],b.lo,g[1]],[h[0],b.lo,h[1]],[h[0],hi,h[1]],[g[0],hi,g[1]]],e_,u=(.4,.45),v=(.3,.7),ao=(.5,.9)) for g,h in((p-o*.022,p),(r,r-o*.022))]
+        if l>3.4 and eave and k in eave:
+            n=max(1,int(round(l/9))); y=b.top-.03; p=a+o*(b.over+.10); q_=q+o*(b.over+.10); cy([p[0]-e[0]*.2,y,p[1]-e[1]*.2],[e[0],0,e[1]],.062,l+.4,'c_galv','c_galv',10)
+            for i in range(n+1): t=.35+(l-.7)*i/n; g=a+e*t+o*.075; y0=base(*g); cy([g[0],y0+.12,g[1]],(0,1,0),.038,y-y0-.36,'c_galv',None,10); h=a+e*t+o*(b.over+.10); bar([g[0],y-.25,g[1]],[h[0],y-.02,h[1]],.066,'c_galv'); bar([g[0],y0+.15,g[1]],[g[0]+o[0]*.13,y0+.05,g[1]+o[1]*.13],.066,'c_galv'); [SP.box([g[0],y0+hh,g[1]],(.11,.10,.03),np.arctan2(e[1],e[0]),'c_galv') for hh in(.5,(y-y0)*.55,y-y0-.5)]
 def gable(f,u0,v0,u1,v1,eave,ridge,clad,roof,axis='u',lights=0,foot=.25,name=None,over=.25):
     """steel shed: ridge along u or v, sheets running over the edge, pale strips of plastic in the roof"""
     b=Block.__new__(Block); b.f=f; b.r=(u0,v0,u1,v1); b.top=eave; b.fh=.02; b.over=.02; c=dict(S=((u0,v1),(u1,v1)),N=((u1,v0),(u0,v0)),E=((u1,v1),(u1,v0)),W=((u0,v0),(u0,v1))); b.S={k:(f(*a),f(*q)) for k,(a,q) in c.items()}
@@ -66,8 +78,7 @@ def gable(f,u0,v0,u1,v1,eave,ridge,clad,roof,axis='u',lights=0,foot=.25,name=Non
     for A_,B_,C_,D_ in E:
         A,B,C,D=f.P(*A_,eave-d),f.P(*B_,eave-d),f.P(*C_,ridge),f.P(*D_,ridge); slope(A,B,C,D,roof); A,B,C,D=map(np.array,(A,B,C,D)); dn=np.array([0,.05,0]); SP.quad([B-dn,A-dn,D-dn,C-dn],'c_charcoal',ao=(.4,.4)); SP.quad([A-dn*2.4,B-dn*2.4,B,A],'c_silver')
         for i in range(lights): c=(i+.5)/lights; w=.45/np.linalg.norm(B-A); g=lambda t,h:(A+(B-A)*t)*(1-h)+(D+(C-D)*t)*h+np.array([0,.03,0]); [SP.quad([g(c-w,h0),g(c+w,h0),g(c+w,h1),g(c-w,h1)],'cream',v=(.4,.6),ao=(.75,.75)) for h0,h1 in((.12,.36),(.55,.82))]
-        q0,q1=A[[0,2]],B[[0,2]]; e=(q1-q0)/np.hypot(*(q1-q0)); 
-        for q in(q0+e*.35,q1-e*.35): i_=q-np.array([-e[1],e[0]])*(o-.06); bar([i_[0],base(*i_)-.1,i_[1]],[i_[0],eave-.1,i_[1]],.09,'c_silver')
+    trim(b,clad,'NS' if axis=='u' else 'EW')
     a,q=(f.P(u0-o,vm,ridge+.02),f.P(u1+o,vm,ridge+.02)) if axis=='u' else (f.P(um,v0-o,ridge+.02),f.P(um,v1+o,ridge+.02)); bar(a,q,.16,'c_silver')
     if name: solid(name,eave-b.fl,[f(u0,v0),f(u1,v0),f(u1,v1),f(u0,v1)],True)
     return b

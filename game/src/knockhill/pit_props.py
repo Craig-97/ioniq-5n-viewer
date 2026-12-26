@@ -25,7 +25,7 @@ def flat(c4,cell,nu=1,nv=1,ru=1,rv=1):
             s0,s1,t0,t1=i/nu,(i+1)/nu,j/nv,(j+1)/nv; k,m=int(i*ru/nu+1e-6),int(j*rv/nv+1e-6); raw([f(s0,t0),f(s1,t0),f(s1,t1),f(s0,t1)],[(s0*ru-k,t0*rv-m),(s1*ru-k,t0*rv-m),(s1*ru-k,t1*rv-m),(s0*ru-k,t1*rv-m)],cell)
 def cyl(c,ax,r,h,side,cap=None,m=14,both=True,r2=None,ur=(0,1)):
     c=np.asarray(c,float); ax=np.asarray(ax,float); ax/=np.linalg.norm(ax); r2=r if r2 is None else r2; a=np.cross(ax,[0,1.,0]) if abs(ax[1])<.9 else np.array([1.,0,0]); a/=np.linalg.norm(a); b=np.cross(ax,a); an=np.arange(m+1)*2*np.pi/m; R=lambda q,rr,o:c+ax*o+(a*np.cos(q)+b*np.sin(q))*rr
-    for i in range(m): raw([R(an[i],r,0),R(an[i+1],r,0),R(an[i+1],r2,h),R(an[i],r2,h)],[(ur[0]+(ur[1]-ur[0])*i/m,0),(ur[0]+(ur[1]-ur[0])*(i+1)/m,0),(ur[0]+(ur[1]-ur[0])*(i+1)/m,1),(ur[0]+(ur[1]-ur[0])*i/m,1)],side)
+    for i in range(m): raw([R(an[i],r,0),R(an[i+1],r,0),R(an[i+1],r2,h),R(an[i],r2,h)],[(ur[0]+(ur[1]-ur[0])*i/m,0),(ur[0]+(ur[1]-ur[0])*(i+1)/m,0),(ur[0]+(ur[1]-ur[0])*(i+1)/m,1),(ur[0]+(ur[1]-ur[0])*i/m,1)],side); N_=np.array([R(an[t],1.,0)-c for t in(i,i+1,i+1,i)]); SP.N[-1]=N_/np.linalg.norm(N_,axis=1,keepdims=True)*(1 if (SP.N[-1][0]@N_[0])>=0 else -1)
     if cap:
         uv=lambda q,s:(.5+.49*np.cos(q)*s,.5+.49*np.sin(q))
         for o,rr,s in((h,r2,1),(0,r,-1))[:2 if both else 1]:
@@ -329,7 +329,7 @@ def tent(x,z,yaw,l=6.,w=4.5,h=2.3):
         p,q=K[i],K[(i+1)%4]; P,q3=Q(*p,h),Q(*q,h); raw([P,q3,tp,tp],[(.2,.2),(.8,.2),(.5,.8),(.5,.8)],c); raw([q3,P,tp,tp],[(.2,.2),(.8,.2),(.5,.8),(.5,.8)],c); raw([Q(*p,h-.28),Q(*q,h-.28),q3,P],[(.2,.2),(.8,.2),(.8,.4),(.2,.4)],c); raw([Q(*q,h-.28),Q(*p,h-.28),P,q3],[(.2,.2),(.8,.2),(.8,.4),(.2,.4)],c); bar(Q(*p,fy(*p)-.05),P,.05,'alu')
     p,q=K[2],K[3]; flat([Q(*p,fy(*p)),Q(*q,fy(*q)),Q(*q,h),Q(*p,h)],'awning',2,2); flat([Q(*q,fy(*q)),Q(*p,fy(*p)),Q(*p,h),Q(*q,h)],'awning',2,2); SP.box(Q(-1.3,-.9,.0),(1.8,.7,.75),yaw,'bench'); SP.box(Q(1.2,-1.3,0),(.9,.55,.62),yaw,'crate',top='blackp'); foot('shelter',2.3,x,z,yaw,l,w); SP.CAR.update(range(q0,SP.Q))
 # ------------------------------------------------------------------ paddock
-def lampost(x,z,yaw,h=7.5): y=base(x,z); cyl([x,y-.1,z],(0,1,0),.07,h,'c_galv',None,8,r2=.045); e=np.array([np.cos(yaw),0,np.sin(yaw)]); bar([x,y+h-.1,z],np.array([x,y+h+.15,z])+e*.9,.05,'c_galv'); SP.box(np.array([x,y+h+.08,z])+e*1.1,(.55,.22,.10),yaw,'greyp')
+def lampost(x,z,yaw,h=7.5): y=base(x,z); cyl([x,y-.1,z],(0,1,0),.085,1.25,'c_galv',None,12); cyl([x,y+1.15,z],(0,1,0),.066,h-1.25,'c_galv',None,12,r2=.042); SP.box([x,y-.12,z],(.34,.34,.15),0.,'c_galv'); e=np.array([np.cos(yaw),0,np.sin(yaw)]); bar([x,y+h-.1,z],np.array([x,y+h+.15,z])+e*.9,.05,'c_galv'); SP.box(np.array([x,y+h+.08,z])+e*1.1,(.55,.22,.10),yaw,'greyp')
 def container(x,z,yaw,cell='rust',l=6.06,w=2.44,h=2.59): y=base(x,z)-.05; Q,a,b=frame_(x,z,yaw); SP.box([x,y,z],(l,w,h),yaw,cell,top='greyp'); [SP.box(Q(sx*(l/2-.06),sy*(w/2-.06),-.05),(.16,.16,h+.03),yaw,cell) for sx in(-1,1) for sy in(-1,1)]; foot('container',h,x,z,yaw,l,w)
 def marquee(g,y0):
     """white framed tent on a blue foot: the scrutineering bay"""
