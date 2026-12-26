@@ -15,7 +15,7 @@ def face(a,b,ya,yb,cell,ao=.62,top=1.):
     if l<.02 or yb-ya<.02: return
     n=int(np.ceil(l/mx-1e-6)); k=int(np.ceil((yb-ya)/my-1e-6))
     for j in range(k):
-        y0=ya+j*my; y1=min(yb,y0+my); v0=.0 if j==0 else .14; v1=v0+(1-v0)*(y1-y0)/my
+        y0=ya+j*my; y1=min(yb,y0+my); f_=(y1-y0)/my; v0,v1=(0.,f_) if j==0 else (1.,1-.86*f_) if j%2 else (.14,.14+.86*f_)      # every second row upside down: the edges that meet are the same, so no line runs across the wall
         for i in range(n): f0,f1=i*mx/l,min(1.,(i+1)*mx/l); p,q=a+(b-a)*f0,a+(b-a)*f1; SP.quad([[p[0],y0,p[1]],[q[0],y0,q[1]],[q[0],y1,q[1]],[p[0],y1,p[1]]],cell,u=(0,(f1-f0)*l/mx),v=(v0,v1),ao=(ao if j==0 else 1,top))
 def slope(A,B,C,D,cell='roofg'):
     """roof sheet: A B the eaves, C D the ridge above B and A; cut into 4 m widths"""

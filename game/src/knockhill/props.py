@@ -112,7 +112,7 @@ def wall(p,q,y0,y1,cell,px=8.,py=4.,ao=.6,v=None,flip=False):
     l=np.hypot(*(q-p)); m=max(1,int(round(l/px))); hh=y1-y0; e_=(q-p)/max(l,1e-6); fixes(p,e_,l,m,y0,hh,cell,px,py,v); U_=share(l,m,px,cell)
     for i in range(m):
         a=p+(q-p)*i/m; b=p+(q-p)*(i+1)/m; k=int(np.ceil(hh/py-.35)) if v is None else 1; k=max(k,1)
-        for j in range(k): z0=y0+hh*j/k; z1=y0+hh*(j+1)/k; c=cell[min(j,len(cell)-1)] if isinstance(cell,list) else cell; SP.quad([[a[0],z0,a[1]],[b[0],z0,b[1]],[b[0],z1,b[1]],[a[0],z1,a[1]]],c,u=(0,U_),v=v or (0,1),ao=(ao if j==0 else 1,1))
+        for j in range(k): z0=y0+hh*j/k; z1=y0+hh*(j+1)/k; at_=lambda i_: cell[min(i_,len(cell)-1)] if isinstance(cell,list) else cell; c=at_(j); vv=v or ((0,1) if j==0 or at_(j-1)!=c else (1,.14) if j%2 else (.14,1)); SP.quad([[a[0],z0,a[1]],[b[0],z0,b[1]],[b[0],z1,b[1]],[a[0],z1,a[1]]],c,u=(0,U_),v=vv,ao=(ao if j==0 else 1,1))
 def ring_ccw(g):
     """corners so that walking them keeps the wall's outside to the right of travel seen from above with z down -> left end first for a viewer outside"""
     c=np.array(g.exterior.coords)[:-1]; a=np.sum(c[:,0]*np.roll(c[:,1],-1)-np.roll(c[:,0],-1)*c[:,1]); return c if a<0 else c[::-1]
