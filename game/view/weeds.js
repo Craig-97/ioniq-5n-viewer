@@ -2,7 +2,7 @@
 // Colour of the light and shadow come from the same maps as the ground they stand on; they grow out of the ground over the last metres of the reach, so none pops up.
 import * as T from './vendor/three.min.js';
 import {VERT, AIR, OUT, lightGLSL, SUN, SUNC as SC} from './surface.js';
-const CELL = 16, MOST = 320, TUFTS = 900, f5 = v => v.map(x => x.toFixed(5)).join(',');
+const CELL = 16, MOST = 220, TUFTS = 600, f5 = v => v.map(x => x.toFixed(5)).join(',');
 export function buildWeeds(buf, map, uni, group, G, layer, smooth, rough) {
   const n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), at = (A, [o, k]) => new A(buf.slice(4 + n + o, 4 + n + o + k * A.BYTES_PER_ELEMENT));
   const eye = {value: new T.Vector4()}, mat = new T.ShaderMaterial({side: T.DoubleSide, alphaToCoverage: true, blending: 5, blendEquation: 100, blendSrc: 201, blendDst: 200, blendSrcAlpha: 200, blendDstAlpha: 201, uniforms: {...uni, tWeed: {value: map}, eyeR: eye}, vertexShader: VERT + `uniform vec4 wxA,wxB;uniform vec3 wsky;

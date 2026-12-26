@@ -170,7 +170,7 @@ o+=grass*g*vec3(1.15,1.30,.50)*SUNC*L.sun*(.10+.75*bk*bk*bk)*smoothstep(.25,.95,
 float ro=mix(.78,.58,grass);ro=mix(ro,mix(.40,.50,grass),wt);ro=mix(ro,.34,damp);float op=min(1.,dot(L.E,LUM)*1.75);o+=(glint(N,V,max(ro,.05),.04)*L.sun*(1.-pud*.6)+gleam(N,V,ro,.04)*op*(1.-pud))*mix(mix(.6,1.,damp),.10,grass)*mix(cav,1.,damp);float mir=mh*wxB.x*(1.-wxA.w)*.55*(.02+.98*pow(1.-max(V.y,0.),5.))*(1.-pud)*smoothstep(.1,.5,wxB.x);
 if(pud>.0){vec3 r=reflect(-V,N);float y=clamp(r.y,0.,1.),F=.02+.98*pow(1.-max(dot(N,V),0.),5.),v_=(-.55+sqrt(.3025+1.8*asin(y)/1.5707963))/.9;vec3 s=textureLod(tSky,vec2(atan(r.x,-r.z)/6.28318531,clamp(v_,.002,.998)),0.).rgb;s=mix(s*s*4.,skyward(r),max(wxA.y,smoothstep(.10,.02,y)));o+=s*F*pud*op;mir=max(mir,F*pud*op);}
 vec2 e=abs(vN-.5);float em=max(e.x,e.y)+n2*.03,ed=mix(smoothstep(.36,.485,em),smoothstep(.45,.49,em),max(mg,mh));if(ed>0.){vec3 l=texture2D(tLand,vL).rgb;o=mix(o,dress(wild(tDetail,l*l,1.),n2*1.4),ed);}
-gl_FragColor=vec4(air(o),1.-mir);`],
+gl_FragColor=vec4(air(o),mix(1.-mir,2.,smoothstep(.25,.7,grass)*step(.01,blades)*(1.-ed)));`],
 land: [`attribute vec4 tint;varying vec4 vC;varying vec2 vL;uniform vec4 land;uniform float lg;void main(){vC=vec4(tint.rgb*tint.rgb*lg,tint.a);put(position);vL=(vP.xz-land.xy)*land.z;}`,
 WILD + `uniform sampler2D tLand,tDetail;varying vec4 vC;varying vec2 vL;void main(){vec3 c=vC.rgb;if(vC.a>0.){vec3 l=texture2D(tLand,vL).rgb;c=mix(c,l*l,vC.a);}
 if(vC.a>0.)c=wild(tDetail,c,vC.a);c=dress(c,texture2D(tDetail,vP.xz*.0021).r-.5);
