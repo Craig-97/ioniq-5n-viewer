@@ -16,6 +16,7 @@ vec3 r=normalize(vec3(sun.z,0.,-sun.x));vec3 p=a.xyz+r*(c.x*w)+vec3(0.,c.y*h,0.)
   const put = (g, m, ball) => { const o = new T.Mesh(g, m); o.matrixAutoUpdate = false; g.boundingSphere ||= ball; o.frustumCulled = !!g.boundingSphere; S.add(o); return o; };
   for (const t of circuit.tiles) put(t.near.geometry, solid);
   for (const o of circuit.group.children) if (/^fence/.test(o.name)) put(o.geometry, wire); else if (/^trees/.test(o.name)) put(o.geometry, tree);
+  for (const [g, m] of circuit.dress?.casters || []) put(g, m);
   const cam = new T.OrthographicCamera(-HALF, HALF, HALF, -HALF, 1, 520), m = new T.Matrix4().lookAt(SUN, new T.Vector3(), new T.Vector3(0, 1, 0)), X = new T.Vector3().setFromMatrixColumn(m, 0), Y = new T.Vector3().setFromMatrixColumn(m, 1), bias = new T.Matrix4().makeTranslation(.5, .5, .5).multiply(new T.Matrix4().makeScale(.5, .5, .5)), at = new T.Vector3(1e9, 0, 0), q = new T.Vector3(); let rt = null, size = -1;
   const none = new T.DepthTexture(1, 1); none.compareFunction = T.LessEqualCompare; uni.tStill.value = none; { const q = new T.WebGLRenderTarget(1, 1, {depthBuffer: true}); q.depthTexture = none; renderer.setRenderTarget(q); renderer.clear(); renderer.setRenderTarget(null); }
   cam.quaternion.setFromRotationMatrix(m);
