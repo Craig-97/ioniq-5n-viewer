@@ -221,7 +221,12 @@ for l0,l1,y0_,y1_,c in((14.6,13.1,-.2,4.35,'c_white'),(-14.7,-16.4,-.6,3.1,'c_wh
     for l_,sg in((l0,-1),(l1,1)): q=[BP(l_,-1.1,yr+y0_),BP(l_,1.1,yr+y0_),BP(l_,1.1,yr+y1_),BP(l_,-1.1,yr+y1_)]; SP.quad(q if sg>0 else [q[1],q[0],q[3],q[2]],c,ao=(.7,.9)); SP.quad([q[1],q[0],q[3],q[2]] if sg>0 else q,c,ao=(.7,.9))
 def post(s,l,h,w=.12,cell='c_silver'): p=at(s%L,l); y=base(*p); SP.box([p[0],y-.1,p[1]],(w,w,h+.1),0.,cell,skip=()); return p,y
 post(POST[1],POST[0]*float(col(hw,POST[1])+col(ED[POST[0]][0],POST[1])+POST[2]),1.05,.09,'c_orange')      # the lone post at the end of the hairpin's red strip (owner's still, race pictures of 2026)
-for s_ in(394.,397.,400.): post(s_,float(col(hw,s_)+col(ED[1][0],s_)+col(ED[1][1],s_))+.18,.95,.10,'c_orange')      # bendy markers behind the raised kerb at Leslie's (2022)
+def tube(c,y0,y1,r0,r1,cell,m=10):
+    for i in range(m): u,v=[np.array([np.cos(g),0,np.sin(g)]) for g in(2*np.pi*i/m,2*np.pi*(i+1)/m)]; b,t=np.array([c[0],y0,c[1]]),np.array([c[0],y1,c[1]]); SP.quad([b+v*r0,b+u*r0,t+u*r1,t+v*r1],cell,u=(.35,.65),v=(.35,.65))
+def marker(s,l):
+    p=at(s%L,l); y=base(*p)
+    for y0,y1,r0,r1,c in((-.05,.04,.11,.10,'c_black'),(.04,.58,.042,.042,'c_orange'),(.58,.68,.044,.044,'c_white'),(.68,.74,.042,.042,'c_orange'),(.74,.84,.044,.044,'c_white'),(.84,.93,.042,.040,'c_orange'),(.93,.95,.040,.012,'c_orange')): tube(p,y+y0,y+y1,r0,r1,c)
+for s_ in(394.,397.,400.): marker(s_,float(col(hw,s_)+col(ED[1][0],s_)+col(ED[1][1],s_))+.18)      # bendy markers behind the raised kerb at Leslie's (2022)
 def col_dir(s): i=int(s/ds)%n; return T[i]
 yawt=lambda s:np.arctan2(*col_dir(s)[::-1])
 # ------------------------------------------------------------------ on the pit wall: mesh up to a tube at 2.45 m over the road, posts whose tops lean over the track, three wires
